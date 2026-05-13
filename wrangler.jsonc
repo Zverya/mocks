@@ -13,10 +13,11 @@
   "compatibility_flags": [
     "nodejs_compat"
   ]
-  // KV namespace `COMMENTS_KV` is bound via the Cloudflare dashboard
-  // (Worker → Settings → Bindings). Alternatively, paste the namespace id
-  // here as:
-  //   "kv_namespaces": [
-  //     { "binding": "COMMENTS_KV", "id": "<namespace-id-from-dashboard>" }
+  // D1 database `COMMENTS_DB` is bound via the Cloudflare dashboard
+  // (Worker → Settings → Bindings → D1 database). Alternatively, paste
+  // the database id here:
+  //   "d1_databases": [
+  //     { "binding": "COMMENTS_DB", "database_name": "comments",
+  //       "database_id": "<id-from-dashboard>" }
   //   ]
 }
