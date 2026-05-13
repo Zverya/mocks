@@ -1,10 +1,18 @@
 # Camera settings restructure — state doc
 
-Single-file HTML mockup that restructures Lumana's camera settings flow. This doc captures the current shape and the *why* behind recent decisions so a fresh chat can pick up cleanly.
+Static HTML mockups that restructure Lumana's camera settings flow + camera-page view, with a shared reviewer-commenting layer. This doc captures the current shape and the *why* behind recent decisions so a fresh chat can pick up cleanly.
 
-**File:** `~/camera-settings-restructure/index.html` (no build, plain HTML/CSS/JS)
-**Live:** https://camera-settings-restructure.netlify.app
-**Deploy:** `cd ~/camera-settings-restructure && netlify deploy --prod --dir=.`
+**Files (no build, plain HTML/CSS/JS):**
+- `~/camera-settings-restructure/index.html` — edit-camera flow (settings)
+- `~/camera-settings-restructure/ptz.html` — camera page (live preview + PTZ overlay + timeline)
+- `~/camera-settings-restructure/src/index.js` — Cloudflare Worker, handles `/api/comments` + falls through to static assets
+- `~/camera-settings-restructure/migrations/0001_init.sql` — D1 schema
+
+**Hosting:** Cloudflare Workers + Static Assets + D1 (migrated off Netlify on 2026-05-13 due to Blobs pricing). Auto-deploys from GitHub on every push.
+
+**Live:** https://mocks.sasha-zabersky.workers.dev (`/` = edit-camera, `/ptz` = camera page)
+**GitHub:** https://github.com/sashazabersky-source/mocks
+**Deploy:** `git push origin main` (no separate deploy command; Cloudflare's GitHub integration takes it from there)
 
 ---
 

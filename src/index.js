@@ -111,6 +111,11 @@ export default {
     if (url.pathname === "/api/comments") {
       return handleComments(request, env);
     }
+    // Root → camera page (the only camera in the prototype right now).
+    // Future: /cameras list page lives at /, this redirect goes away.
+    if (url.pathname === "/") {
+      return Response.redirect(new URL("/camera", request.url).toString(), 302);
+    }
     return env.ASSETS.fetch(request);
   },
 };

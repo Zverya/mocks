@@ -1,0 +1,15 @@
+<!-- Prototype Comment Layer — floating action button -->
+<!-- Drop this anywhere inside <body>. It's `position: fixed` so layout doesn't matter; -->
+<!-- it pins itself to the bottom-right of the viewport regardless of where the markup lives. -->
+
+<button type="button"
+        class="pcl-fab"
+        id="reviewModeBtn"
+        title="Comments mode"
+        onclick="toggleReviewMode(this)">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+  <span id="reviewCountBadge" class="pcl-fab-badge" style="display:none;">0</span>
+</button>

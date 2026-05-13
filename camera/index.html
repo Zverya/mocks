@@ -1504,6 +1504,8 @@
       padding: 14px 20px; border-top: 1px solid var(--border-subtle);
     }
   </style>
+  <!-- Shared comment-layer styles (FAB, hover overlay, pin layer, popover). -->
+  <link rel="stylesheet" href="/assets/comment-layer.css">
 </head>
 <body>
 
@@ -1597,17 +1599,16 @@
     <div class="breadcrumb">
       <a class="crumb" href="#cameras" style="text-decoration:none;color:inherit;cursor:pointer;">Cameras</a>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-      <span class="current">Kitchen (zoom camera)</span>
+      <span class="current">Parking lot (PTZ)</span>
     </div>
     <div class="hdr-right">
       <div class="hdr-actions">
         <button class="hdr-btn" id="disableCameraBtn" title="Disable camera" onclick="this.classList.toggle('active')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
         <button class="hdr-btn" title="Delete"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.17021 1.44681C5.17021 1.20004 5.37026 1 5.61702 1H10.383C10.6297 1 10.8298 1.20004 10.8298 1.44681V3.38298H14.5532C14.8 3.38298 15 3.58302 15 3.82979C15 4.07655 14.8 4.2766 14.5532 4.2766H1.44681C1.20004 4.2766 1 4.07655 1 3.82979C1 3.58302 1.20004 3.38298 1.44681 3.38298H5.17021V1.44681ZM6.06383 3.38298H9.93617V1.89362H6.06383V3.38298ZM3.20222 5.76709C3.44836 5.74952 3.66214 5.9348 3.67972 6.18094L4.19623 13.4145C4.2096 13.6024 4.29368 13.7783 4.43151 13.9066C4.56934 14.035 4.7507 14.1064 4.93906 14.1064H11.0609C11.2493 14.1064 11.4307 14.035 11.5685 13.9066C11.7063 13.7783 11.7904 13.6025 11.8038 13.4146L12.3203 6.18094C12.3379 5.9348 12.5516 5.74952 12.7978 5.76709C13.0439 5.78467 13.2292 5.99845 13.2116 6.24459L12.6951 13.478C12.6657 13.8914 12.4808 14.2782 12.1775 14.5606C11.8743 14.843 11.4753 15 11.0609 15H4.93907C4.5247 15 4.12571 14.843 3.82248 14.5606C3.51927 14.2782 3.33432 13.8914 3.30488 13.4781L2.78837 6.24459C2.77079 5.99845 2.95608 5.78467 3.20222 5.76709Z" fill="currentColor"/></svg></button>
+        <a class="hdr-btn" href="/camera/edit" title="Edit camera" style="display:inline-flex;align-items:center;justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </a>
       </div>
-      <a class="save-btn" href="index.html" style="text-decoration:none;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        <span>Edit camera</span>
-      </a>
     </div>
   </header>
 
@@ -2933,9 +2934,24 @@
     }
     if (e.key === 'Enter' && document.activeElement?.id === 'czNameInput') { confirmCreateZone(); }
   });
-
-  // Wire up Edit button in header
-  document.querySelector('.hdr-btn[title="Edit"]').addEventListener('click', openEditCamera);
+  // (Removed the obsolete wire-up for an old in-page Edit overlay — the Edit camera
+  //  button is now a plain anchor <a href="/edit"> in the header, no JS needed.)
 </script>
+
+<!-- Shared comment-layer FAB (review-mode toggle, bottom-right) -->
+<button type="button"
+        class="pcl-fab"
+        id="reviewModeBtn"
+        title="Comments mode"
+        onclick="toggleReviewMode(this)">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+  <span id="reviewCountBadge" class="pcl-fab-badge" style="display:none;">0</span>
+</button>
+
+<!-- Shared comment-layer runtime — loads after the FAB so its onclick resolves. -->
+<script src="/assets/comment-layer.js"></script>
 </body>
 </html>
