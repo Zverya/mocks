@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTZ – Add Presets Flow</title>
+  <style>
+    @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      /* Lumix Design Tokens */
+      --text-primary: #101828;
+      --text-secondary: #344054;
+      --text-tertiary: #667085;
+      --text-muted: #98A2B3;
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #F9FAFB;
+      --bg-tertiary: #F2F4F7;
+      --border-default: #EAECF0;
+      --border-subtle: #F2F4F7;
+      --accent-primary: #4367F6;
+      --accent-primary-border: #3456E0;
+      --accent-primary-hover: #3456E0;
+      --accent-green: #22C55E;
+      --accent-green-subtle: #BBF7D0;
+      --video-overlay: rgba(16,24,40,0.4);
+      --video-overlay-strong: rgba(16,24,40,0.64);
+      --shadow-sm: 0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.1);
+      --shadow-md: 0 2px 4px -2px rgba(15,23,42,0.06), 0 4px 8px -2px rgba(15,23,42,0.1);
+    }
+
+    body {
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    /* ══ SIDEBAR ══ */
+    .sidebar {
+      width: 64px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      gap: 0;
+      flex-shrink: 0;
+      z-index: 10;
+      justify-content: space-between;
+    }
+    .sb-top, .sb-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .sb-logo {
+      width: 64px; height: 80px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px 24px 24px;
+      color: var(--text-primary);
+    }
+    .sb-icon {
+      width: 64px; height: 48px;
+      border-right: 1px solid var(--border-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      border-radius: 0;
+    }
+    .sb-icon:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .sb-icon.active {
+      background: #E1E6FA;
+      color: var(--accent-primary);
+      border-right-color: var(--border-default);
+    }
+    .sb-separator {
+      width: 100%;
+      padding: 8px 24px;
+    }
+    .sb-separator-line {
+      height: 1px;
+      background: var(--border-default);
+      width: 100%;
+    }
+    .sb-spacer { flex: 1; }
+    .sb-avatar {
+      width: 32px; height: 32px;
+      border-radius: 200px;
+      background: #BBF7D0;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+      letter-spacing: 0;
+      margin: 24px 0;
+    }
+
+    /* ══ MAIN ══ */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+    /* ══ HEADER ══ */
+    .header {
+      height: 50px;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; color: var(--text-tertiary);
+      font-weight: 500;
+      line-height: 24px;
+    }
+    .breadcrumb .page-link {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .breadcrumb .current {
+      color: var(--text-tertiary);
+      font-weight: 500;
+      border-bottom: 1px solid #D0D5DD;
+      padding: 0 4px;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .hdr-right { display: flex; align-items: center; gap: 16px; }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; }
+    .hdr-sep { width: 1px; height: 16px; background: var(--border-default); }
+    .hdr-btn {
+      width: 32px; height: 32px;
+      border: 1px solid #D0D5DD; background: var(--bg-primary);
+      border-radius: 4px;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s;
+    }
+    .hdr-btn:hover { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    /* ══ CONTENT ══ */
+    .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ══ CAMERA ══ */
+    .camera-wrap {
+      position: relative;
+      flex-shrink: 0;
+      height: 440px;
+      overflow: hidden;
+      background: #1a1e2a;
+    }
+    /* Camera feed image */
+    .camera-img {
+      position: absolute; inset: -40%; width: 180%; height: 180%;
+      background:
+        url('https://images.unsplash.com/photo-1590674899484-d5640e854abe?w=1280&h=720&fit=crop&q=80')
+        center / cover no-repeat;
+      filter: saturate(0.7) contrast(1.05) brightness(0.95);
+      transition: transform 0.4s cubic-bezier(.25,.8,.25,1);
+      transform-origin: center center;
+    }
+    /* Scanline overlay for surveillance feel */
+    .camera-img::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+      pointer-events: none;
+    }
+    .camera-img::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        transparent 50%,
+        rgba(30,40,50,0.08) 100%);
+    }
+
+    /* Timestamp badge */
+    .cam-timestamp {
+      position: absolute; top: 14px; left: 16px;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(0,0,0,0.35);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px; color: #fff;
+      z-index: 5;
+      backdrop-filter: blur(2px);
+    }
+    .cam-patrol-pill {
+      position: absolute; top: 14px; left: 160px;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(67, 103, 246, 0.9);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      z-index: 3;
+    }
+    .cam-patrol-pill svg { animation: patrolSpin 2s linear infinite; }
+    @keyframes patrolSpin { to { transform: rotate(360deg); } }
+    .live-dot {
+      width: 8px; height: 8px;
+      background: var(--accent-green);
+      border-radius: 50%;
+    }
+
+    /* ── PTZ Controls overlay ── */
+    .ptz-overlay {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      z-index: 20;
+      width: 149px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .camera-wrap:hover .ptz-overlay,
+    .camera-wrap:hover .cam-toolbar { opacity: 1; pointer-events: auto; }
+
+    /* Preset pill button */
+    .preset-pill {
+      width: 100%;
+      height: 40px;
+      background: var(--video-overlay);
+      backdrop-filter: blur(6.641px);
+      border-radius: 39px;
+      border: none;
+      display: flex; align-items: center;
+      padding: 0 4px 0 16px;
+      gap: 0;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .preset-pill:hover { background: var(--video-overlay-strong); }
+    .preset-pill-name {
+      flex: 1;
+      color: #fff;
+      font-size: 12px;
+      line-height: 20px;
+      font-weight: 500;
+      text-align: left;
+    }
+    .preset-pill-chevron {
+      color: rgba(255,255,255,0.7);
+      margin-right: 2px;
+    }
+    .preset-pill-sep {
+      width: 1px; height: 16px;
+      background: var(--text-muted);
+      margin: 0;
+    }
+    .preset-pill-edit {
+      width: 32px; height: 32px;
+      border: none; background: none;
+      color: rgba(255,255,255,0.8);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background 0.12s;
+    }
+    .preset-pill-edit:hover { background: rgba(255,255,255,0.1); }
+
+    /* D-pad circular control */
+    .dpad-wrap {
+      position: relative;
+      width: 100px; height: 100px;
+      margin: 8px 0;
+    }
+    .dpad-circle {
+      position: absolute;
+      top: 10px; left: 10px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: var(--video-overlay);
+      backdrop-filter: blur(6px);
+    }
+    .dpad-center {
+      position: absolute;
+      top: 35px; left: 35px;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--video-overlay-strong);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      transition: background 0.12s;
+    }
+    .dpad-center:hover { background: var(--video-overlay-strong); }
+    .dpad-arrow {
+      position: absolute;
+      width: 28px; height: 28px;
+      background: none;
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.85);
+      z-index: 2;
+      border-radius: 50%;
+      transition: background 0.12s;
+    }
+    .dpad-arrow:hover { background: rgba(255,255,255,0.12); }
+    .dpad-up    { top: 0;   left: 36px; }
+    .dpad-down  { bottom: 0; left: 36px; }
+    .dpad-left  { left: 0;  top: 36px; }
+    .dpad-right { right: 0; top: 36px; }
+
+    /* Camera options bar */
+    .cam-options {
+      width: 100%;
+      height: 40px;
+      background: var(--video-overlay);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      gap: 4px;
+      padding: 0 8px;
+    }
+    .cam-opt-btn {
+      width: 28px; height: 28px;
+      background: none; border: none;
+      color: rgba(255,255,255,0.85);
+      cursor: pointer;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s;
+    }
+    .cam-opt-btn:hover { background: rgba(255,255,255,0.12); }
+    .cam-opt-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.3); margin: 0 2px; }
+
+    /* Separator line above PTZ toggle */
+    .ptz-sep-line {
+      width: 85px;
+      height: 1px;
+      background: rgba(255,255,255,0.2);
+      margin: 8px 0 6px;
+    }
+
+    /* PTZ controls button */
+    .ptz-ctrl-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border: none; border-radius: 20px;
+      background: var(--video-overlay); backdrop-filter: blur(8px);
+      color: rgba(255,255,255,0.9); font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: background 0.15s;
+    }
+    .ptz-ctrl-btn:hover { background: rgba(0,0,0,0.6); }
+    .ptz-ctrl-btn.active { background: var(--accent-primary); color: #fff; }
+    .toggle-track {
+      width: 32px; height: 20px;
+      border-radius: 10px;
+      background: #9CA3AF;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-track.on { background: var(--accent-green); }
+    .toggle-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px; left: 2px;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(12px); }
+
+    /* Camera bottom toolbar */
+    .cam-toolbar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%; transform: translateX(-50%);
+      height: 48px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(6px);
+      border-radius: 24px;
+      display: flex; align-items: center;
+      padding: 0 16px; gap: 6px;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .cam-tool-btn {
+      width: 32px; height: 32px;
+      background: none; border: none;
+      color: rgba(255,255,255,0.9);
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s;
+    }
+    .cam-tool-btn:hover { background: rgba(255,255,255,0.15); }
+    .cam-tool-btn:active { background: rgba(255,255,255,0.25); transform: scale(0.92); }
+    .cam-tool-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.3); margin: 0 2px; }
+
+    /* Snapshot flash */
+    .snapshot-flash {
+      position: absolute; inset: 0;
+      background: white;
+      opacity: 0;
+      z-index: 50;
+      pointer-events: none;
+      animation: flashAnim 0.35s ease-out;
+    }
+    @keyframes flashAnim {
+      0% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+
+    /* Fullscreen state */
+    .camera-wrap.fullscreen {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      height: 100vh;
+      z-index: 999;
+    }
+
+    /* D-pad button active effect */
+    .dpad-arrow:active { background: rgba(255,255,255,0.15); border-radius: 50%; }
+    .cam-opt-btn:active { background: rgba(255,255,255,0.2) !important; transform: scale(0.92); }
+
+    /* Timeline playing state */
+    .tl-live.active { background: #EF4444; color: #fff; border-color: #EF4444; }
+
+    /* Timeline scrubber */
+    .tl-scrubber {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--accent-primary);
+      z-index: 3;
+      cursor: ew-resize;
+      transition: left 0.3s ease;
+    }
+    .tl-scrubber::before {
+      content: '';
+      position: absolute;
+      top: -3px; left: -4px;
+      width: 10px; height: 10px;
+      background: var(--accent-primary);
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    /* ══ TIMELINE ══ */
+    .timeline {
+      background: #fff;
+      border-bottom: 1px solid var(--border-default);
+      flex-shrink: 0;
+    }
+    .tl-controls {
+      display: flex; align-items: center;
+      padding: 8px 20px; gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .tl-btn {
+      width: 28px; height: 28px;
+      border: none; background: none;
+      color: var(--text-tertiary); cursor: pointer;
+      border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tl-btn:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .tl-speed {
+      font-size: 12px; color: var(--text-secondary); font-weight: 500;
+      padding: 4px 8px;
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+    }
+    .tl-live {
+      padding: 4px 12px;
+      border: 1.5px solid var(--accent-primary);
+      border-radius: 5px;
+      color: var(--accent-primary); font-size: 12px; font-weight: 500;
+      background: none; cursor: pointer;
+      transition: background 0.12s;
+    }
+    .tl-live:hover { background: #EFF6FF; }
+    .tl-spacer { flex: 1; }
+    .tl-date {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      padding: 4px 10px;
+    }
+    .tl-track { padding: 7px 20px 9px; }
+    .tl-labels {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .tl-bar {
+      height: 6px; background: var(--bg-tertiary);
+      border-radius: 3px; position: relative;
+    }
+    .tl-event {
+      position: absolute; height: 6px;
+      background: #C7D7F5; border-radius: 2px;
+    }
+    .tl-cursor {
+      position: absolute; top: -5px;
+      width: 2px; height: 16px;
+      background: var(--accent-primary); border-radius: 1px;
+    }
+
+    /* ══ BOTTOM TABS ══ */
+    .bottom-section {
+      flex: 1; background: #fff;
+      display: flex; flex-direction: column;
+      overflow-y: auto; min-height: 0;
+    }
+    .tabs {
+      display: flex; border-bottom: 1px solid var(--border-default);
+      padding: 0 20px; flex-shrink: 0;
+    }
+    .tab {
+      padding: 10px 16px;
+      font-size: 13px; color: var(--text-tertiary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.12s;
+    }
+    .tab.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+    .tab-body { padding: 14px 20px; }
+    .thumb-filter {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .filter-pill {
+      font-size: 12px; color: var(--text-secondary);
+      padding: 5px 10px;
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+    }
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+    }
+    .thumb {
+      aspect-ratio: 16/9; border-radius: 6px;
+      overflow: hidden;
+    }
+    .thumb:nth-child(odd)  { background: linear-gradient(135deg, #2C3E50 0%, #1a2535 100%); }
+    .thumb:nth-child(even) { background: linear-gradient(135deg, #1E3A2F 0%, #0D2018 100%); }
+
+    /* ══════════════════════════════════════
+       PRESETS MODAL
+    ══════════════════════════════════════ */
+    .modal-layer {
+      display: none;
+      position: fixed; inset: 0;
+      z-index: 50;
+      pointer-events: none;
+    }
+    .modal-layer.open { display: block; pointer-events: auto; }
+
+    .presets-card {
+      position: absolute;
+      top: 170px; left: 340px;
+      width: 420px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: opacity 0.15s;
+      pointer-events: auto;
+    }
+    .presets-card.dimmed { opacity: 0.35; pointer-events: none; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px 14px;
+    }
+    .card-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .card-close {
+      width: 24px; height: 24px;
+      border: none; background: none;
+      border-radius: 4px; color: var(--text-muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s;
+    }
+    .card-close:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+    .table-head {
+      display: flex; align-items: center;
+      padding: 8px 20px;
+      background: #F9FAFB;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .th { font-size: 12px; color: var(--text-tertiary); font-weight: 500; }
+    .th.name { flex: 1; }
+
+    .preset-row {
+      display: flex; align-items: center;
+      padding: 0 20px;
+      height: 52px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 8px;
+      transition: background 0.1s;
+    }
+    .preset-row:hover { background: #FAFAFA; }
+    .preset-row:last-of-type { border-bottom: none; }
+
+    .pr-name { flex: 1; font-size: 13px; color: var(--text-primary); }
+    .pr-badge {
+      font-size: 11.5px; color: var(--text-secondary); font-weight: 500;
+      background: var(--bg-tertiary);
+      border-radius: 5px; padding: 2px 8px;
+      border: 1px solid var(--border-default);
+    }
+    .pr-actions { display: flex; align-items: center; gap: 4px; }
+    .pr-btn {
+      width: 28px; height: 28px;
+      border: none; background: none;
+      border-radius: 5px; color: var(--text-muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.1s, color 0.1s;
+    }
+    .pr-btn:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .pr-btn.danger:hover { background: #FEF2F2; color: #EF4444; }
+
+    /* Inline edit state */
+    .pr-edit-wrap { display: none; flex: 1; align-items: center; gap: 6px; }
+    .pr-edit-wrap.show { display: flex; }
+    .pr-actions.hide { display: none; }
+
+    .pr-input {
+      flex: 1; height: 32px;
+      border: 1.5px solid var(--accent-primary);
+      border-radius: 6px;
+      padding: 0 10px; font-size: 13px; font-family: inherit;
+      color: var(--text-primary); outline: none;
+      transition: box-shadow 0.15s;
+    }
+    .pr-input:focus { box-shadow: 0 0 0 3px rgba(67,103,246,0.4); }
+    .pr-clear {
+      width: 20px; height: 20px;
+      border: none; background: none;
+      color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px; flex-shrink: 0;
+    }
+    .pr-clear:hover { color: var(--text-secondary); }
+    .pr-save {
+      height: 32px; padding: 0 14px;
+      background: var(--accent-primary); color: #fff;
+      border: none; border-radius: 6px;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.12s;
+    }
+    .pr-save:hover { background: var(--accent-primary-hover); }
+
+    /* New preset row */
+    .new-row {
+      display: none; align-items: center;
+      padding: 10px 20px; gap: 6px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .new-row.show { display: flex; }
+
+    /* Add link */
+    .add-link {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 20px;
+      font-size: 13px; color: var(--accent-primary);
+      cursor: pointer;
+      transition: background 0.1s;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .add-link:hover { background: #EFF6FF; }
+    .add-link.hidden { display: none; }
+
+    /* ══════════════════════════════════════
+       OVERWRITE DIALOG
+    ══════════════════════════════════════ */
+    .ow-scrim {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 60;
+    }
+    .ow-scrim.show { display: block; }
+
+    .ow-dialog {
+      display: none; position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 480px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      z-index: 70;
+    }
+    .ow-dialog.show { display: block; }
+
+    .ow-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 20px 0;
+    }
+    .ow-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .ow-body {
+      font-size: 14px; color: var(--text-secondary);
+      line-height: 24px; padding: 12px 20px 20px;
+    }
+    .ow-footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .btn-ghost {
+      padding: 7px 18px;
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      background: #fff; font-size: 13px; font-family: inherit;
+      color: var(--text-secondary); font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .btn-ghost:hover { background: var(--bg-secondary); }
+    .btn-primary {
+      padding: 7px 18px;
+      border: 1px solid var(--accent-primary-border); border-radius: 4px;
+      background: var(--accent-primary); font-size: 14px; font-family: inherit;
+      color: #fff; font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .btn-primary:hover { background: var(--accent-primary-hover); }
+
+    /* ══════════════════════════════════════
+       MESSAGE BAR (Toast)
+       Overlaid just above the tab bar (like Figma)
+    ══════════════════════════════════════ */
+    .msg-bar {
+      display: none;
+      position: fixed;
+      bottom: 60px; left: 50%; transform: translateX(-50%);
+      background: #fff;
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      padding: 10px 14px;
+      z-index: 300;
+      align-items: center; gap: 10px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      animation: msgSlide 0.2s ease;
+      min-width: 320px;
+    }
+    .msg-bar.show { display: flex; }
+    @keyframes msgSlide {
+      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+    .msg-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--accent-green-subtle);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent-green);
+    }
+    .msg-text { flex: 1; font-size: 14px; color: var(--text-primary); }
+    .msg-close {
+      width: 20px; height: 20px;
+      border: none; background: none;
+      color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px;
+      flex-shrink: 0;
+      transition: color 0.1s;
+    }
+    .msg-close:hover { color: var(--text-secondary); }
+
+    /* ══════════════════════════════════════
+       GO TO DROPDOWN
+    ══════════════════════════════════════ */
+    .goto-dropdown {
+      display: none;
+      position: absolute;
+      top: 44px; left: 0;
+      width: 188px;
+      background: var(--text-primary);
+      backdrop-filter: blur(12px);
+      border-radius: 4px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      z-index: 30;
+      overflow: hidden;
+    }
+    .goto-dropdown.open { display: block; }
+    .goto-header {
+      padding: 10px 14px 4px;
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.4);
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+    .goto-item {
+      padding: 9px 14px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.88);
+      cursor: pointer;
+      display: flex; align-items: center;
+      gap: 8px;
+      transition: background 0.1s;
+    }
+    .goto-item:hover { background: rgba(255,255,255,0.09); }
+    .goto-item.current {
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+    }
+    .goto-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      margin: 4px 0;
+    }
+
+    /* ══════════════════════════════════════
+       PATROL MODAL
+    ══════════════════════════════════════ */
+    .patrol-card {
+      position: absolute;
+      top: 170px; left: 340px;
+      width: 420px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 10px 40px -5px rgba(0,0,0,0.18);
+      overflow: hidden;
+      pointer-events: auto;
+      display: none;
+    }
+    .patrol-card.open { display: block; }
+
+    .patrol-subtitle {
+      font-size: 12px; color: var(--text-tertiary);
+      padding: 0 20px 12px;
+    }
+    .patrol-list {
+      border-top: 1px solid var(--border-subtle);
+    }
+    .patrol-row {
+      display: flex; align-items: center;
+      padding: 0 20px;
+      height: 52px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 10px;
+    }
+    .patrol-row:last-child { border-bottom: none; }
+    .patrol-check {
+      width: 16px; height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid #D1D5DB;
+      background: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .patrol-check.checked {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+    }
+    .patrol-preset-name { flex: 1; font-size: 13px; color: var(--text-primary); }
+    .patrol-dwell {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .patrol-dwell-label { font-size: 12px; color: var(--text-tertiary); }
+    .patrol-dwell-input {
+      width: 48px; height: 28px;
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      font-size: 12px; font-family: inherit;
+      color: var(--text-primary); text-align: center;
+      outline: none;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .patrol-dwell-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(67,103,246,0.15);
+    }
+    .patrol-drag {
+      color: #D1D5DB; cursor: grab;
+      display: flex; align-items: center;
+    }
+    .patrol-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+    .patrol-loop-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .btn-start-patrol {
+      padding: 8px 20px;
+      background: var(--accent-primary); color: #fff;
+      border: none; border-radius: 4px;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.12s;
+    }
+    .btn-start-patrol:hover { background: var(--accent-primary-hover); }
+
+    /* Active patrol pill state */
+    .patrol-pill-active {
+      display: none;
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 40px;
+      background: rgba(245,158,11,0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 39px;
+      align-items: center;
+      padding: 0 6px 0 14px;
+      gap: 0;
+    }
+    .patrol-pill-active.show { display: flex; }
+    .patrol-pill-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      margin-right: 7px;
+      animation: patrolPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes patrolPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.75); }
+    }
+    .patrol-pill-name {
+      flex: 1;
+      color: #fff; font-size: 13px; font-weight: 500;
+    }
+    .patrol-stop-btn {
+      height: 28px; padding: 0 12px;
+      background: rgba(255,255,255,0.22);
+      border: none; border-radius: 14px;
+      color: #fff; font-size: 12px; font-weight: 500; font-family: inherit;
+      cursor: pointer;
+      transition: background 0.12s;
+      white-space: nowrap;
+    }
+    .patrol-stop-btn:hover { background: rgba(255,255,255,0.35); }
+
+    /* PTZ speed tooltip */
+    .ptz-speed-tip {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%; transform: translateX(-50%);
+      background: var(--text-primary);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 14px; font-weight: 400;
+      padding: 2px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .ptz-speed-tip.show { display: block; }
+
+    /* Patrol speed row */
+    .patrol-speed-row {
+      display: flex; align-items: center;
+      padding: 10px 20px;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .patrol-speed-label { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+    .patrol-speed-pills {
+      display: flex; gap: 4px;
+    }
+    .patrol-speed-pill {
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-default);
+      background: #fff;
+      font-size: 12px; font-family: inherit; font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .patrol-speed-pill:hover { background: var(--bg-tertiary); }
+    .patrol-speed-pill.active {
+      background: var(--accent-primary); border-color: var(--accent-primary); color: #fff;
+    }
+
+    /* ══════════════════════════════════════
+       EDIT CAMERA VIEW
+    ══════════════════════════════════════ */
+    .edit-camera-view { display: none; flex: 1; flex-direction: column; overflow: hidden; min-width: 0; }
+    .edit-camera-view.active { display: flex; }
+    .main.edit-mode > .header,
+    .main.edit-mode > .content { display: none; }
+
+    .edit-header {
+      height: 50px; background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-default);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; flex-shrink: 0;
+    }
+    .edit-breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; color: var(--text-tertiary); font-weight: 500; line-height: 24px;
+    }
+    .edit-breadcrumb span { padding: 0 4px; cursor: pointer; }
+    .edit-breadcrumb span:hover { color: var(--text-secondary); }
+    .edit-breadcrumb .edit-current { color: var(--text-primary); font-weight: 500; cursor: default; }
+    .edit-breadcrumb .edit-current:hover { color: var(--text-primary); }
+    .edit-save-btn {
+      padding: 4px 16px; background: var(--accent-primary);
+      border: 1px solid var(--accent-primary-border); border-radius: 4px;
+      color: #fff; font-size: 14px; font-weight: 500; font-family: inherit;
+      cursor: pointer; transition: background 0.12s; line-height: 24px;
+    }
+    .edit-save-btn:hover { background: var(--accent-primary-hover); }
+
+    .edit-body { flex: 1; display: flex; overflow: hidden; }
+
+    /* Left submenu */
+    .edit-submenu {
+      width: 256px; background: #FCFCFD;
+      border-right: 1px solid var(--border-default);
+      padding: 8px; flex-shrink: 0; overflow-y: auto;
+    }
+    .edit-submenu-item {
+      display: flex; align-items: center; gap: 4px;
+      min-height: 40px; padding: 8px 2px 8px 2px;
+      border-radius: 4px; font-size: 14px; font-weight: 500;
+      color: var(--text-tertiary); cursor: pointer;
+      transition: background 0.1s, color 0.1s; width: 240px;
+    }
+    .edit-submenu-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .edit-submenu-item.active { background: var(--bg-tertiary); color: var(--text-primary); font-weight: 500; }
+    .edit-submenu-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 3px; }
+
+    /* Edit content area */
+    .edit-content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    /* PTZ Settings Form */
+    .ptz-form { display: flex; flex-direction: column; gap: 20px; }
+    .ptz-form-title { font-size: 20px; font-weight: 500; color: var(--text-secondary); margin: 0; }
+    .zone-regions-note {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 10px 12px;
+      background: #EFF4FF; border: 1px solid #D1E0FF;
+      border-radius: 6px;
+      font-size: 13px; color: #344054;
+      margin-bottom: 12px;
+      max-width: 720px;
+    }
+    .zone-regions-note svg { color: #4367F6; flex-shrink: 0; margin-top: 2px; }
+    .zone-regions-note strong { font-weight: 600; color: #101828; }
+    .ptz-disabled { opacity: 0.45; pointer-events: none; position: relative; }
+    .ptz-disabled::after {
+      content: 'Select "PTZ camera" as camera type to enable';
+      position: absolute; top: 48px; left: 0;
+      font-size: 13px; color: #667085; font-weight: 400;
+      pointer-events: none;
+    }
+    .ptz-disabled .ptz-form-title { pointer-events: auto; opacity: 1; }
+    .ptz-toggle-row { display: flex; align-items: center; gap: 12px; }
+    .ptz-toggle-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .ptz-form-sep { height: 1px; background: var(--border-default); margin: 4px 0; }
+    .ptz-field { display: flex; flex-direction: column; gap: 6px; }
+    .ptz-field-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .ptz-input {
+      width: 300px; height: 40px; padding: 8px 16px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; font-family: var(--font); font-size: 14px;
+      font-weight: 400; color: var(--text-secondary); outline: none;
+      box-sizing: border-box;
+    }
+    .ptz-input:focus { border-color: var(--accent-blue); }
+    .ptz-dropdown-wrap { position: relative; width: 300px; }
+    .ptz-dropdown-trigger {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; height: 40px; padding: 8px 16px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; font-family: var(--font); font-size: 14px;
+      font-weight: 400; color: var(--text-secondary); cursor: pointer;
+      box-sizing: border-box;
+    }
+    .ptz-dropdown-trigger:hover { border-color: #98A2B3; }
+    .ptz-dropdown-trigger svg { flex-shrink: 0; }
+    .ptz-dropdown-select {
+      width: 100%; height: 40px; padding: 8px 16px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; font-size: 14px; font-family: inherit;
+      font-weight: 400; color: var(--text-secondary); cursor: pointer;
+      box-sizing: border-box; appearance: none;
+      -webkit-appearance: none; -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M3.19526 5.52851C3.45561 5.26816 3.87772 5.26816 4.13807 5.52851L7.66667 9.05711L11.1953 5.52851C11.4556 5.26816 11.8777 5.26816 12.1381 5.52851C12.3984 5.78886 12.3984 6.21097 12.1381 6.47132L8.13807 10.4713C7.87772 10.7317 7.45561 10.7317 7.19526 10.4713L3.19526 6.47132C2.93491 6.21097 2.93491 5.78886 3.19526 5.52851Z' fill='%23667085'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 40px;
+    }
+    .ptz-dropdown-select:hover { border-color: #98A2B3; }
+    .ptz-dropdown-select:focus { border-color: var(--accent-blue); outline: none; }
+    .ptz-form-toggle {
+      width: 36px; height: 20px; border-radius: 10px; border: none;
+      cursor: pointer; position: relative; transition: background 0.2s;
+      background: #12B76A; padding: 0; flex-shrink: 0;
+    }
+    .ptz-form-toggle::after {
+      content: ''; position: absolute; top: 2px; left: 18px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; transition: left 0.2s;
+    }
+    .ptz-form-toggle.off { background: #D0D5DD; }
+    .ptz-form-toggle.off::after { left: 2px; }
+
+    .ptz-speed-group {
+      display: flex; gap: 0; width: 300px;
+      border: 1px solid #D0D5DD; border-radius: 4px; overflow: hidden;
+    }
+    .ptz-speed-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 8px 0; gap: 4px;
+      border-right: 1px solid #D0D5DD;
+    }
+    .ptz-speed-item:last-child { border-right: none; }
+    .ptz-speed-label { font-size: 12px; color: var(--text-tertiary); font-weight: 500; }
+    .ptz-speed-input {
+      width: 56px; height: 28px; border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; font-family: var(--font); font-size: 14px;
+      color: var(--text-secondary); text-align: center; outline: none;
+      box-sizing: border-box;
+    }
+    .ptz-speed-input:focus { border-color: var(--accent-blue); }
+
+    /* Read-only input */
+    .ptz-input-readonly {
+      width: 300px; height: 40px; padding: 8px 16px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #F2F4F7; font-family: var(--font); font-size: 14px;
+      font-weight: 400; color: var(--text-secondary); outline: none;
+      box-sizing: border-box; cursor: default;
+    }
+    .ptz-input-with-suffix {
+      display: flex; width: 300px; border: 1px solid #D0D5DD;
+      border-radius: 4px; overflow: hidden; box-sizing: border-box;
+    }
+    .ptz-input-with-suffix input {
+      flex: 1; height: 40px; padding: 8px 16px; border: none;
+      font-family: var(--font); font-size: 14px; font-weight: 400;
+      color: var(--text-secondary); outline: none; box-sizing: border-box;
+      min-width: 0;
+    }
+    .ptz-input-with-suffix input.readonly-bg { background: #F2F4F7; cursor: default; }
+    .ptz-input-with-suffix .input-suffix {
+      display: flex; align-items: center; padding: 0 12px;
+      border-left: 1px solid #D0D5DD; background: #FCFCFD;
+      color: var(--text-tertiary); cursor: pointer;
+    }
+    .ptz-input-with-suffix .input-suffix:hover { color: var(--text-secondary); }
+
+    /* Textarea */
+    .ptz-textarea {
+      width: 300px; height: 124px; padding: 8px 16px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; font-family: var(--font); font-size: 14px;
+      font-weight: 400; color: var(--text-secondary); outline: none;
+      box-sizing: border-box; resize: vertical;
+    }
+    .ptz-textarea:focus { border-color: var(--accent-blue); }
+
+    /* PTZ Mode Toggle (Presets / Patrol) */
+    .ptz-mode-toggle {
+      display: flex; border: 1px solid var(--border-default); border-radius: 6px;
+      overflow: hidden; width: 300px;
+    }
+    .ptz-mode-btn {
+      flex: 1; height: 36px; border: none; background: #fff;
+      font-family: var(--font); font-size: 14px; font-weight: 500;
+      color: var(--text-tertiary); cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ptz-mode-btn:first-child { border-right: 1px solid var(--border-default); }
+    .ptz-mode-btn.active { background: var(--bg-tertiary); color: var(--text-primary); }
+    .ptz-mode-btn:hover:not(.active) { background: #FAFBFC; }
+
+    /* Inline patrol settings in PTZ form */
+    .ptz-patrol-section { width: 300px; }
+    .ptz-patrol-subtitle {
+      font-size: 13px; color: var(--text-tertiary); margin: 0 0 12px;
+    }
+    .ptz-patrol-list {
+      border: 1px solid var(--border-default); border-radius: 6px; overflow: hidden;
+    }
+    .ptz-patrol-row {
+      display: flex; align-items: center; padding: 0 12px; height: 44px;
+      border-bottom: 1px solid var(--border-default); gap: 10px;
+    }
+    .ptz-patrol-row:last-child { border-bottom: none; }
+    .ptz-patrol-check {
+      width: 16px; height: 16px; border-radius: 4px;
+      border: 1.5px solid #D1D5DB; background: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .ptz-patrol-check.checked { background: var(--accent-primary); border-color: var(--accent-primary); }
+    .ptz-patrol-name { flex: 1; font-size: 13px; color: var(--text-primary); }
+    .ptz-patrol-dwell { display: flex; align-items: center; gap: 4px; }
+    .ptz-patrol-dwell-label { font-size: 12px; color: var(--text-tertiary); }
+    .ptz-patrol-dwell-input {
+      width: 48px; height: 28px; border: 1px solid var(--border-default);
+      border-radius: 4px; font-size: 12px; font-family: inherit;
+      color: var(--text-primary); text-align: center; outline: none;
+    }
+    .ptz-patrol-dwell-input:focus { border-color: var(--accent-primary); }
+    .ptz-patrol-drag { color: #D1D5DB; cursor: grab; display: flex; align-items: center; }
+    .ptz-patrol-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; gap: 8px;
+    }
+    .ptz-patrol-loop {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .ptz-patrol-start {
+      padding: 8px 20px; background: var(--accent-primary); color: #fff;
+      border: none; border-radius: 4px; font-size: 13px; font-weight: 500;
+      font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .ptz-patrol-start:hover { background: var(--accent-primary-hover); }
+
+    /* Inline presets list in PTZ form */
+    .ptz-presets-section { width: 300px; }
+    .ptz-presets-list {
+      border: 1px solid var(--border-default); border-radius: 6px; overflow: hidden;
+    }
+    .ptz-preset-row {
+      display: flex; align-items: center; padding: 10px 12px;
+      border-bottom: 1px solid var(--border-default); gap: 10px;
+      font-size: 13px; color: var(--text-primary);
+    }
+    .ptz-preset-row:last-child { border-bottom: none; }
+    .ptz-preset-thumb {
+      width: 64px; height: 36px; border-radius: 4px; overflow: hidden;
+      flex-shrink: 0; background: #1a1e2a;
+    }
+    .ptz-preset-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ptz-preset-badge {
+      font-size: 11px; color: var(--text-tertiary); background: var(--bg-tertiary);
+      padding: 2px 8px; border-radius: 4px; margin-left: auto;
+    }
+    .edit-cam-preview {
+      width: 100%; max-width: 800px; aspect-ratio: 16/9;
+      border-radius: 4px; overflow: hidden; position: relative;
+      background: #1a1e2a; border: 1px solid var(--border-default);
+    }
+    .edit-cam-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .edit-cam-info-btn {
+      position: absolute; top: 18px; right: 18px;
+      width: 16px; height: 16px; background: none; border: none;
+      color: rgba(255,255,255,0.7); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .edit-preset-nav { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+    .edit-preset-btn {
+      width: 32px; height: 32px; border: none; background: none;
+      color: var(--text-tertiary); cursor: pointer; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px; transition: background 0.12s;
+    }
+    .edit-preset-btn:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+    /* Dropdown trigger — matches Figma _Input Field */
+    .edit-preset-dropdown { position: relative; }
+    .edit-preset-trigger {
+      display: flex; align-items: center; gap: 16px;
+      height: 32px; padding: 0 12px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff; cursor: pointer;
+      font-family: var(--font); font-size: 14px; font-weight: 400;
+      line-height: 24px; color: #344054;
+      transition: border-color 0.12s;
+      min-width: 140px;
+    }
+    .edit-preset-trigger:hover { border-color: #98A2B3; }
+    .edit-preset-trigger.open { border-color: var(--accent-blue); }
+    .edit-preset-trigger span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .edit-preset-trigger svg { flex-shrink: 0; transition: transform 0.15s; }
+    .edit-preset-trigger.open svg { transform: rotate(180deg); }
+
+    /* Dropdown panel — matches Figma Dropdown */
+    .edit-preset-menu {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0;
+      min-width: 100%; background: #fff;
+      border: 1px solid #EAECF0; border-radius: 4px;
+      box-shadow: 0px 4px 8px -2px rgba(15,23,42,0.1), 0px 2px 4px -2px rgba(15,23,42,0.06);
+      z-index: 20; overflow: clip; padding: 8px 0;
+    }
+    .edit-preset-menu.open { display: block; }
+    .edit-preset-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 16px; cursor: pointer;
+      font-family: var(--font); font-size: 14px; font-weight: 400;
+      line-height: 24px; color: #344054;
+      white-space: nowrap;
+    }
+    .edit-preset-item:hover { background: #F9FAFB; }
+    .edit-preset-item.selected { font-weight: 500; color: var(--accent-blue); }
+
+    .edit-section-sep { height: 1px; background: var(--border-default); margin: 12px 0; max-width: 800px; }
+    .edit-section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 800px; margin-bottom: 8px;
+    }
+    .edit-section-title { font-size: 16px; font-weight: 500; color: var(--text-secondary); line-height: 24px; }
+    .edit-add-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 16px; border: 1px solid #D0D5DD;
+      background: var(--bg-primary); border-radius: 4px;
+      font-size: 14px; font-weight: 500; font-family: inherit;
+      color: var(--text-secondary); cursor: pointer; line-height: 24px;
+      transition: background 0.12s;
+    }
+    .edit-add-btn:hover { background: var(--bg-secondary); }
+    .edit-info-text {
+      font-size: 13px; color: var(--text-tertiary);
+      display: flex; align-items: center; gap: 8px; max-width: 800px;
+    }
+
+    /* Zone region rows */
+    .zone-row {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 800px; padding: 4px 0; gap: 12px;
+    }
+    .zone-row-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .zone-color-box {
+      width: 40px; height: 40px; border-radius: 4px;
+      background: var(--bg-secondary); display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .zone-color-box svg { width: 22px; height: 16px; }
+    .zone-name-input {
+      width: 300px; height: 40px; border: 1px solid #D0D5DD;
+      border-radius: 4px; padding: 8px 16px; font-size: 14px;
+      font-family: inherit; color: var(--text-primary); outline: none;
+      transition: border-color 0.12s, box-shadow 0.12s; line-height: 24px;
+    }
+    .zone-name-input::placeholder { color: var(--text-muted); }
+    .zone-name-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.15); }
+
+    /* Include/Exclude toggle */
+    .zone-toggle-tabs {
+      display: flex; align-items: center; padding: 3px;
+      background: var(--bg-secondary); border: 1px solid var(--border-default);
+      border-radius: 25px; flex-shrink: 0;
+    }
+    .zone-toggle-tab {
+      padding: 3px 8px; border-radius: 25px; font-size: 12px;
+      font-family: inherit; font-weight: 400; cursor: pointer;
+      border: 1px solid transparent; background: none;
+      color: var(--text-secondary); transition: all 0.12s; line-height: 20px;
+    }
+    .zone-toggle-tab.active {
+      background: var(--accent-primary); border-color: var(--accent-primary-border);
+      color: #fff;
+    }
+
+    .zone-row-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .zone-action-btn {
+      width: 32px; height: 32px; border: none; background: none;
+      color: var(--text-muted); cursor: pointer; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px; transition: background 0.1s, color 0.1s;
+    }
+    .zone-action-btn:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+
+    /* ══ SELECT ZONES DRAWER ══ */
+    .sz-overlay {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.3);
+    }
+    .sz-overlay.open { display: flex; align-items: center; justify-content: center; }
+    .sz-drawer {
+      width: 860px; max-height: 90vh; background: #fff;
+      border-radius: 4px; display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    }
+    .sz-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px; border-bottom: 1px solid var(--border-default);
+    }
+    .sz-title { font-size: 14px; font-weight: 500; color: var(--text-secondary); line-height: 24px; }
+    .sz-close {
+      width: 24px; height: 24px; border: none; background: none;
+      color: var(--text-muted); cursor: pointer; padding: 4px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sz-close:hover { color: var(--text-secondary); }
+    .sz-body { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .sz-cam-preview {
+      width: 100%; aspect-ratio: 16/9; border-radius: 4px;
+      overflow: hidden; position: relative; border: 1px solid var(--border-default);
+    }
+    .sz-cam-preview img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .sz-draw-canvas {
+      position: absolute; inset: 0; cursor: crosshair; z-index: 2;
+    }
+    .sz-draw-canvas svg { width: 100%; height: 100%; }
+    /* Zone overlay shapes on camera (edit view) */
+    .sz-zone-shape {
+      position: absolute; border: 2px solid; border-radius: 2px;
+      background: rgba(0,0,0,0.08); cursor: pointer;
+      transition: background 0.12s;
+    }
+    .sz-zone-shape:hover { background: rgba(0,0,0,0.15); }
+    .sz-zone-shape .sz-zone-dot {
+      position: absolute; width: 7px; height: 7px; border-radius: 50%;
+    }
+    .sz-controls-row { display: flex; align-items: center; gap: 24px; }
+    .sz-zoom-btns { display: flex; align-items: center; gap: 8px; }
+    .sz-fov-row {
+      display: flex; align-items: center; gap: 8px; padding: 8px 0;
+    }
+    .sz-fov-toggle {
+      width: 28px; height: 20px; border-radius: 20px; background: #9CA3AF;
+      position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+      border: none;
+    }
+    .sz-fov-toggle.on { background: var(--accent-green); }
+    .sz-fov-toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%; background: #fff;
+      transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .sz-fov-toggle.on::after { transform: translateX(8px); }
+    .sz-fov-label { font-size: 14px; color: var(--text-secondary); line-height: 24px; }
+    .sz-zone-list { display: flex; flex-direction: column; gap: 8px; }
+    .sz-zone-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0;
+    }
+    .sz-zone-item-left { display: flex; align-items: center; gap: 8px; }
+    .sz-zone-item-actions { display: flex; align-items: center; gap: 8px; }
+    .sz-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-top: 1px solid var(--border-default);
+    }
+    .sz-footer-left { flex: 1; }
+
+    /* ══ CREATE ZONE MODAL ══ */
+    .cz-overlay {
+      display: none; position: fixed; inset: 0; z-index: 110;
+      background: rgba(0,0,0,0.4);
+    }
+    .cz-overlay.open { display: flex; align-items: center; justify-content: center; }
+    .cz-modal {
+      width: 480px; background: #fff; border-radius: 10px;
+      box-shadow: var(--shadow-md); overflow: hidden;
+    }
+    .cz-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 20px 0;
+    }
+    .cz-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .cz-body { padding: 16px 20px 20px; }
+    .cz-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 400; }
+    .cz-input {
+      width: 100%; height: 40px; border: 1px solid #D0D5DD;
+      border-radius: 4px; padding: 8px 16px; font-size: 14px;
+      font-family: inherit; color: var(--text-primary); outline: none;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .cz-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.15); }
+    .cz-footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 14px 20px; border-top: 1px solid var(--border-subtle);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<nav class="sidebar">
+  <div class="sb-top">
+    <!-- Logo -->
+    <div class="sb-logo">
+      <img src="https://www.figma.com/api/mcp/asset/db1ceae3-6091-4534-9fac-d077fd53f11f" alt="Logo" width="32" height="32" style="object-fit:contain">
+    </div>
+
+    <!-- Dots (Organization) -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4C6 5.10457 5.10457 6 4 6C2.89543 6 2 5.10457 2 4C2 2.89543 2.89543 2 4 2C5.10457 2 6 2.89543 6 4Z"/><path d="M6 12C6 13.1046 5.10457 14 4 14C2.89543 14 2 13.1046 2 12C2 10.8954 2.89543 10 4 10C5.10457 10 6 10.8954 6 12Z"/><path d="M6 20C6 21.1046 5.10457 22 4 22C2.89543 22 2 21.1046 2 20C2 18.8954 2.89543 18 4 18C5.10457 18 6 18.8954 6 20Z"/><path d="M14 4C14 5.10457 13.1046 6 12 6C10.8954 6 10 5.10457 10 4C10 2.89543 10.8954 2 12 2C13.1046 2 14 2.89543 14 4Z"/><path d="M14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12Z"/><path d="M14 20C14 21.1046 13.1046 22 12 22C10.8954 22 10 21.1046 10 20C10 18.8954 10.8954 18 12 18C13.1046 18 14 18.8954 14 20Z"/><path d="M22 4C22 5.10457 21.1046 6 20 6C18.8954 6 18 5.10457 18 4C18 2.89543 18.8954 2 20 2C21.1046 2 22 2.89543 22 4Z"/><path d="M22 12C22 13.1046 21.1046 14 20 14C18.8954 14 18 13.1046 18 12C18 10.8954 18.8954 10 20 10C21.1046 10 22 10.8954 22 12Z"/><path d="M22 20C22 21.1046 21.1046 22 20 22C18.8954 22 18 21.1046 18 20C18 18.8954 18.8954 18 20 18C21.1046 18 22 18.8954 22 20Z"/></svg>
+    </div>
+
+    <div class="sb-separator"><div class="sb-separator-line"></div></div>
+
+    <!-- Cameras (active) -->
+    <div class="sb-icon active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6C15 5.44772 14.5523 5 14 5H3C2.44772 5 2 5.44772 2 6V18C2 18.5523 2.44772 19 3 19H14C14.5523 19 15 18.5523 15 18V6ZM17 10.6582V13.3408L22 15.4834V8.51562L17 10.6582ZM17 8.4834L22.6064 6.08105C22.9154 5.94876 23.2702 5.98004 23.5508 6.16504C23.8313 6.3501 24 6.66392 24 7V17C24 17.3361 23.8313 17.6499 23.5508 17.835C23.2702 18.02 22.9154 18.0512 22.6064 17.9189L17 15.5156V18C17 19.6569 15.6569 21 14 21H3C1.34315 21 0 19.6569 0 18V6C0 4.34315 1.34315 3 3 3H14C15.6569 3 17 4.34315 17 6V8.4834Z"/></svg>
+    </div>
+
+    <!-- Search -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 10C16 6.68629 13.3137 4 10 4C6.68629 4 4 6.68629 4 10C4 13.3137 6.68629 16 10 16C13.3137 16 16 13.3137 16 10ZM18 10C18 11.8486 17.3703 13.5487 16.3174 14.9033L21.207 19.793C21.5976 20.1835 21.5976 20.8165 21.207 21.207C20.8165 21.5976 20.1835 21.5976 19.793 21.207L14.9033 16.3174C13.5487 17.3703 11.8486 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10Z"/></svg>
+    </div>
+
+    <!-- Alerts -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.7227 21C14.0807 21 14.4115 21.1915 14.5898 21.502C14.7682 21.8124 14.7673 22.1946 14.5869 22.5039C14.0729 23.3852 13.1183 24 12 24C10.8824 24 9.92559 23.3859 9.41211 22.5029C9.23224 22.1936 9.23173 21.8111 9.41016 21.501C9.58862 21.191 9.91962 21 10.2773 21H13.7227ZM18 9C18 5.68629 15.3137 3 12 3C8.68629 3 6 5.68629 6 9V15C6 15.7288 5.80433 16.4116 5.46387 17H18.5361C18.1957 16.4116 18 15.7288 18 15V9ZM20 15C20 16.1047 20.8953 17 22 17C22.5523 17 23 17.4477 23 18C23 18.5523 22.5523 19 22 19H2C1.44772 19 1 18.5523 1 18C1 17.4477 1.44772 17 2 17C3.10472 17 4 16.1047 4 15V9C4 4.58172 7.58172 1 12 1C16.4183 1 20 4.58172 20 9V15Z"/></svg>
+    </div>
+
+    <!-- Monitoring -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.2168 22.9766C12.0741 23.0082 11.9259 23.0082 11.7832 22.9766L12 22L12.2168 22.9766ZM20 4.9746C17.174 4.84478 14.564 4.1689 12 3.0869C9.43597 4.1689 6.82604 4.84478 4 4.9746V11C4 15.1031 6.02805 17.5782 8.08594 19.0644C9.12471 19.8146 10.169 20.3091 10.9561 20.6152C11.3482 20.7677 11.6732 20.8712 11.8955 20.9365C11.9332 20.9476 11.9684 20.956 12 20.9648C12.0316 20.956 12.0668 20.9476 12.1045 20.9365C12.3268 20.8712 12.6518 20.7677 13.0439 20.6152C13.831 20.3091 14.8753 19.8146 15.9141 19.0644C17.9719 17.5782 20 15.1031 20 11V4.9746ZM15.2637 8.07323C15.6375 7.66691 16.2703 7.64008 16.6768 8.01366C17.0831 8.38748 17.1099 9.02029 16.7363 9.42675L10.9863 15.6767C10.8019 15.8772 10.5429 15.9943 10.2705 16C9.99824 16.0056 9.73554 15.8996 9.54297 15.707L7.29297 13.457C6.90244 13.0665 6.90244 12.4335 7.29297 12.043C7.68349 11.6524 8.31651 11.6524 8.70703 12.043L10.2197 13.5557L15.2637 8.07323ZM22 11C22 15.8966 19.5279 18.9217 17.0859 20.6855C15.8748 21.5602 14.6689 22.1284 13.7686 22.4785C13.3171 22.6541 12.9388 22.7772 12.6689 22.8564C12.5339 22.8961 12.4253 22.9247 12.3486 22.9443C12.3104 22.9541 12.2799 22.9615 12.2578 22.9668C12.2467 22.9694 12.2373 22.9711 12.2305 22.9726L12.2188 22.9756H12.2178C12.2162 22.9708 12.2009 22.9042 12 22C11.7991 22.9042 11.7838 22.9708 11.7822 22.9756H11.7812L11.7695 22.9726C11.7627 22.9711 11.7533 22.9694 11.7422 22.9668C11.7201 22.9615 11.6896 22.9541 11.6514 22.9443C11.5747 22.9247 11.4661 22.8961 11.3311 22.8564C11.0612 22.7772 10.6829 22.6541 10.2314 22.4785C9.33109 22.1284 8.12517 21.5602 6.91406 20.6855C4.47206 18.9217 2 15.8966 2 11V3.99999C2 3.4477 2.44772 2.99999 3 2.99999C6.04035 2.99999 8.81021 2.30793 11.5977 1.08397L11.6953 1.04784C11.9264 0.973887 12.178 0.98548 12.4023 1.08397C15.1898 2.30793 17.9596 2.99999 21 2.99999L21.1025 3.00487C21.6067 3.0562 22 3.48231 22 3.99999V11Z"/></svg>
+    </div>
+
+    <!-- Dashboards -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M1.99995 21V16C1.99995 15.4477 2.44766 15 2.99995 15C3.55223 15 3.99995 15.4477 3.99995 16V21C3.99995 21.5523 3.55223 22 2.99995 22C2.44766 22 1.99995 21.5523 1.99995 21ZM7.99995 21V11C7.99995 10.4477 8.44766 10 8.99995 10C9.55223 10 9.99995 10.4477 9.99995 11V21C9.99995 21.5523 9.55223 22 8.99995 22C8.44766 22 7.99995 21.5523 7.99995 21ZM13.9999 21V16C13.9999 15.4477 14.4477 15 14.9999 15C15.5522 15 15.9999 15.4477 15.9999 16V21C15.9999 21.5523 15.5522 22 14.9999 22C14.4477 22 13.9999 21.5523 13.9999 21ZM19.9999 21V11C19.9999 10.4477 20.4477 10 20.9999 10C21.5522 10 21.9999 10.4477 21.9999 11V21C21.9999 21.5523 21.5522 22 20.9999 22C20.4477 22 19.9999 21.5523 19.9999 21ZM21.3496 1.24122C21.7689 0.881795 22.3993 0.93029 22.7587 1.34962C23.1182 1.76894 23.0697 2.39937 22.6503 2.7588L15.6503 8.7588C15.2798 9.07637 14.7342 9.08096 14.3593 8.76856L9.00776 4.3086L2.65034 9.7588C2.23101 10.1182 1.60058 10.0697 1.24116 9.6504C0.881734 9.23107 0.930229 8.60064 1.34955 8.24122L8.34955 2.24122L8.42084 2.18458C8.78741 1.92387 9.28923 1.93866 9.64057 2.23145L14.9912 6.69044L21.3496 1.24122Z"/></svg>
+    </div>
+
+    <!-- Walls -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 13C10.5523 13 11 13.4477 11 14V21C11 21.5523 10.5523 22 10 22H3C2.44772 22 2 21.5523 2 21V14C2 13.4477 2.44772 13 3 13H10ZM21 13C21.5523 13 22 13.4477 22 14V21C22 21.5523 21.5523 22 21 22H14C13.4477 22 13 21.5523 13 21V14C13 13.4477 13.4477 13 14 13H21ZM15 20H20V15H15V20ZM4 20H9V15H4V20ZM10 2C10.5523 2 11 2.44772 11 3V10C11 10.5523 10.5523 11 10 11H3C2.44772 11 2 10.5523 2 10V3C2 2.44772 2.44772 2 3 2H10ZM21 2C21.5523 2 22 2.44772 22 3V10C22 10.5523 21.5523 11 21 11H14C13.4477 11 13 10.5523 13 10V3C13 2.44772 13.4477 2 14 2H21ZM15 9H20V4H15V9ZM4 9H9V4H4V9Z"/></svg>
+    </div>
+
+    <!-- Help (Headphones) -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 13H18V18H20C20.5527 18 21 17.5527 21 17V13ZM3 17C3 17.5527 3.44728 18 4 18H6V13H3V17ZM23 20C23 22.2093 21.2093 24 19 24H14C13.4477 24 13 23.5523 13 23C13 22.4477 13.4477 22 14 22H19C20.1047 22 21 21.1047 21 20V19.8252C20.6869 19.936 20.3512 20 20 20H17C16.4477 20 16 19.5523 16 19V12C16 11.4477 16.4477 11 17 11H21C21 6.02928 16.9707 2 12 2C7.02928 2 3 6.02928 3 11H7C7.55228 11 8 11.4477 8 12V19C8 19.5523 7.55228 20 7 20H4C2.34272 20 1 18.6573 1 17V11C1 4.92472 5.92472 0 12 0C18.0753 0 23 4.92472 23 11V20Z"/></svg>
+    </div>
+
+    <!-- Archive -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 7H3V20C3 20.2652 3.10543 20.5195 3.29297 20.707C3.48051 20.8946 3.73478 21 4 21H20C20.2652 21 20.5195 20.8946 20.707 20.707C20.8946 20.5195 21 20.2652 21 20V7ZM11 9C11 8.44772 11.4477 8 12 8C12.5523 8 13 8.44772 13 9V15.5859L15.293 13.293C15.6835 12.9024 16.3165 12.9024 16.707 13.293C17.0976 13.6835 17.0976 14.3165 16.707 14.707L12.707 18.707C12.3165 19.0976 11.6835 19.0976 11.293 18.707L7.29297 14.707C6.90244 14.3165 6.90244 13.6835 7.29297 13.293C7.68349 12.9024 8.31651 12.9024 8.70703 13.293L11 15.5859V9ZM4.41406 5H19.5859L17.5859 3H6.41406L4.41406 5ZM23 20C23 20.7957 22.6837 21.5585 22.1211 22.1211C21.5585 22.6837 20.7957 23 20 23H4C3.20435 23 2.44151 22.6837 1.87891 22.1211C1.3163 21.5585 1 20.7957 1 20V6C1 5.73478 1.10543 5.4805 1.29297 5.29297L5.29297 1.29297L5.36621 1.22656C5.54417 1.08073 5.76791 1 6 1H18L18.0986 1.00488C18.3276 1.02757 18.5429 1.12883 18.707 1.29297L22.707 5.29297C22.8946 5.4805 23 5.73478 23 6V20Z"/></svg>
+    </div>
+
+    <!-- Report -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 16H10V20H19C19.5523 20 20 19.5523 20 19V16ZM10 14H20V10H10V14ZM4 14H8V10H4V14ZM4 19C4 19.5523 4.44771 20 5 20H8V16H4V19ZM20 5C20 4.44771 19.5523 4 19 4H10V8H20V5ZM4 8H8V4H5C4.44771 4 4 4.44771 4 5V8ZM22 19C22 20.6569 20.6569 22 19 22H5C3.34315 22 2 20.6569 2 19V5C2 3.34315 3.34315 2 5 2H19C20.6569 2 22 3.34315 22 5V19Z"/></svg>
+    </div>
+
+    <!-- Management Portal -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15C10.5523 15 11 15.4477 11 16V21C11 21.5523 10.5523 22 10 22H3C2.44772 22 2 21.5523 2 21V16C2 15.4477 2.44772 15 3 15H10ZM21 11C21.5523 11 22 11.4477 22 12V21C22 21.5523 21.5523 22 21 22H14C13.4477 22 13 21.5523 13 21V12C13 11.4477 13.4477 11 14 11H21ZM15 20H20V13H15V20ZM4 20H9V17H4V20ZM10 2C10.5523 2 11 2.44772 11 3V12C11 12.5523 10.5523 13 10 13H3C2.44772 13 2 12.5523 2 12V3C2 2.44772 2.44772 2 3 2H10ZM4 11H9V4H4V11ZM21 2C21.5523 2 22 2.44772 22 3V8C22 8.55228 21.5523 9 21 9H14C13.4477 9 13 8.55228 13 8V3C13 2.44772 13.4477 2 14 2H21ZM15 7H20V4H15V7Z"/></svg>
+    </div>
+  </div>
+
+  <div class="sb-bottom">
+    <!-- Help 2 (Question) -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12ZM23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12Z"/><path d="M12 18.5C12.6904 18.5 13.25 17.9404 13.25 17.25C13.25 16.5596 12.6904 16 12 16C11.3096 16 10.75 16.5596 10.75 17.25C10.75 17.9404 11.3096 18.5 12 18.5Z" fill="currentColor"/><path d="M12.4969 5.00608C13.3716 5.05136 14.307 5.3173 15.0331 5.9426C15.7924 6.59656 16.2218 7.55946 16.1815 8.76096C16.1525 9.61726 15.8945 10.2852 15.4911 10.8274C15.1114 11.3374 14.6276 11.6965 14.2606 11.967C13.5256 12.5087 13.1203 12.8134 12.996 13.5002L12.9911 13.6018C12.9401 14.1063 12.5139 14.5002 11.996 14.5002H11.9852C11.6983 14.5002 11.425 14.3764 11.2352 14.1614C11.0456 13.9464 10.9575 13.6606 10.993 13.3762C11.2088 11.6526 12.3539 10.8884 13.0741 10.3576C13.4559 10.0762 13.7073 9.8747 13.8866 9.63401C14.0418 9.42546 14.1669 9.15183 14.1825 8.69358C14.2042 8.04534 13.9904 7.68404 13.7284 7.45823C13.433 7.20388 12.9687 7.0339 12.3934 7.00413C11.3728 6.95129 10.5061 7.49816 10.2108 8.62327C10.0704 9.15716 9.52412 9.47631 8.99009 9.33616C8.456 9.19594 8.13713 8.64957 8.2772 8.11545C8.82593 6.02456 10.5815 4.90692 12.4969 5.00608Z" fill="currentColor"/></svg>
+    </div>
+    <!-- User -->
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.1054 13.5527C17.3524 13.0588 17.9533 12.8585 18.4472 13.1055L22.4472 15.1055C22.7407 15.2522 22.9437 15.5336 22.9902 15.8584L23.664 20.5752V20.5762C23.9217 22.3832 22.5196 23.9999 20.6943 24H3.30562C1.48039 23.9997 0.0782734 22.3831 0.335893 20.5762V20.5752L1.00972 15.8584L1.03511 15.7393C1.109 15.4657 1.29587 15.2339 1.55269 15.1055L5.55269 13.1055C6.04665 12.8585 6.64748 13.0588 6.89449 13.5527C7.14148 14.0467 6.9412 14.6475 6.44722 14.8945L2.91597 16.6592L2.31636 20.8584C2.23038 21.4609 2.69747 21.9997 3.30562 22H20.6943C21.2645 21.9999 21.7114 21.5264 21.6943 20.9707L21.6845 20.8584L21.083 16.6592L17.5527 14.8945C17.0588 14.6475 16.8585 14.0467 17.1054 13.5527ZM16 6C16 3.79086 14.2091 2 12 2C9.79087 2.00006 7.99996 3.7909 7.99996 6V8C7.99996 10.2091 9.79087 11.9999 12 12C14.2091 12 16 10.2091 16 8V6ZM18 8C18 11.3137 15.3137 14 12 14C8.6863 13.9999 5.99996 11.3137 5.99996 8V6C5.99996 2.68633 8.6863 6.08168e-05 12 0C15.3137 0 18 2.68629 18 6V8Z"/></svg>
+    </div>
+    <div class="sb-separator"><div class="sb-separator-line"></div></div>
+    <div class="sb-avatar">OR</div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- Header — matches edit-camera (index.html) chrome, adjusted for this
+       level (parent of edit-camera): breadcrumb stops at the camera name,
+       and the primary CTA links into the settings flow. -->
+  <header class="header">
+    <div class="breadcrumb">
+      <a class="crumb" href="#cameras" style="text-decoration:none;color:inherit;cursor:pointer;">Cameras</a>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="current">Kitchen (zoom camera)</span>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-actions">
+        <button class="hdr-btn" id="disableCameraBtn" title="Disable camera" onclick="this.classList.toggle('active')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
+        <button class="hdr-btn" title="Delete"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M5.17021 1.44681C5.17021 1.20004 5.37026 1 5.61702 1H10.383C10.6297 1 10.8298 1.20004 10.8298 1.44681V3.38298H14.5532C14.8 3.38298 15 3.58302 15 3.82979C15 4.07655 14.8 4.2766 14.5532 4.2766H1.44681C1.20004 4.2766 1 4.07655 1 3.82979C1 3.58302 1.20004 3.38298 1.44681 3.38298H5.17021V1.44681ZM6.06383 3.38298H9.93617V1.89362H6.06383V3.38298ZM3.20222 5.76709C3.44836 5.74952 3.66214 5.9348 3.67972 6.18094L4.19623 13.4145C4.2096 13.6024 4.29368 13.7783 4.43151 13.9066C4.56934 14.035 4.7507 14.1064 4.93906 14.1064H11.0609C11.2493 14.1064 11.4307 14.035 11.5685 13.9066C11.7063 13.7783 11.7904 13.6025 11.8038 13.4146L12.3203 6.18094C12.3379 5.9348 12.5516 5.74952 12.7978 5.76709C13.0439 5.78467 13.2292 5.99845 13.2116 6.24459L12.6951 13.478C12.6657 13.8914 12.4808 14.2782 12.1775 14.5606C11.8743 14.843 11.4753 15 11.0609 15H4.93907C4.5247 15 4.12571 14.843 3.82248 14.5606C3.51927 14.2782 3.33432 13.8914 3.30488 13.4781L2.78837 6.24459C2.77079 5.99845 2.95608 5.78467 3.20222 5.76709Z" fill="currentColor"/></svg></button>
+      </div>
+      <a class="save-btn" href="index.html" style="text-decoration:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>Edit camera</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Camera -->
+    <div class="camera-wrap">
+      <div class="camera-img"></div>
+
+      <!-- Timestamp -->
+      <div class="cam-timestamp">
+        <div class="live-dot"></div>
+        10:34:30 AM IST
+      </div>
+
+      <!-- Patrol indicator -->
+      <div class="cam-patrol-pill" id="camPatrolPill" style="display:none;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-6.219-8.56"/><polyline points="21 4 21 10 15 10"/></svg>
+        <span>Patrol active</span>
+      </div>
+
+      <!-- PTZ overlay -->
+      <div class="ptz-overlay" id="ptzOverlay">
+        <!-- Home preset pill -->
+        <div style="position:relative;width:100%;">
+          <!-- Normal pill -->
+          <div class="preset-pill" id="presetPillBtn" style="width:100%">
+            <div style="flex:1;display:flex;align-items:center;gap:0;cursor:pointer;height:100%;" onclick="toggleGoto(event)">
+              <span class="preset-pill-name" id="pillName">Home</span>
+              <span class="preset-pill-chevron">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </div>
+            <span class="preset-pill-sep"></span>
+            <button class="preset-pill-edit" onclick="event.stopPropagation(); closeGoto(); openPresets()" title="Manage presets">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+          </div>
+          <!-- Go to dropdown -->
+          <div class="goto-dropdown" id="gotoDropdown">
+            <div class="goto-header">Go to:</div>
+            <div class="goto-item current" id="gotoHome" onclick="gotoPreset('Home')">Home</div>
+            <div class="goto-item" id="gotoPreset1" onclick="gotoPreset('Preset 1')">Preset 1</div>
+            <div class="goto-item" id="gotoPreset2" onclick="gotoPreset('Preset 2')">Preset 2</div>
+            <div class="goto-divider"></div>
+            <div class="goto-item" style="font-size:12px;color:rgba(255,255,255,0.4);cursor:pointer;" onclick="event.stopPropagation(); closeGoto(); openPresets()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              Manage presets
+            </div>
+          </div>
+        </div>
+
+        <!-- Circular d-pad -->
+        <div class="dpad-wrap">
+          <div class="dpad-circle"></div>
+          <!-- Arrows -->
+          <button class="dpad-arrow dpad-up" onmousedown="startPan('up')" onmouseup="stopPan()" onmouseleave="stopPan()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button class="dpad-arrow dpad-down" onmousedown="startPan('down')" onmouseup="stopPan()" onmouseleave="stopPan()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <button class="dpad-arrow dpad-left" onmousedown="startPan('left')" onmouseup="stopPan()" onmouseleave="stopPan()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="dpad-arrow dpad-right" onmousedown="startPan('right')" onmouseup="stopPan()" onmouseleave="stopPan()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <!-- Home center -->
+          <button class="dpad-center" title="Go to Home" onclick="resetCamera()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </button>
+        </div>
+
+        <!-- Zoom / options bar -->
+        <div class="cam-options">
+          <button class="cam-opt-btn" title="Zoom out" onclick="camZoom(-1)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <button class="cam-opt-btn" title="Zoom in" onclick="camZoom(1)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <div class="cam-opt-sep"></div>
+          <button class="cam-opt-btn" id="ptzSpeedBtn" title="PTZ Speed" onclick="cyclePtzSpeed()" style="position:relative;">
+            <svg width="15" height="15" viewBox="0 0 14 14" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M11.0046 2.09553C11.2531 1.84701 11.656 1.84701 11.9045 2.09553C12.153 2.34404 12.153 2.74687 11.9045 2.99538L8.22798 6.67125C8.25602 6.77626 8.27273 6.88615 8.27273 7C8.27273 7.70291 7.70291 8.27273 7 8.27273C6.29709 8.27273 5.72727 7.70291 5.72727 7C5.72727 6.29709 6.29709 5.72727 7 5.72727C7.11358 5.72727 7.22334 5.74348 7.32812 5.7714L11.0046 2.09553ZM6.36364 1.90909V1.30877C5.25919 1.43087 4.24989 1.86667 3.42605 2.52557L3.84988 2.95002C4.09839 3.19853 4.09839 3.60136 3.84988 3.84988C3.60136 4.09839 3.19853 4.09839 2.95002 3.84988L2.52557 3.42605C1.86667 4.24989 1.43087 5.25919 1.30877 6.36364H1.90909C2.26054 6.36364 2.54545 6.64855 2.54545 7C2.54545 7.35145 2.26054 7.63636 1.90909 7.63636H1.30877C1.43086 8.74064 1.86684 9.74956 2.52557 10.5733L2.95002 10.1501C3.19853 9.90161 3.60136 9.90161 3.84988 10.1501C4.09839 10.3986 4.09839 10.8015 3.84988 11.05L3.42605 11.4738C4.40582 12.2575 5.64771 12.7273 7 12.7273C8.35211 12.7273 9.59362 12.2573 10.5733 11.4738L10.1501 11.05C9.90161 10.8015 9.90161 10.3986 10.1501 10.1501C10.3986 9.90161 10.8015 9.90161 11.05 10.1501L11.4738 10.5733C12.1327 9.7495 12.5691 8.74078 12.6912 7.63636H12.0909C11.7395 7.63636 11.4545 7.35145 11.4545 7C11.4545 6.64855 11.7395 6.36364 12.0909 6.36364H12.6894C12.6318 5.85797 12.5087 5.3716 12.3283 4.91193C12.1999 4.58478 12.361 4.21508 12.6881 4.08665C13.0152 3.95826 13.3843 4.11949 13.5128 4.44647C13.8228 5.23618 14 6.0965 14 7C14 10.8661 10.8661 14 7 14C3.13391 14 0 10.8661 0 7C0 3.13391 3.13391 0 7 0C7.90417 0 8.76385 0.177206 9.55353 0.487216C9.88051 0.615735 10.0417 0.984816 9.91335 1.31188C9.78492 1.63903 9.41522 1.80013 9.08807 1.6717C8.62827 1.49121 8.14217 1.36754 7.63636 1.31001V1.90909C7.63636 2.26054 7.35145 2.54545 7 2.54545C6.64855 2.54545 6.36364 2.26054 6.36364 1.90909Z"/></svg>
+            <span class="ptz-speed-tip" id="ptzSpeedTip">Speed: Normal</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Camera toolbar (bottom center) -->
+      <div class="cam-toolbar">
+        <button class="cam-tool-btn" title="Zoom out" onclick="camZoom(-1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+        <button class="cam-tool-btn" title="Fit to view" onclick="resetCamera()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
+        <button class="cam-tool-btn" title="Zoom in" onclick="camZoom(1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+        <div class="cam-tool-sep"></div>
+        <button class="cam-tool-btn" id="snapshotBtn" title="Take snapshot" onclick="takeSnapshot()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button class="cam-tool-btn" id="fullscreenBtn" title="Fullscreen" onclick="toggleFullscreen()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+      </div>
+
+
+    </div><!-- /camera-wrap -->
+
+    <!-- Timeline -->
+    <div class="timeline">
+      <div class="tl-controls">
+        <button class="tl-btn" title="Skip to start" onclick="tlSkip('start')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+        <button class="tl-btn" title="Step back" onclick="tlStep(-1)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4"/></svg></button>
+        <button class="tl-btn" id="tlPlayPause" title="Play/Pause" onclick="tlTogglePlay()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+        <button class="tl-btn" title="Step forward" onclick="tlStep(1)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20"/></svg></button>
+        <button class="tl-btn" title="Skip to end" onclick="tlSkip('end')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+        <span class="tl-speed" onclick="cycleTlSpeed()" style="cursor:pointer;" title="Playback speed" id="tlSpeedLabel">1X</span>
+        <button class="tl-live" id="tlLiveBtn" onclick="goLive()">Live view</button>
+        <div class="tl-spacer"></div>
+        <div class="tl-date">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          2022 Sep 16, 12:00 AM CET
+        </div>
+        <button class="tl-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+      </div>
+      <div class="tl-track">
+        <div class="tl-labels">
+          <span>00:00</span><span>01:00</span><span>02:00</span><span>03:00</span>
+          <span>04:00</span><span>05:00</span><span>06:00</span><span>07:00</span>
+          <span>08:00</span><span>09:00</span><span>10:00</span>
+        </div>
+        <div class="tl-bar">
+          <div class="tl-event" style="left:9%;width:4%"></div>
+          <div class="tl-event" style="left:16%;width:2%"></div>
+          <div class="tl-event" style="left:27%;width:3%;background:#BFDBFE"></div>
+          <div class="tl-event" style="left:39%;width:5%"></div>
+          <div class="tl-event" style="left:47%;width:2%;background:#BFDBFE"></div>
+          <div class="tl-cursor" style="left:53%"></div>
+          <div class="tl-scrubber" id="tlScrubber" style="left:53%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom section -->
+    <div class="bottom-section">
+      <div class="tabs">
+        <div class="tab active">Thumbnails</div>
+        <div class="tab">Objects</div>
+        <div class="tab">Alerts</div>
+        <div class="tab">Health</div>
+      </div>
+      <div class="tab-body">
+        <div class="thumb-filter">
+          <span class="filter-pill">2023 Sep 14, 07:15 PM – 2023 Sep 14, 10:15 PM IST</span>
+          <span class="filter-pill" style="cursor:pointer">24 Hours ▾</span>
+          <div style="flex:1"></div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb"></div>
+          <div class="thumb"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+
+</div><!-- /main -->
+
+<!-- ══ SELECT ZONES DRAWER ══ -->
+<div class="sz-overlay" id="szOverlay">
+  <div class="sz-drawer">
+    <div class="sz-header">
+      <span class="sz-title">Select zones</span>
+      <button class="sz-close" onclick="closeSelectZones()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sz-body">
+      <!-- Camera preview with polygon drawing -->
+      <div class="sz-cam-preview" id="szCamPreview">
+        <img src="https://images.unsplash.com/photo-1590674899484-d5640e854abe?w=1280&h=720&fit=crop&q=80" alt="Camera preview">
+        <div class="sz-draw-canvas" id="szDrawCanvas">
+          <svg id="szDrawSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- Controls row: zoom + include/exclude toggle -->
+      <div class="sz-controls-row">
+        <div class="sz-zoom-btns">
+          <button class="edit-zoom-btn" title="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+          <button class="edit-zoom-btn" title="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+        </div>
+        <div class="zone-toggle-tabs" id="szToggleTabs">
+          <button class="zone-toggle-tab active" onclick="setSzToggle(this,'include')">Include</button>
+          <button class="zone-toggle-tab" onclick="setSzToggle(this,'exclude')">Exclude</button>
+        </div>
+      </div>
+
+      <div class="edit-section-sep" style="margin:12px 0"></div>
+
+      <!-- Full field of view toggle -->
+      <div class="sz-fov-row">
+        <button class="sz-fov-toggle" id="szFovToggle" onclick="toggleSzFov()"></button>
+        <span class="sz-fov-label">Full field of view</span>
+      </div>
+      <div class="edit-section-sep" style="margin:4px 0 8px"></div>
+
+      <!-- Zone list in drawer (dynamic) -->
+      <div class="sz-zone-list" id="szZoneList"></div>
+    </div>
+    <div class="sz-footer">
+      <div class="sz-footer-left">
+        <button class="btn-ghost" onclick="resetSelectZones()">Reset</button>
+      </div>
+      <button class="btn-ghost" onclick="closeSelectZones()">Cancel</button>
+      <button class="btn-primary" onclick="applySelectZones()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CREATE ZONE REGION MODAL ══ -->
+<div class="cz-overlay" id="czOverlay">
+  <div class="cz-modal">
+    <div class="cz-header">
+      <span class="cz-title">Create Zone Region</span>
+      <button class="card-close" onclick="closeCzModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="cz-body">
+      <div class="cz-label">Zone region name</div>
+      <input class="cz-input" id="czNameInput" placeholder="">
+    </div>
+    <div class="cz-footer">
+      <button class="btn-ghost" onclick="closeCzModal()">Cancel</button>
+      <button class="btn-primary" id="czContinueBtn" onclick="confirmCreateZone()">Continue</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     PRESETS MODAL
+══════════════════════════════════════ -->
+<div class="modal-layer" id="modalLayer">
+  <div class="presets-card" id="presetsCard">
+
+    <div class="card-header">
+      <span class="card-title">Presets</span>
+      <button class="card-close" onclick="closePresets()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="table-head">
+      <span class="th name">Name</span>
+      <span class="th">Set position</span>
+    </div>
+
+    <!-- Home row -->
+    <div class="preset-row" id="homeRow">
+      <span class="pr-name">Home</span>
+      <div class="pr-edit-wrap" id="homeEditWrap">
+        <input class="pr-input" id="homeInput" value="Home">
+        <button class="pr-clear" onclick="cancelEdit('homeRow','homeEditWrap','homeActions')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <button class="pr-save" onclick="saveEditName('Home')">Save</button>
+      </div>
+      <div class="pr-actions" id="homeActions">
+        <span class="pr-badge">Default</span>
+        <button class="pr-btn" title="Save current position" onclick="triggerOverwrite('Home')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <button class="pr-btn" title="Edit name" onclick="startEdit('homeRow','homeEditWrap','homeActions','homeInput')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="pr-btn danger" title="Delete">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Preset 1 row -->
+    <div class="preset-row" id="preset1Row">
+      <span class="pr-name">Preset 1</span>
+      <div class="pr-edit-wrap" id="preset1EditWrap">
+        <input class="pr-input" id="preset1Input" value="Preset 1">
+        <button class="pr-clear" onclick="cancelEdit('preset1Row','preset1EditWrap','preset1Actions')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <button class="pr-save" onclick="saveEditName('Preset 1')">Save</button>
+      </div>
+      <div class="pr-actions" id="preset1Actions">
+        <button class="pr-btn" title="Save current position" onclick="triggerOverwrite('Preset 1')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <button class="pr-btn" title="Edit name" onclick="startEdit('preset1Row','preset1EditWrap','preset1Actions','preset1Input')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="pr-btn danger" title="Delete">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- New preset inline row -->
+    <div class="new-row" id="newRow">
+      <input class="pr-input" id="newInput" placeholder="Preset 2" style="flex:1">
+      <button class="pr-clear" onclick="cancelNew()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <button class="pr-save" onclick="saveNew()">Save</button>
+    </div>
+
+    <!-- Add link -->
+    <div class="add-link" id="addLink" onclick="showNewRow()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create new preset at current position
+    </div>
+
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     OVERWRITE DIALOG
+══════════════════════════════════════ -->
+<div class="ow-scrim" id="owScrim"></div>
+<div class="ow-dialog" id="owDialog">
+  <div class="ow-head">
+    <span class="ow-title" id="owTitle">Overwrite preset "Home"?</span>
+    <button class="card-close" onclick="closeOverwrite()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <p class="ow-body">
+    The saved position for this preset will be replaced with the current camera position.
+    Are you sure you want to continue?
+  </p>
+  <div class="ow-footer">
+    <button class="btn-ghost" onclick="closeOverwrite()">Cancel</button>
+    <button class="btn-primary" onclick="confirmOverwrite()">Yes, overwrite</button>
+  </div>
+</div>
+
+
+
+
+<!-- MESSAGE BAR -->
+<div class="msg-bar" id="msgBar">
+  <div class="msg-check">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <span class="msg-text" id="msgText"></span>
+  <button class="msg-close" onclick="hideMsg()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<script>
+  /* ── State ── */
+  let ptzOn = true;
+  let pendingOverwrite = null;
+  let msgTimer = null;
+  let patrolActive = false;
+  let currentPreset = 'Home';
+  const ptzSpeeds = ['Slow', 'Normal', 'Fast'];
+  let ptzSpeedIdx = 1;
+  let speedTipTimer = null;
+
+  /* ── PTZ toggle ── */
+  function togglePTZ() {
+    ptzOn = !ptzOn;
+  }
+
+  /* ── Presets modal ── */
+  function openPresets() {
+    document.getElementById('modalLayer').classList.add('open');
+  }
+  function closePresets() {
+    document.getElementById('modalLayer').classList.remove('open');
+    cancelEdit('homeRow','homeEditWrap','homeActions');
+    cancelEdit('preset1Row','preset1EditWrap','preset1Actions');
+    cancelNew();
+    document.getElementById('presetsCard').classList.remove('dimmed');
+  }
+
+  /* ── Inline edit ── */
+  function startEdit(rowId, wrapId, actionsId, inputId) {
+    document.getElementById(wrapId).classList.add('show');
+    document.getElementById(actionsId).classList.add('hide');
+    if (inputId) setTimeout(() => document.getElementById(inputId).focus(), 10);
+  }
+  function cancelEdit(rowId, wrapId, actionsId) {
+    if (!document.getElementById(wrapId)) return;
+    document.getElementById(wrapId).classList.remove('show');
+    document.getElementById(actionsId).classList.remove('hide');
+  }
+  function saveEditName(name) {
+    closePresets();
+    showMsg(`The preset "${name}" was updated successfully.`);
+  }
+
+  /* ── Add new preset ── */
+  function showNewRow() {
+    document.getElementById('newRow').classList.add('show');
+    document.getElementById('addLink').classList.add('hidden');
+    const input = document.getElementById('newInput');
+    input.value = '';
+    setTimeout(() => input.focus(), 10);
+  }
+  function cancelNew() {
+    document.getElementById('newRow').classList.remove('show');
+    document.getElementById('addLink').classList.remove('hidden');
+  }
+  function saveNew() {
+    const name = document.getElementById('newInput').value.trim() || 'Preset 2';
+    closePresets();
+    showMsg(`Preset "${name}" created with current PTZ position`);
+  }
+
+  /* ── Overwrite ── */
+  function triggerOverwrite(name) {
+    pendingOverwrite = name;
+    document.getElementById('owTitle').textContent = `Overwrite preset "${name}"?`;
+    document.getElementById('owScrim').classList.add('show');
+    document.getElementById('owDialog').classList.add('show');
+    document.getElementById('presetsCard').classList.add('dimmed');
+  }
+  function closeOverwrite() {
+    document.getElementById('owScrim').classList.remove('show');
+    document.getElementById('owDialog').classList.remove('show');
+    document.getElementById('presetsCard').classList.remove('dimmed');
+    pendingOverwrite = null;
+  }
+  function confirmOverwrite() {
+    const name = pendingOverwrite;
+    closeOverwrite();
+    closePresets();
+    showMsg(`The preset "${name}" was updated successfully.`);
+  }
+
+  /* ── Message bar ── */
+  function showMsg(text) {
+    document.getElementById('msgText').textContent = text;
+    const el = document.getElementById('msgBar');
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(hideMsg, 5000);
+  }
+  function hideMsg() {
+    document.getElementById('msgBar').classList.remove('show');
+  }
+
+  /* ── Go to dropdown ── */
+  function toggleGoto(e) {
+    e.stopPropagation();
+    const dd = document.getElementById('gotoDropdown');
+    dd.classList.toggle('open');
+  }
+  function closeGoto() {
+    document.getElementById('gotoDropdown').classList.remove('open');
+  }
+  function gotoPreset(name) {
+    closeGoto();
+    currentPreset = name;
+    document.getElementById('pillName').textContent = name;
+    // Update "current" highlight
+    ['gotoHome','gotoPreset1','gotoPreset2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('current');
+    });
+    const map = {'Home':'gotoHome','Preset 1':'gotoPreset1','Preset 2':'gotoPreset2'};
+    if (map[name]) document.getElementById(map[name]).classList.add('current');
+  }
+
+  /* ── Patrol ── */
+  function startPatrol() {
+    patrolActive = true;
+    showMsg('Patrol started — cycling through selected presets.');
+  }
+  function stopPatrol() {
+    patrolActive = false;
+    showMsg('Patrol stopped.');
+  }
+
+  /* ── PTZ Speed ── */
+  function cyclePtzSpeed() {
+    ptzSpeedIdx = (ptzSpeedIdx + 1) % ptzSpeeds.length;
+    const name = ptzSpeeds[ptzSpeedIdx];
+    const tip = document.getElementById('ptzSpeedTip');
+    tip.textContent = 'Speed: ' + name;
+    tip.classList.add('show');
+    if (speedTipTimer) clearTimeout(speedTipTimer);
+    speedTipTimer = setTimeout(() => tip.classList.remove('show'), 1500);
+    // Sync patrol modal pills
+    document.querySelectorAll('.patrol-speed-pill').forEach(p => {
+      p.classList.toggle('active', p.textContent === name);
+    });
+  }
+  function setPatrolSpeed(el, speed) {
+    document.querySelectorAll('.patrol-speed-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    ptzSpeedIdx = ptzSpeeds.indexOf(speed);
+  }
+
+  /* ── Camera PTZ: Pan / Tilt / Zoom ── */
+  let camX = 0, camY = 0, camZoomLevel = 1;
+  let panInterval = null;
+  const panStep = 3;     // % per tick
+  const panLimit = 25;   // max % offset
+
+  function updateCameraTransform() {
+    const img = document.querySelector('.camera-img');
+    img.style.transform = `translate(${camX}%, ${camY}%) scale(${camZoomLevel})`;
+  }
+
+  function startPan(dir) {
+    stopPan();
+    doPan(dir);
+    panInterval = setInterval(() => doPan(dir), 80);
+  }
+  function doPan(dir) {
+    const step = panStep * (ptzSpeeds[ptzSpeedIdx] === 'Fast' ? 2 : ptzSpeeds[ptzSpeedIdx] === 'Slow' ? 0.5 : 1);
+    if (dir === 'up')    camY = Math.min(camY + step, panLimit);
+    if (dir === 'down')  camY = Math.max(camY - step, -panLimit);
+    if (dir === 'left')  camX = Math.min(camX + step, panLimit);
+    if (dir === 'right') camX = Math.max(camX - step, -panLimit);
+    updateCameraTransform();
+  }
+  function stopPan() {
+    if (panInterval) { clearInterval(panInterval); panInterval = null; }
+  }
+
+  function camZoom(dir) {
+    const step = 0.15;
+    camZoomLevel = Math.min(Math.max(camZoomLevel + dir * step, 0.6), 3);
+    updateCameraTransform();
+  }
+
+  function resetCamera() {
+    camX = 0; camY = 0; camZoomLevel = 1;
+    updateCameraTransform();
+    gotoPreset('Home');
+    showMsg('Camera returned to Home position.');
+  }
+
+  /* ── Snapshot ── */
+  function takeSnapshot() {
+    const wrap = document.querySelector('.camera-wrap');
+    const flash = document.createElement('div');
+    flash.className = 'snapshot-flash';
+    wrap.appendChild(flash);
+    flash.addEventListener('animationend', () => flash.remove());
+    showMsg('Snapshot saved.');
+  }
+
+  /* ── Fullscreen ── */
+  let isFullscreen = false;
+  function toggleFullscreen() {
+    const wrap = document.querySelector('.camera-wrap');
+    isFullscreen = !isFullscreen;
+    wrap.classList.toggle('fullscreen', isFullscreen);
+    const btn = document.getElementById('fullscreenBtn');
+    if (isFullscreen) {
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    } else {
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    }
+  }
+
+  /* ── Timeline controls ── */
+  let tlPlaying = false;
+  let tlPosition = 53; // percent along the bar
+  let tlPlayTimer = null;
+  const tlSpeeds = [0.5, 1, 2, 4, 8];
+  let tlSpeedIdx = 1;
+  let tlIsLive = true;
+
+  function tlTogglePlay() {
+    tlPlaying = !tlPlaying;
+    const btn = document.getElementById('tlPlayPause');
+    if (tlPlaying) {
+      // Playing: show pause icon
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+      tlIsLive = false;
+      document.getElementById('tlLiveBtn').classList.remove('active');
+      startTlPlayback();
+    } else {
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21"/></svg>';
+      stopTlPlayback();
+    }
+  }
+
+  function startTlPlayback() {
+    stopTlPlayback();
+    const speed = tlSpeeds[tlSpeedIdx];
+    tlPlayTimer = setInterval(() => {
+      tlPosition = Math.min(tlPosition + 0.3 * speed, 100);
+      updateScrubber();
+      if (tlPosition >= 100) {
+        stopTlPlayback();
+        tlPlaying = false;
+        document.getElementById('tlPlayPause').innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21"/></svg>';
+      }
+    }, 100);
+  }
+  function stopTlPlayback() {
+    if (tlPlayTimer) { clearInterval(tlPlayTimer); tlPlayTimer = null; }
+  }
+
+  function updateScrubber() {
+    const scrubber = document.getElementById('tlScrubber');
+    const cursor = document.querySelector('.tl-cursor');
+    if (scrubber) scrubber.style.left = tlPosition + '%';
+    if (cursor) cursor.style.left = tlPosition + '%';
+    // Update timestamp display
+    const hours = Math.floor(tlPosition / 100 * 10);
+    const mins = Math.floor((tlPosition / 100 * 10 - hours) * 60);
+    document.querySelector('.cam-timestamp').lastChild.textContent = ' ' +
+      String(hours).padStart(2,'0') + ':' + String(mins).padStart(2,'0') + ':00 AM IST';
+  }
+
+  function tlStep(dir) {
+    tlPosition = Math.min(Math.max(tlPosition + dir * 2, 0), 100);
+    tlIsLive = false;
+    document.getElementById('tlLiveBtn').classList.remove('active');
+    updateScrubber();
+  }
+
+  function tlSkip(where) {
+    if (where === 'start') tlPosition = 0;
+    else tlPosition = 100;
+    tlIsLive = false;
+    document.getElementById('tlLiveBtn').classList.remove('active');
+    updateScrubber();
+  }
+
+  function cycleTlSpeed() {
+    tlSpeedIdx = (tlSpeedIdx + 1) % tlSpeeds.length;
+    document.getElementById('tlSpeedLabel').textContent = tlSpeeds[tlSpeedIdx] + 'X';
+    if (tlPlaying) {
+      startTlPlayback(); // restart with new speed
+    }
+  }
+
+  function goLive() {
+    stopTlPlayback();
+    tlPlaying = false;
+    tlIsLive = true;
+    tlPosition = 53;
+    document.getElementById('tlPlayPause').innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    document.getElementById('tlLiveBtn').classList.add('active');
+    updateScrubber();
+    document.querySelector('.cam-timestamp').lastChild.textContent = ' 10:34:30 AM IST';
+  }
+
+  /* ── Scrubber drag ── */
+  (function() {
+    const scrubber = document.getElementById('tlScrubber');
+    const bar = document.querySelector('.tl-bar');
+    if (!scrubber || !bar) return;
+    let dragging = false;
+    scrubber.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const rect = bar.getBoundingClientRect();
+      let pct = (e.clientX - rect.left) / rect.width * 100;
+      pct = Math.min(Math.max(pct, 0), 100);
+      tlPosition = pct;
+      tlIsLive = false;
+      document.getElementById('tlLiveBtn').classList.remove('active');
+      updateScrubber();
+    });
+    document.addEventListener('mouseup', () => { dragging = false; });
+    // Click on bar to seek
+    bar.addEventListener('click', e => {
+      const rect = bar.getBoundingClientRect();
+      tlPosition = Math.min(Math.max((e.clientX - rect.left) / rect.width * 100, 0), 100);
+      tlIsLive = false;
+      document.getElementById('tlLiveBtn').classList.remove('active');
+      updateScrubber();
+    });
+  })();
+
+  /* ── Preset switching moves camera ── */
+  const presetPositions = {
+    'Home':     { x: 0, y: 0, z: 1 },
+    'Preset 1': { x: -12, y: 5, z: 1.4 },
+    'Preset 2': { x: 10, y: -8, z: 1.8 },
+  };
+  const _origGotoPreset = gotoPreset;
+  gotoPreset = function(name) {
+    _origGotoPreset(name);
+    const pos = presetPositions[name] || { x: 0, y: 0, z: 1 };
+    camX = pos.x; camY = pos.y; camZoomLevel = pos.z;
+    updateCameraTransform();
+  };
+
+  /* ── Patrol animation ── */
+  let patrolTimer = null;
+  const _origStartPatrol = startPatrol;
+  startPatrol = function() {
+    _origStartPatrol();
+    const checks = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-check');
+    const names = ['Home', 'Preset 1', 'Preset 2'];
+    const checkedPresets = [];
+    checks.forEach((c, i) => { if (i < names.length && c.classList.contains('checked')) checkedPresets.push(names[i]); });
+    if (checkedPresets.length < 1) return;
+    let idx = 0;
+    const dwellInputs = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-dwell-input');
+    const loopCheck = document.querySelector('#ptzPatrolMode .ptz-patrol-footer .ptz-patrol-check');
+    function nextPreset() {
+      if (!patrolActive) return;
+      const name = checkedPresets[idx % checkedPresets.length];
+      const pos = presetPositions[name] || { x: 0, y: 0, z: 1 };
+      camX = pos.x; camY = pos.y; camZoomLevel = pos.z;
+      updateCameraTransform();
+      idx++;
+      const loop = loopCheck?.classList.contains('checked');
+      if (!loop && idx >= checkedPresets.length) return;
+      const dwellSec = parseInt(dwellInputs[idx % dwellInputs.length]?.value) || 5;
+      patrolTimer = setTimeout(nextPreset, dwellSec * 1000);
+    }
+    nextPreset();
+  };
+  const _origStopPatrol = stopPatrol;
+  stopPatrol = function() {
+    if (patrolTimer) { clearTimeout(patrolTimer); patrolTimer = null; }
+    _origStopPatrol();
+  };
+
+  /* ── Keyboard shortcuts for camera ── */
+  document.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.key === 'ArrowUp')    { doPan('up'); e.preventDefault(); }
+    if (e.key === 'ArrowDown')  { doPan('down'); e.preventDefault(); }
+    if (e.key === 'ArrowLeft')  { doPan('left'); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { doPan('right'); e.preventDefault(); }
+    if (e.key === '+' || e.key === '=') camZoom(1);
+    if (e.key === '-') camZoom(-1);
+    if (e.key === ' ' && !document.getElementById('modalLayer').classList.contains('open')) {
+      e.preventDefault();
+      tlTogglePlay();
+    }
+  });
+
+  // Init live btn as active
+  document.getElementById('tlLiveBtn')?.classList.add('active');
+
+  /* ── Close dropdown on outside click ── */
+  document.addEventListener('click', e => {
+    const dd = document.getElementById('gotoDropdown');
+    const pillWrap = document.getElementById('presetPillBtn')?.closest('div');
+    if (dd.classList.contains('open') && !dd.contains(e.target) && !pillWrap?.contains(e.target)) {
+      closeGoto();
+    }
+  });
+
+  /* ── Keyboard ── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('owDialog').classList.contains('show')) { closeOverwrite(); return; }
+      if (document.getElementById('modalLayer').classList.contains('open')) { closePresets(); return; }
+      closeGoto();
+    }
+    if (e.key === 'Enter') {
+      const id = document.activeElement?.id;
+      if (id === 'newInput') saveNew();
+      if (id === 'homeInput') saveEditName('Home');
+      if (id === 'preset1Input') saveEditName('Preset 1');
+    }
+  });
+
+  // Init: PTZ starts on
+
+  /* ── Preset Selection ── */
+  const presetImages = [
+    'https://images.unsplash.com/photo-1590674899484-d5640e854abe?w=1280&h=720&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1280&h=720&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1280&h=720&fit=crop&q=80'
+  ];
+  // Per-preset zone storage
+  const presetZoneData = [
+    { fov: [], regions: [] },
+    { fov: [], regions: [] },
+    { fov: [], regions: [] }
+  ];
+  let currentPresetIdx = 0;
+
+  const presetNames = ['Entrance', 'Bar area', 'Dining hall'];
+
+  function togglePresetMenu() {
+    const trigger = document.getElementById('presetTrigger');
+    const menu = document.getElementById('presetMenu');
+    const isOpen = menu.classList.contains('open');
+    if (isOpen) { closePresetMenu(); } else {
+      trigger.classList.add('open');
+      menu.classList.add('open');
+    }
+  }
+
+  function closePresetMenu() {
+    document.getElementById('presetTrigger').classList.remove('open');
+    document.getElementById('presetMenu').classList.remove('open');
+  }
+
+  function selectPreset(idx) {
+    closePresetMenu();
+    switchPreset(idx);
+  }
+
+  function switchPreset(idx) {
+    idx = parseInt(idx);
+    // Save current zones to current preset
+    presetZoneData[currentPresetIdx] = JSON.parse(JSON.stringify(editZones));
+    currentPresetIdx = idx;
+    // Load zones for new preset
+    editZones = JSON.parse(JSON.stringify(presetZoneData[idx]));
+    // Update camera preview image
+    const img = document.querySelector('#editCamPreview img');
+    if (img) img.src = presetImages[idx];
+    // Update trigger label & selected state
+    document.getElementById('presetTriggerLabel').textContent = presetNames[idx];
+    document.querySelectorAll('.edit-preset-item').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
+    });
+    // Re-render
+    renderEditZones();
+    renderEditCamOverlays();
+    // Clear any in-progress drawing
+    editDrawing = null;
+    editMousePos = null;
+    pendingPolygonPoints = null;
+  }
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#presetDropdown')) closePresetMenu();
+  });
+
+  /* ── Snapshot Navigation (cycles through presets) ── */
+  function stepSnapshot(dir) {
+    let next = currentPresetIdx + dir;
+    if (next < 0) next = presetNames.length - 1;
+    if (next >= presetNames.length) next = 0;
+    switchPreset(next);
+  }
+
+  /* ── Edit Camera view ── */
+  let editZones = { fov: [], regions: [] };
+  let szMode = null; // 'fov' or 'region'
+
+  function openEditCamera() {
+    document.querySelector('.main').classList.add('edit-mode');
+    document.getElementById('editCameraView').classList.add('active');
+    renderEditZones();
+  }
+  function closeEditCamera() {
+    document.querySelector('.main').classList.remove('edit-mode');
+    document.getElementById('editCameraView').classList.remove('active');
+  }
+  function saveEditCamera() {
+    closeEditCamera();
+    showMsg('Camera settings saved successfully.');
+  }
+  function setPtzMode(mode, btn) {
+    document.querySelectorAll('#ptzModeTabs .zone-toggle-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('ptzPresetsMode').style.display = 'none';
+    document.getElementById('ptzPatrolMode').style.display = mode === 'patrol' ? '' : 'none';
+    const patrolPill = document.getElementById('camPatrolPill');
+    if (patrolPill) patrolPill.style.display = mode === 'patrol' ? '' : 'none';
+    if (mode === 'patrol') {
+      if (typeof startPatrol === 'function') startPatrol();
+    } else {
+      if (typeof stopPatrol === 'function') stopPatrol();
+    }
+  }
+
+  function setEditTab(el) {
+    document.querySelectorAll('.edit-submenu-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    const tabName = el.textContent.trim();
+    const detailsContent = document.getElementById('detailsContent');
+    const ptzContent = document.getElementById('ptzContent');
+    const zoneContent = document.getElementById('zoneRegionsContent');
+    detailsContent.style.display = 'none';
+    ptzContent.style.display = 'none';
+    zoneContent.style.display = 'none';
+    if (tabName === 'Details') {
+      detailsContent.style.display = '';
+    } else if (tabName === 'PTZ') {
+      ptzContent.style.display = '';
+      updatePtzState();
+    } else if (tabName === 'Zone regions') {
+      zoneContent.style.display = '';
+    }
+  }
+
+  function togglePatrolToggle(btn) {
+    btn.classList.toggle('off');
+    const on = !btn.classList.contains('off');
+    const patrolPill = document.getElementById('camPatrolPill');
+    if (patrolPill) patrolPill.style.display = on ? '' : 'none';
+    document.getElementById('ptzPatrolMode').style.display = on ? '' : 'none';
+    document.getElementById('ptzPresetsMode').style.display = 'none';
+    if (on) {
+      if (typeof startPatrol === 'function') startPatrol();
+    } else {
+      if (typeof stopPatrol === 'function') stopPatrol();
+    }
+  }
+
+  function updatePtzState() {
+    const sel = document.getElementById('cameraTypeSelect');
+    const ptzForm = document.querySelector('#ptzContent .ptz-form');
+    if (!sel || !ptzForm) return;
+    const isPtz = sel.value === 'PTZ camera';
+    ptzForm.classList.toggle('ptz-disabled', !isPtz);
+  }
+
+  function renderEditZones() {
+    // FOV zones
+    const fovList = document.getElementById('fovZonesList');
+    fovList.innerHTML = '';
+    editZones.fov.forEach((z, i) => {
+      fovList.appendChild(createZoneRow(z, 'fov', i));
+      const sep = document.createElement('div');
+      sep.className = 'edit-section-sep';
+      sep.style.margin = '4px 0';
+      fovList.appendChild(sep);
+    });
+    // Regions
+    const regList = document.getElementById('regionsZonesList');
+    regList.innerHTML = '';
+    if (editZones.regions.length === 0) {
+      regList.innerHTML = '<div class="edit-info-text" id="regionsEmptyState"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Click on the camera preview above to add a new zone region.</div>';
+    } else {
+      editZones.regions.forEach((z, i) => {
+        regList.appendChild(createZoneRow(z, 'regions', i));
+        const sep = document.createElement('div');
+        sep.className = 'edit-section-sep';
+        sep.style.margin = '4px 0';
+        regList.appendChild(sep);
+      });
+    }
+    // Render polygon overlays on edit camera preview
+    renderEditCamOverlays();
+  }
+
+  function renderEditCamOverlays() {
+    const svg = document.getElementById('editCamOverlaySvg');
+    const canvas = document.getElementById('editDrawCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    let html = '';
+    // Render full field of view zones
+    editZones.fov.forEach(z => {
+      if (z.points && z.points.length >= 3) {
+        const pts = z.points.map(p => `${p.x},${p.y}`).join(' ');
+        html += `<polygon points="${pts}" fill="${z.color}40" stroke="${z.color}" stroke-width="2.5"/>`;
+      }
+    });
+    // Render completed zone polygons
+    editZones.regions.forEach(z => {
+      if (z.points && z.points.length >= 3) {
+        if (z.mode === 'exclude') {
+          // Fill everything OUTSIDE the polygon using evenodd fill rule
+          const polyPath = z.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ') + 'Z';
+          html += `<path d="M0,0 L${w},0 L${w},${h} L0,${h} Z ${polyPath}" fill="${z.color}40" fill-rule="evenodd" stroke="none"/>`;
+          // Polygon outline
+          const pts = z.points.map(p => `${p.x},${p.y}`).join(' ');
+          html += `<polygon points="${pts}" fill="none" stroke="${z.color}" stroke-width="2.5" stroke-dasharray="8,4"/>`;
+        } else {
+          const pts = z.points.map(p => `${p.x},${p.y}`).join(' ');
+          html += `<polygon points="${pts}" fill="${z.color}40" stroke="${z.color}" stroke-width="2.5"/>`;
+        }
+        z.points.forEach(p => {
+          html += `<circle cx="${p.x}" cy="${p.y}" r="6" fill="${z.color}"/>`;
+        });
+      }
+    });
+    // Render in-progress drawing
+    if (editDrawing && editDrawing.points.length > 0) {
+      const pts = editDrawing.points;
+      for (let i = 0; i < pts.length - 1; i++) {
+        html += `<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[i+1].x}" y2="${pts[i+1].y}" stroke="${editDrawing.color}" stroke-width="2.5"/>`;
+      }
+      // Ghost line to mouse
+      if (editMousePos) {
+        html += `<line x1="${pts[pts.length-1].x}" y1="${pts[pts.length-1].y}" x2="${editMousePos.x}" y2="${editMousePos.y}" stroke="${editDrawing.color}" stroke-width="2" stroke-dasharray="6,5"/>`;
+        // Ghost closure line
+        if (pts.length >= 3) {
+          html += `<line x1="${editMousePos.x}" y1="${editMousePos.y}" x2="${pts[0].x}" y2="${pts[0].y}" stroke="${editDrawing.color}" stroke-width="1.5" stroke-dasharray="6,5" opacity="0.6"/>`;
+        }
+      }
+      // Corner dots
+      pts.forEach((p, i) => {
+        const r = (i === 0 && pts.length >= 3) ? 8 : 6;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${editDrawing.color}"/>`;
+      });
+    }
+    svg.innerHTML = html;
+  }
+
+  function createZoneRow(zone, type, idx) {
+    const row = document.createElement('div');
+    row.className = 'zone-row';
+    const c = zone.color || '#4367F6';
+    const colorSvg = `<svg viewBox="0 0 22 16" fill="none"><path d="M1 1h20v14H1z" stroke="${c}" stroke-width="2" fill="${c}22"/></svg>`;
+    const toggleHtml = zone.showToggle
+      ? `<div class="zone-toggle-tabs">
+          <button class="zone-toggle-tab ${zone.mode==='include'?'active':''}" onclick="setZoneMode('${type}',${idx},'include',this)">Include</button>
+          <button class="zone-toggle-tab ${zone.mode==='exclude'?'active':''}" onclick="setZoneMode('${type}',${idx},'exclude',this)">Exclude</button>
+        </div>`
+      : '';
+    row.innerHTML = `
+      <div class="zone-row-left">
+        <div class="zone-color-box">${colorSvg}</div>
+        <input class="zone-name-input" value="${zone.name}" placeholder="Name new region or select existing"
+          onchange="editZones['${type}'][${idx}].name=this.value">
+        ${toggleHtml}
+      </div>
+      <div class="zone-row-actions">
+        <button class="zone-action-btn" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button class="zone-action-btn" title="Delete" onclick="deleteZone('${type}',${idx})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg></button>
+      </div>`;
+    return row;
+  }
+
+  function addFullFieldZone() {
+    const canvas = document.getElementById('editDrawCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    const m = 2; // small margin so outline is visible
+    const points = [
+      { x: m, y: m },
+      { x: w - m, y: m },
+      { x: w - m, y: h - m },
+      { x: m, y: h - m }
+    ];
+    const color = zoneColors[editZones.fov.length % zoneColors.length];
+    const name = 'Full Field ' + (editZones.fov.length + 1);
+    editZones.fov.push({ name: name, color: color, mode: 'include', showToggle: false, points: points });
+    renderEditZones();
+    renderEditCamOverlays();
+    showMsg(`Full field zone "${name}" added.`);
+  }
+
+  function deleteZone(type, idx) {
+    editZones[type].splice(idx, 1);
+    renderEditZones();
+    renderEditCamOverlays();
+  }
+  function setZoneMode(type, idx, mode, btn) {
+    editZones[type][idx].mode = mode;
+    const tabs = btn.parentElement;
+    tabs.querySelectorAll('.zone-toggle-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    renderEditCamOverlays();
+  }
+
+  /* ── Select Zones Drawer with Polygon Drawing ── */
+  const zoneColors = ['#4367F6', '#F59E0B', '#22C55E', '#EF4444', '#8B5CF6', '#06B6D4'];
+  let drawnZones = []; // Array of { points: [{x,y},...], color, closed }
+  let currentDrawing = null; // { points: [{x,y},...], color }
+  let mousePos = null;
+
+  function openSelectZones(mode) {
+    szMode = mode;
+    drawnZones = [];
+    currentDrawing = null;
+    mousePos = null;
+    document.getElementById('szOverlay').classList.add('open');
+    renderSzCanvas();
+    renderSzZoneList();
+  }
+  function closeSelectZones() {
+    document.getElementById('szOverlay').classList.remove('open');
+    szMode = null;
+    currentDrawing = null;
+  }
+  function resetSelectZones() {
+    drawnZones = [];
+    currentDrawing = null;
+    mousePos = null;
+    document.getElementById('szFovToggle').classList.remove('on');
+    document.querySelectorAll('#szToggleTabs .zone-toggle-tab').forEach((t, i) => {
+      t.classList.toggle('active', i === 0);
+    });
+    renderSzCanvas();
+    renderSzZoneList();
+  }
+  function setSzToggle(btn, mode) {
+    btn.parentElement.querySelectorAll('.zone-toggle-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function toggleSzFov() {
+    document.getElementById('szFovToggle').classList.toggle('on');
+  }
+
+  // Drawing on the SVG canvas
+  function getCanvasPos(e) {
+    const rect = document.getElementById('szDrawCanvas').getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  document.getElementById('szDrawCanvas').addEventListener('click', function(e) {
+    const pos = getCanvasPos(e);
+    if (!currentDrawing) {
+      // Start new polygon
+      const color = zoneColors[(drawnZones.length) % zoneColors.length];
+      currentDrawing = { points: [pos], color: color };
+    } else {
+      // Check if clicking near first point to close
+      const first = currentDrawing.points[0];
+      const dist = Math.sqrt((pos.x - first.x) ** 2 + (pos.y - first.y) ** 2);
+      if (currentDrawing.points.length >= 3 && dist < 20) {
+        // Close the polygon
+        drawnZones.push({ points: [...currentDrawing.points], color: currentDrawing.color, closed: true });
+        currentDrawing = null;
+        mousePos = null;
+        renderSzZoneList();
+      } else {
+        currentDrawing.points.push(pos);
+      }
+    }
+    renderSzCanvas();
+  });
+
+  document.getElementById('szDrawCanvas').addEventListener('mousemove', function(e) {
+    if (!currentDrawing) return;
+    mousePos = getCanvasPos(e);
+    renderSzCanvas();
+  });
+
+  // Double-click to close polygon with 3+ points
+  document.getElementById('szDrawCanvas').addEventListener('dblclick', function(e) {
+    e.preventDefault();
+    if (currentDrawing && currentDrawing.points.length >= 3) {
+      drawnZones.push({ points: [...currentDrawing.points], color: currentDrawing.color, closed: true });
+      currentDrawing = null;
+      mousePos = null;
+      renderSzCanvas();
+      renderSzZoneList();
+    }
+  });
+
+  function renderSzCanvas() {
+    const svg = document.getElementById('szDrawSvg');
+    const canvas = document.getElementById('szDrawCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    let html = '';
+    // Render completed zones
+    drawnZones.forEach((z, i) => {
+      const pts = z.points.map(p => `${p.x},${p.y}`).join(' ');
+      const fillColor = z.color + '40'; // ~25% opacity
+      html += `<polygon points="${pts}" fill="${fillColor}" stroke="${z.color}" stroke-width="2.5"/>`;
+      // Render corner dots
+      z.points.forEach(p => {
+        html += `<circle cx="${p.x}" cy="${p.y}" r="6" fill="${z.color}"/>`;
+      });
+    });
+    // Render current drawing in progress
+    if (currentDrawing && currentDrawing.points.length > 0) {
+      const pts = currentDrawing.points;
+      // Lines between placed points
+      for (let i = 0; i < pts.length - 1; i++) {
+        html += `<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[i+1].x}" y2="${pts[i+1].y}" stroke="${currentDrawing.color}" stroke-width="2.5"/>`;
+      }
+      // Line from last point to mouse
+      if (mousePos) {
+        html += `<line x1="${pts[pts.length-1].x}" y1="${pts[pts.length-1].y}" x2="${mousePos.x}" y2="${mousePos.y}" stroke="${currentDrawing.color}" stroke-width="2" stroke-dasharray="6,5"/>`;
+        // Ghost line from mouse to first point
+        if (pts.length >= 2) {
+          html += `<line x1="${mousePos.x}" y1="${mousePos.y}" x2="${pts[0].x}" y2="${pts[0].y}" stroke="${currentDrawing.color}" stroke-width="1.5" stroke-dasharray="6,5" opacity="0.6"/>`;
+        }
+      }
+      // Corner dots
+      pts.forEach((p, i) => {
+        const r = (i === 0 && pts.length >= 3) ? 8 : 6;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${currentDrawing.color}"/>`;
+      });
+    }
+    svg.innerHTML = html;
+  }
+
+  function renderSzZoneList() {
+    const list = document.getElementById('szZoneList');
+    list.innerHTML = '';
+    drawnZones.forEach((z, i) => {
+      const item = document.createElement('div');
+      item.innerHTML = `
+        <div class="sz-zone-item">
+          <div class="sz-zone-item-left">
+            <div class="zone-color-box"><svg viewBox="0 0 22 16" fill="none"><polygon points="2,2 20,2 20,14 2,14" stroke="${z.color}" stroke-width="2" fill="${z.color}22"/></svg></div>
+          </div>
+          <div class="sz-zone-item-actions">
+            <button class="zone-action-btn" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <button class="zone-action-btn" title="Delete" onclick="deleteSzZone(${i})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg></button>
+          </div>
+        </div>
+        <div class="edit-section-sep" style="margin:4px 0"></div>`;
+      list.appendChild(item);
+    });
+  }
+
+  function deleteSzZone(idx) {
+    drawnZones.splice(idx, 1);
+    renderSzCanvas();
+    renderSzZoneList();
+  }
+
+  function applySelectZones() {
+    // Convert drawn zones to edit zones
+    const isFov = document.getElementById('szFovToggle').classList.contains('on');
+    if (isFov) {
+      editZones.fov.push({ name: '', color: '#4367F6', mode: 'include', showToggle: false });
+    }
+    drawnZones.forEach((z, i) => {
+      editZones.regions.push({ name: '', color: z.color, mode: 'include', showToggle: true, points: z.points });
+    });
+    closeSelectZones();
+    renderEditZones();
+    if (drawnZones.length > 0 || isFov) {
+      showMsg('Zone selection applied.');
+    }
+  }
+
+  /* ── Create Zone Region Modal ── */
+  function openCzModal() {
+    document.getElementById('czOverlay').classList.add('open');
+    document.getElementById('czNameInput').value = '';
+    setTimeout(() => document.getElementById('czNameInput').focus(), 50);
+  }
+  function closeCzModal() {
+    document.getElementById('czOverlay').classList.remove('open');
+    pendingPolygonPoints = null;
+  }
+  function confirmCreateZone() {
+    const name = document.getElementById('czNameInput').value.trim() || 'Reg ' + (editZones.regions.length + 1);
+    const color = zoneColors[editZones.regions.length % zoneColors.length];
+    const points = pendingPolygonPoints || null;
+    pendingPolygonPoints = null;
+    editZones.regions.push({ name: name, color: color, mode: 'include', showToggle: true, points: points });
+    closeCzModal();
+    renderEditZones();
+    renderEditCamOverlays();
+    showMsg(`Zone region "${name}" created.`);
+  }
+
+  /* ── Edit Camera Preview – Polygon Drawing ── */
+  let editDrawing = null; // { points: [{x,y},...], color }
+  let editMousePos = null;
+  let pendingPolygonPoints = null; // saved when polygon closes, used by confirmCreateZone
+
+  function getEditCanvasPos(e) {
+    const rect = document.getElementById('editDrawCanvas').getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  document.getElementById('editDrawCanvas').addEventListener('click', function(e) {
+    if (e.target.closest('button')) return;
+    if (document.getElementById('szOverlay').classList.contains('open')) return;
+    if (document.getElementById('czOverlay').classList.contains('open')) return;
+    e.stopPropagation();
+
+    const pos = getEditCanvasPos(e);
+    if (!editDrawing) {
+      const color = zoneColors[editZones.regions.length % zoneColors.length];
+      editDrawing = { points: [pos], color: color };
+    } else {
+      const first = editDrawing.points[0];
+      const dist = Math.sqrt((pos.x - first.x) ** 2 + (pos.y - first.y) ** 2);
+      if (editDrawing.points.length >= 3 && dist < 20) {
+        // Close polygon → save points and open name modal
+        pendingPolygonPoints = [...editDrawing.points];
+        editDrawing = null;
+        editMousePos = null;
+        renderEditCamOverlays();
+        openCzModal();
+        return;
+      } else {
+        editDrawing.points.push(pos);
+      }
+    }
+    renderEditCamOverlays();
+  });
+
+  document.getElementById('editDrawCanvas').addEventListener('mousemove', function(e) {
+    if (!editDrawing) return;
+    editMousePos = getEditCanvasPos(e);
+    renderEditCamOverlays();
+  });
+
+  document.getElementById('editDrawCanvas').addEventListener('dblclick', function(e) {
+    e.preventDefault();
+    if (editDrawing && editDrawing.points.length >= 3) {
+      pendingPolygonPoints = [...editDrawing.points];
+      editDrawing = null;
+      editMousePos = null;
+      renderEditCamOverlays();
+      openCzModal();
+    }
+  });
+
+  // Keyboard for modals
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      if (document.getElementById('czOverlay').classList.contains('open')) { closeCzModal(); return; }
+      if (document.getElementById('szOverlay').classList.contains('open')) { closeSelectZones(); return; }
+    }
+    if (e.key === 'Enter' && document.activeElement?.id === 'czNameInput') { confirmCreateZone(); }
+  });
+
+  // Wire up Edit button in header
+  document.querySelector('.hdr-btn[title="Edit"]').addEventListener('click', openEditCamera);
+</script>
+</body>
+</html>
