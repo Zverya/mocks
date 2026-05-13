@@ -1,0 +1,9 @@
+# Files excluded from being uploaded as static assets. The Worker code in
+# src/ runs server-side; nothing under src/ should be publicly fetchable.
+src/
+wrangler.jsonc
+CONTEXT.md
+.assetsignore
+.gitignore
+.git/
+node_modules/

@@ -2,13 +2,21 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mocks",
   "compatibility_date": "2026-05-13",
+  "main": "src/index.js",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS"
   },
   "compatibility_flags": [
     "nodejs_compat"
   ]
+  // KV namespace `COMMENTS_KV` is bound via the Cloudflare dashboard
+  // (Worker → Settings → Bindings). Alternatively, paste the namespace id
+  // here as:
+  //   "kv_namespaces": [
+  //     { "binding": "COMMENTS_KV", "id": "<namespace-id-from-dashboard>" }
+  //   ]
 }
