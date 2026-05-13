@@ -12,12 +12,12 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
+  ],
+  "d1_databases": [
+    {
+      "binding": "COMMENTS_DB",
+      "database_name": "comments",
+      "database_id": "13baab2d-7a00-46d9-a0d6-0632f3047534"
+    }
   ]
-  // D1 database `COMMENTS_DB` is bound via the Cloudflare dashboard
-  // (Worker → Settings → Bindings → D1 database). Alternatively, paste
-  // the database id here:
-  //   "d1_databases": [
-  //     { "binding": "COMMENTS_DB", "database_name": "comments",
-  //       "database_id": "<id-from-dashboard>" }
-  //   ]
 }
