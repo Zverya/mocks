@@ -1515,28 +1515,6 @@
         </span>
         Analytics
       </div>
-      <!-- 5. Camera API group (expandable parent + indented children) -->
-      <div class="rail-parent collapsed" id="camApiParent" onclick="toggleRailGroup(this)">
-        <span class="rail-parent-chevron">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </span>
-        <span class="rail-icon">
-          <!-- 04 Iconography → Icon / Camera (Medium 16px) -->
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.25532 3.58511C1.81467 3.58511 1.45745 3.94233 1.45745 4.38298V12.0426C1.45745 12.4832 1.81467 12.8404 2.25532 12.8404H9.2766C9.71725 12.8404 10.0745 12.4832 10.0745 12.0426V9.49995C10.0743 9.49276 10.0743 9.48555 10.0745 9.47833V6.94721C10.0743 6.93999 10.0743 6.93278 10.0745 6.92559V4.38298C10.0745 3.94233 9.71725 3.58511 9.2766 3.58511H2.25532ZM11.0319 6.21017V4.38298C11.0319 3.41355 10.246 2.62766 9.2766 2.62766H2.25532C1.28588 2.62766 0.5 3.41355 0.5 4.38298V12.0426C0.5 13.012 1.28588 13.7979 2.25532 13.7979H9.2766C10.246 13.7979 11.0319 13.012 11.0319 12.0426V10.2154L14.8327 11.8443C14.9806 11.9077 15.1505 11.8925 15.2848 11.8039C15.4192 11.7153 15.5 11.5652 15.5 11.4043V5.02128C15.5 4.86036 15.4192 4.71021 15.2848 4.62162C15.1505 4.53304 14.9806 4.51787 14.8327 4.58126L11.0319 6.21017ZM11.0319 7.25184V9.1737L14.5426 10.6783V5.74728L11.0319 7.25184Z" fill="currentColor"/></svg>
-        </span>
-        Camera
-      </div>
-      <div class="rail-children" id="camApiChildren">
-        <div class="rail-item" data-panel="camapi-streams" onclick="selectRail(this)">
-          <span class="rail-icon"></span>
-          Streams
-        </div>
-        <div class="rail-item" data-panel="camapi-system" onclick="selectRail(this)">
-          <span class="rail-icon"></span>
-          Hardware
-        </div>
-      </div>
-
       <!-- ─── Settings group (expandable parent + indented children) ─── -->
       <div class="rail-parent collapsed" id="settingsParent" onclick="toggleRailGroup(this)">
         <span class="rail-parent-chevron">
@@ -1571,6 +1549,28 @@
         Shortcuts
       </div>
       </div><!-- /rail-children (Settings) -->
+
+      <!-- 5. Camera API group (expandable parent + indented children) -->
+      <div class="rail-parent collapsed" id="camApiParent" onclick="toggleRailGroup(this)">
+        <span class="rail-parent-chevron">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </span>
+        <span class="rail-icon">
+          <!-- 04 Iconography → Icon / Camera (Medium 16px) -->
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.25532 3.58511C1.81467 3.58511 1.45745 3.94233 1.45745 4.38298V12.0426C1.45745 12.4832 1.81467 12.8404 2.25532 12.8404H9.2766C9.71725 12.8404 10.0745 12.4832 10.0745 12.0426V9.49995C10.0743 9.49276 10.0743 9.48555 10.0745 9.47833V6.94721C10.0743 6.93999 10.0743 6.93278 10.0745 6.92559V4.38298C10.0745 3.94233 9.71725 3.58511 9.2766 3.58511H2.25532ZM11.0319 6.21017V4.38298C11.0319 3.41355 10.246 2.62766 9.2766 2.62766H2.25532C1.28588 2.62766 0.5 3.41355 0.5 4.38298V12.0426C0.5 13.012 1.28588 13.7979 2.25532 13.7979H9.2766C10.246 13.7979 11.0319 13.012 11.0319 12.0426V10.2154L14.8327 11.8443C14.9806 11.9077 15.1505 11.8925 15.2848 11.8039C15.4192 11.7153 15.5 11.5652 15.5 11.4043V5.02128C15.5 4.86036 15.4192 4.71021 15.2848 4.62162C15.1505 4.53304 14.9806 4.51787 14.8327 4.58126L11.0319 6.21017ZM11.0319 7.25184V9.1737L14.5426 10.6783V5.74728L11.0319 7.25184Z" fill="currentColor"/></svg>
+        </span>
+        Camera
+      </div>
+      <div class="rail-children" id="camApiChildren">
+        <div class="rail-item" data-panel="camapi-streams" onclick="selectRail(this)">
+          <span class="rail-icon"></span>
+          Streams
+        </div>
+        <div class="rail-item" data-panel="camapi-system" onclick="selectRail(this)">
+          <span class="rail-icon"></span>
+          Hardware
+        </div>
+      </div>
 
       <!-- ─── End of Settings group ─── -->
       <div class="rail-separator"></div>
@@ -1829,14 +1829,14 @@
                   <span class="bw-radio"></span>
                   <span class="bw-card-content">
                     <span class="bw-card-name">High quality</span>
-                    <span class="bw-card-desc">Mainstream feeds analytics. Best AI accuracy.</span>
+                    <span class="bw-card-desc">Mainstream feeds analytics. Best recognition accuracy.</span>
                   </span>
                 </button>
                 <button type="button" class="bw-card" data-mode="standard" data-requires-substream="true" onclick="selectBandwidthMode(this)">
                   <span class="bw-radio"></span>
                   <span class="bw-card-content">
                     <span class="bw-card-name">Standard</span>
-                    <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, slightly lower AI accuracy.</span>
+                    <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, lower recognition accuracy.</span>
                     <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
                   </span>
                 </button>

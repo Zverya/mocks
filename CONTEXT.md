@@ -45,14 +45,14 @@ Rail
 ├── Analytics
 │   ├── Behavior — Analytic mode (Enabled/Disabled/Thumbnails), Analytic training mode (Customized/Disabled/Locked), Reset training button (Customized only)
 │   └── Advanced features — Protective gear, Forklift, Shopping cart, Container, Zone Dwell, Advanced fall detection (toggles)
-├── Camera API (rail-parent, expandable) — direct camera-side admin
-│   ├── Streams — Lumana optimized toggle (locks fields), Stream type, Resolution, Bitrate type, Video quality, Max bitrate, Framerate, Codec, Iframe interval, Audio Enabled, URL
-│   ├── Users — table with admin row + Add button
-│   └── System — Model, Firmware, Serial, Brand + Reboot / Reset Proper Fitting
 ├── Configurations (rail-parent, expandable, collapsed by default)
 │   ├── PTZ (only when Camera type contains "PTZ")
 │   ├── Zone regions
 │   └── Shortcuts
+├── Camera (rail-parent, expandable) — direct camera-side admin
+│   ├── Streams — Lumana optimized toggle (locks fields), Stream type, Resolution, Bitrate type, Video quality, Max bitrate, Framerate, Codec, Iframe interval, Audio Enabled, URL
+│   ├── Users — table with admin row + Add button
+│   └── System — Model, Firmware, Serial, Brand + Reboot / Reset Proper Fitting
 └── Monitoring — Stream metrics (X/Y axis, time range chart)
 ```
 
@@ -85,8 +85,8 @@ The architecture has three sides:
 Almost every panel in this app configures the **Lumana side** (Core behavior). **Camera API is the only panel configuring the camera side** — what the camera firmware actually emits. The two have intentionally overlapping fields (e.g., both have "Streams") because they configure different things.
 
 **Bandwidth mode** in Streams > Analytics input is a customer-network decision:
-- Standard → substream feeds analytics (default — saves bandwidth, slightly lower AI accuracy)
-- High quality → mainstream feeds analytics (best AI accuracy)
+- Standard → substream feeds analytics (default — saves bandwidth, lower recognition accuracy)
+- High quality → mainstream feeds analytics (best recognition accuracy)
 
 It's user-driven, not automatic. The customer chooses based on their site's bandwidth and how critical the camera is. Disabling substream gates the "Standard" option (it requires substream to be on).
 
