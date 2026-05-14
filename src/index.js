@@ -2,8 +2,9 @@
 //
 // Wrangler config (wrangler.jsonc) points `main` here, declares an ASSETS
 // binding for static files, and a D1 database binding for comment storage.
-// Anything that isn't /api/comments goes to env.ASSETS which serves index.html,
-// ptz.html, etc.
+// `/` redirects to `/camera`; anything else that isn't /api/comments goes to
+// env.ASSETS, which serves camera/index.html (at /camera), camera/edit.html
+// (at /camera/edit), and the shared comment-layer assets/.
 //
 // D1 (SQLite) is strongly consistent — write-then-read returns the value
 // immediately, unlike KV's eventually-consistent list().

@@ -2315,28 +2315,48 @@
   };
 
   /* ── Patrol animation ── */
+  const PTZ_PATROL_KEY = 'lumana.ptz.patrol';
   let patrolTimer = null;
+
+  function readPatrolConfig() {
+    // Prefer config from edit.html via localStorage; fall back to in-page #ptzPatrolMode if present.
+    try {
+      const saved = JSON.parse(localStorage.getItem(PTZ_PATROL_KEY) || 'null');
+      if (saved && Array.isArray(saved.presets)) {
+        return {
+          presets: saved.presets.filter(p => p.checked).map(p => ({ name: p.name, dwellSec: p.dwellSec || 5 })),
+          loop: !!saved.loop,
+        };
+      }
+    } catch {}
+    const rows = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-list .ptz-patrol-row');
+    const presets = [...rows]
+      .filter(r => r.querySelector('.ptz-patrol-check')?.classList.contains('checked'))
+      .map(r => ({
+        name: r.querySelector('.ptz-patrol-name')?.textContent.trim() || '',
+        dwellSec: parseInt(r.querySelector('.ptz-patrol-dwell-input')?.value) || 5,
+      }));
+    const loop = document.querySelector('#ptzPatrolMode .ptz-patrol-footer .ptz-patrol-check')?.classList.contains('checked') || false;
+    return { presets, loop };
+  }
+
   const _origStartPatrol = startPatrol;
   startPatrol = function() {
     _origStartPatrol();
-    const checks = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-check');
-    const names = ['Home', 'Preset 1', 'Preset 2'];
-    const checkedPresets = [];
-    checks.forEach((c, i) => { if (i < names.length && c.classList.contains('checked')) checkedPresets.push(names[i]); });
-    if (checkedPresets.length < 1) return;
+    const pill = document.getElementById('camPatrolPill');
+    if (pill) pill.style.display = '';
+    const { presets, loop } = readPatrolConfig();
+    if (presets.length < 1) return;
     let idx = 0;
-    const dwellInputs = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-dwell-input');
-    const loopCheck = document.querySelector('#ptzPatrolMode .ptz-patrol-footer .ptz-patrol-check');
     function nextPreset() {
       if (!patrolActive) return;
-      const name = checkedPresets[idx % checkedPresets.length];
-      const pos = presetPositions[name] || { x: 0, y: 0, z: 1 };
+      const p = presets[idx % presets.length];
+      const pos = presetPositions[p.name] || { x: 0, y: 0, z: 1 };
       camX = pos.x; camY = pos.y; camZoomLevel = pos.z;
       updateCameraTransform();
       idx++;
-      const loop = loopCheck?.classList.contains('checked');
-      if (!loop && idx >= checkedPresets.length) return;
-      const dwellSec = parseInt(dwellInputs[idx % dwellInputs.length]?.value) || 5;
+      if (!loop && idx >= presets.length) return;
+      const dwellSec = presets[idx % presets.length]?.dwellSec || 5;
       patrolTimer = setTimeout(nextPreset, dwellSec * 1000);
     }
     nextPreset();
@@ -2344,8 +2364,28 @@
   const _origStopPatrol = stopPatrol;
   stopPatrol = function() {
     if (patrolTimer) { clearTimeout(patrolTimer); patrolTimer = null; }
+    const pill = document.getElementById('camPatrolPill');
+    if (pill) pill.style.display = 'none';
     _origStopPatrol();
   };
+
+  // Drive patrol mode from edit.html via localStorage.
+  function syncPatrolFromStorage() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(PTZ_PATROL_KEY) || 'null'); } catch {}
+    const shouldRun = !!saved?.active;
+    if (shouldRun && !patrolActive) startPatrol();
+    else if (!shouldRun && patrolActive) stopPatrol();
+    else if (shouldRun && patrolActive) {
+      // Restart with fresh config (presets/dwells/loop may have changed).
+      stopPatrol();
+      startPatrol();
+    }
+  }
+  document.addEventListener('DOMContentLoaded', syncPatrolFromStorage);
+  window.addEventListener('storage', e => {
+    if (e.key === PTZ_PATROL_KEY) syncPatrolFromStorage();
+  });
 
   /* ── Keyboard shortcuts for camera ── */
   document.addEventListener('keydown', e => {

@@ -3031,15 +3031,65 @@
   }
 
   // ─── PTZ component support (copied from ptz-flow.html) ───
+  const PTZ_PATROL_KEY = 'lumana.ptz.patrol';
+
+  function readPatrolConfigFromForm() {
+    const rows = document.querySelectorAll('#ptzPatrolMode .ptz-patrol-list .ptz-patrol-row');
+    const presets = [...rows].map(r => ({
+      name: r.querySelector('.ptz-patrol-name')?.textContent.trim() || '',
+      checked: r.querySelector('.ptz-patrol-check')?.classList.contains('checked') || false,
+      dwellSec: parseInt(r.querySelector('.ptz-patrol-dwell-input')?.value) || 5,
+    }));
+    const speed = document.querySelector('#ptzPatrolMode .patrol-speed-pill.active')?.textContent.trim() || 'Normal';
+    const loop = document.querySelector('#ptzPatrolMode .ptz-patrol-footer .ptz-patrol-check')?.classList.contains('checked') || false;
+    return { presets, speed, loop };
+  }
+
+  function publishPatrolState(active) {
+    const cfg = readPatrolConfigFromForm();
+    localStorage.setItem(PTZ_PATROL_KEY, JSON.stringify({ active, ...cfg, ts: Date.now() }));
+  }
+
   function togglePatrolToggle(btn) {
     btn.classList.toggle('off');
     const on = !btn.classList.contains('off');
     document.getElementById('ptzPatrolMode').style.display = on ? '' : 'none';
+    publishPatrolState(on);
   }
   function setPatrolSpeed(el) {
     el.parentElement.querySelectorAll('.patrol-speed-pill').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
+    const toggle = document.getElementById('ptzPatrolToggle');
+    if (toggle && !toggle.classList.contains('off')) publishPatrolState(true);
   }
+
+  // Re-publish whenever patrol config inputs change while patrol is active.
+  document.addEventListener('DOMContentLoaded', () => {
+    const patrolPanel = document.getElementById('ptzPatrolMode');
+    if (!patrolPanel) return;
+    const repub = () => {
+      const toggle = document.getElementById('ptzPatrolToggle');
+      if (toggle && !toggle.classList.contains('off')) publishPatrolState(true);
+    };
+    patrolPanel.addEventListener('click', e => {
+      if (e.target.closest('.ptz-patrol-check')) repub();
+    });
+    patrolPanel.addEventListener('input', e => {
+      if (e.target.classList.contains('ptz-patrol-dwell-input')) repub();
+    });
+
+    // Restore toggle state from localStorage on load.
+    try {
+      const saved = JSON.parse(localStorage.getItem(PTZ_PATROL_KEY) || 'null');
+      if (saved?.active) {
+        const toggle = document.getElementById('ptzPatrolToggle');
+        if (toggle) {
+          toggle.classList.remove('off');
+          patrolPanel.style.display = '';
+        }
+      }
+    } catch {}
+  });
 
   // ─── PTZ-only UI visibility — show only when Camera type contains "PTZ" ───
   // Affects: the PTZ rail item (top-level panel) and the preset-selector

@@ -3,14 +3,16 @@
 Static HTML mockups that restructure Lumana's camera settings flow + camera-page view, with a shared reviewer-commenting layer. This doc captures the current shape and the *why* behind recent decisions so a fresh chat can pick up cleanly.
 
 **Files (no build, plain HTML/CSS/JS):**
-- `~/camera-settings-restructure/index.html` — edit-camera flow (settings)
-- `~/camera-settings-restructure/ptz.html` — camera page (live preview + PTZ overlay + timeline)
-- `~/camera-settings-restructure/src/index.js` — Cloudflare Worker, handles `/api/comments` + falls through to static assets
+- `~/camera-settings-restructure/camera/index.html` — camera page (live preview + PTZ overlay + timeline), served at `/camera`
+- `~/camera-settings-restructure/camera/edit.html` — edit-camera flow (settings), served at `/camera/edit`
+- `~/camera-settings-restructure/assets/comment-layer.css`, `comment-layer.js`, `floating-button.html` — shared reviewer-comment layer assets used by both pages
+- `~/camera-settings-restructure/src/index.js` — Cloudflare Worker, handles `/api/comments`, redirects `/` → `/camera`, falls through to static assets
 - `~/camera-settings-restructure/migrations/0001_init.sql` — D1 schema
+- `~/camera-settings-restructure/wrangler.jsonc` — Worker config (Static Assets binding + pinned D1 binding `COMMENTS_DB`)
 
 **Hosting:** Cloudflare Workers + Static Assets + D1 (migrated off Netlify on 2026-05-13 due to Blobs pricing). Auto-deploys from GitHub on every push.
 
-**Live:** https://mocks.sasha-zabersky.workers.dev (`/` = edit-camera, `/ptz` = camera page)
+**Live:** https://mocks.sasha-zabersky.workers.dev (`/` redirects to `/camera` = camera page; `/camera/edit` = edit-camera settings flow)
 **GitHub:** https://github.com/sashazabersky-source/mocks
 **Deploy:** `git push origin main` (no separate deploy command; Cloudflare's GitHub integration takes it from there)
 
@@ -147,7 +149,7 @@ The implementation has been extracted to a reusable skill at:
 
 When starting a new chat, just say: *"Read /Users/sashazabersky/camera-settings-restructure/CONTEXT.md and continue."*
 
-For everyday changes: ask for the change, I edit `index.html`, verify in preview, then `deploy` runs the Netlify command.
+For everyday changes: ask for the change, I edit the relevant file under `camera/` (or `assets/` for the comment layer), verify in preview, then `git push origin main` — Cloudflare's GitHub integration auto-deploys.
 
-For visual checks: preview is running on port 7799 (`http://localhost:7799`).
+For visual checks: run `wrangler dev` locally, or hit the live URL after pushing.
 </content>
