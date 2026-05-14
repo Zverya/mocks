@@ -211,20 +211,21 @@
       user-select: none;
     }
     .loc-check {
-      width: 16px; height: 16px; flex-shrink: 0;
-      border: 1.5px solid #D0D5DD; border-radius: 4px;
+      width: 18px; height: 18px; flex-shrink: 0;
+      border: 2px solid #98A2B3; border-radius: 4px;
       cursor: pointer; transition: background 0.1s, border-color 0.1s;
       background: #fff;
     }
+    .loc-check:hover { border-color: var(--text-secondary); }
     .loc-check.checked { background: var(--accent-primary); border-color: var(--accent-primary); }
     .loc-check.checked::after {
-      content: ''; display: block; width: 8px; height: 5px;
-      border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff;
+      content: ''; display: block; width: 9px; height: 5px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
       transform: rotate(-45deg); margin: 3px auto 0;
     }
     .loc-check.indeterminate { background: var(--accent-primary); border-color: var(--accent-primary); }
     .loc-check.indeterminate::after {
-      content: ''; display: block; width: 8px; height: 2px;
+      content: ''; display: block; width: 9px; height: 2px;
       background: #fff; border-radius: 1px;
       margin: 6px auto 0;
     }
@@ -288,14 +289,18 @@
     }
     .dev-table td.col-check { padding-left: 14px; }
     .dev-check {
-      width: 16px; height: 16px;
-      border: 1.5px solid #D0D5DD; border-radius: 4px;
-      background: #fff; cursor: pointer; transition: background 0.1s, border-color 0.1s;
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid #98A2B3; border-radius: 4px;
+      background: #fff; cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+      vertical-align: middle;
     }
+    .dev-table tr:hover .dev-check { border-color: var(--text-secondary); }
     .dev-table tr.selected .dev-check { background: var(--accent-primary); border-color: var(--accent-primary); }
     .dev-table tr.selected .dev-check::after {
-      content: ''; display: block; width: 8px; height: 5px;
-      border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff;
+      content: ''; display: block; width: 9px; height: 5px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
       transform: rotate(-45deg); margin: 3px auto 0;
     }
     .dev-thumb { width: 48px; height: 30px; border-radius: 3px; background: #1a1e2a; }
