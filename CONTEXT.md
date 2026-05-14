@@ -5,7 +5,8 @@ Static HTML mockups that restructure Lumana's camera settings flow + camera-page
 **Files (no build, plain HTML/CSS/JS):**
 - `~/camera-settings-restructure/camera/index.html` — camera page (live preview + PTZ overlay + timeline), served at `/camera`
 - `~/camera-settings-restructure/camera/edit.html` — edit-camera flow (settings), served at `/camera/edit`
-- `~/camera-settings-restructure/assets/comment-layer.css`, `comment-layer.js`, `floating-button.html` — shared reviewer-comment layer assets used by both pages
+- `~/camera-settings-restructure/camera/bulk-edit.html` — full Devices list page (Lumana app shell: sidebar identical to edit.html, top tabs, breadcrumb `Devices › Devices list`, filter row, location-grouped device tables, floating selection bar) + "Edit selected" bulk-edit modal. Served at `/camera/bulk-edit.html`. Clicking a device name links to `/camera`; the per-row pencil links to `/camera/edit`.
+- `~/camera-settings-restructure/assets/comment-layer.css`, `comment-layer.js`, `floating-button.html` — shared reviewer-comment layer assets used by all three pages (index, edit, bulk-edit)
 - `~/camera-settings-restructure/src/index.js` — Cloudflare Worker, handles `/api/comments`, redirects `/` → `/camera`, falls through to static assets
 - `~/camera-settings-restructure/migrations/0001_init.sql` — D1 schema
 - `~/camera-settings-restructure/wrangler.jsonc` — Worker config (Static Assets binding + pinned D1 binding `COMMENTS_DB`)
