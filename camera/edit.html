@@ -560,9 +560,20 @@
       padding: 8px 20px;
       font-size: 13px;
     }
-    /* The toggle's conditional block is a plain div — make it a flex column so the
-       fields inside inherit the same 16px vertical rhythm as siblings outside it */
-    #additionalStorageExtra { display: flex; flex-direction: column; gap: 16px; }
+    /* Backup storage's conditional block — visually nested under the toggle it
+       belongs to (matches the Smart-storage extra pattern). The 48px left margin
+       aligns the nested content with the toggle's label, and the 2px accent-
+       toned border on the left makes the relationship unambiguous. */
+    #additionalStorageExtra {
+      display: flex; flex-direction: column; gap: 16px;
+      margin-left: 48px; padding-left: 16px;
+      border-left: 2px solid var(--border-default);
+    }
+    /* Inner SQ/HQ extras get a lighter nested indent so the hierarchy is legible. */
+    #backupSQExtra, #backupHQExtra {
+      margin-left: 48px; padding-left: 16px;
+      border-left: 2px solid var(--border-subtle);
+    }
 
     /* Auto-derived field treatment — signals "managed elsewhere, not directly editable" */
     .auto-field-label-row {
@@ -1676,18 +1687,15 @@
           </div>
         </div>
 
-        <!-- Subsection: Hardware (collapsed by default) -->
-        <div class="subsection collapsed" onclick="toggleSubsection(event, this)">
+        <!-- Subsection: Identifiers — read-only network/device identifiers. -->
+        <div class="subsection static">
           <div class="subsection-header">
             <div class="subsection-header-left">
               <span class="subsection-title">Identifiers</span>
               <span class="subsection-desc">Read-only network and device identifiers.</span>
             </div>
-            <span class="subsection-chevron">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 6 8 10 12 6"/></svg>
-            </span>
           </div>
-          <div class="subsection-body" onclick="event.stopPropagation()">
+          <div class="subsection-body">
             <div class="field">
               <label class="field-label">MAC address</label>
               <div class="input-with-suffix readonly">
@@ -1816,25 +1824,6 @@
           </div>
         </div>
 
-        <!-- Subsection: Storage input — which stream gets recorded to disk -->
-        <div class="subsection static">
-          <div class="subsection-header">
-            <div class="subsection-header-left">
-              <span class="subsection-title">Storage input</span>
-              <span class="subsection-desc">Which stream gets saved to disk.</span>
-            </div>
-          </div>
-          <div class="subsection-body">
-            <div class="field" style="margin:0;">
-              <label class="field-label">Storage stream</label>
-              <select class="select">
-                <option selected>Sub stream</option>
-                <option>Main stream</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
         <!-- Subsection: Live view (with HQ / MQ / SQ tabs) -->
         <div class="subsection static">
           <div class="subsection-header">
@@ -1851,35 +1840,39 @@
               <button class="encoding-tab" data-enctab="sq" onclick="selectEncodingTab(this)">SQ</button>
             </div>
 
-            <!-- HQ panel (always enabled — no Enabled toggle) -->
+            <!-- HQ panel — Encoding toggle gates the codec + bitrate fields.
+                 When off (passthrough), the camera stream is relayed as-is so the
+                 codec/bitrate settings don't apply and are hidden. -->
             <div class="tabpanel active" data-encpanel="hq">
               <div class="toggle-row">
-                <button class="toggle off" onclick="toggleSwitch(this)"></button>
+                <button class="toggle off" onclick="toggleEncoding(this)"></button>
                 <div class="toggle-row-label">
-                  <span class="lbl">Adaptive mode</span>
-                  <span class="help">Adapts encoding to connection quality. Off sends the camera stream as-is.</span>
+                  <span class="lbl">Encoding</span>
+                  <span class="help">When off, the camera stream is relayed as-is.</span>
                 </div>
               </div>
-              <div class="field">
-                <label class="field-label">Codec</label>
-                <select class="select">
-                  <option selected>H.264</option>
-                  <option>H.265 / HEVC</option>
-                  <option>MJPEG</option>
-                </select>
-              </div>
-              <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:300px;">
+              <div class="enc-fields-wrap" style="display:none;">
                 <div class="field">
-                  <label class="field-label">Max Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="6000"><div class="input-affix">kbps</div></div>
+                  <label class="field-label">Codec</label>
+                  <select class="select">
+                    <option selected>H.264</option>
+                    <option>H.265 / HEVC</option>
+                    <option>MJPEG</option>
+                  </select>
                 </div>
-                <div class="field">
-                  <label class="field-label">Min Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="2000"><div class="input-affix">kbps</div></div>
-                </div>
-                <div class="field">
-                  <label class="field-label">Start Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="4000"><div class="input-affix">kbps</div></div>
+                <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:300px;">
+                  <div class="field">
+                    <label class="field-label">Max Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="6000"><div class="input-affix">kbps</div></div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Min Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="2000"><div class="input-affix">kbps</div></div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Start Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="4000"><div class="input-affix">kbps</div></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2322,8 +2315,31 @@
         <h2 class="panel-title">Storage</h2>
         <p class="panel-subtitle">Recording, retention, and backup.</p>
 
+        <!-- Subsection: Storage input — which stream gets saved to disk.
+             Moved here from Streams: it's a storage-side decision (what gets
+             recorded), not a streams-side encoding setting. -->
+        <div class="subsection static">
+          <div class="subsection-header">
+            <div class="subsection-header-left">
+              <span class="subsection-title">Storage input</span>
+              <span class="subsection-desc">Which stream gets saved to disk.</span>
+            </div>
+          </div>
+          <div class="subsection-body">
+            <div class="field" style="margin:0;">
+              <label class="field-label">Storage stream</label>
+              <select class="select">
+                <option selected>Sub stream</option>
+                <option>Main stream</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div class="subsection static two-col">
           <div class="subsection-body">
+            <!-- Data retention section header — matches "Video storage" treatment below. -->
+            <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin:0 0 4px;">Data retention</div>
             <!-- Metadata retention (search, alerts, thumbnails) -->
             <div class="field">
               <label class="field-label">Search, alerts, thumbnails, etc.</label>
@@ -2900,6 +2916,16 @@
   // ─── Toggle (pill) ───
   function toggleSwitch(btn) {
     btn.classList.toggle('off');
+  }
+
+  // ─── Encoding toggle (HQ tab in Remote live view) ───
+  // When off, the camera stream is passed through as-is, so codec + bitrate
+  // fields don't apply and are hidden. The wrap is scoped to the same tabpanel
+  // so MQ/SQ encoding sub-blocks aren't affected if we add them later.
+  function toggleEncoding(btn) {
+    btn.classList.toggle('off');
+    const wrap = btn.closest('.tabpanel')?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = btn.classList.contains('off') ? 'none' : '';
   }
 
   // ─── Segmented control (network profile) ───

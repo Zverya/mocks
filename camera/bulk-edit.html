@@ -422,6 +422,179 @@
 
     .modal-body { flex: 1; overflow-y: auto; padding: 0; }
 
+    /* ── Review-values modal ──
+       Per-camera summary of every bulk-editable setting. Styled to match the
+       Cameras Test modal aesthetic: wide, light-grey chip toolbar, subtle
+       two-row column-group header, thumbnail in the camera cell, single Done
+       button in the footer. */
+    .modal.modal-review {
+      width: calc(100vw - 80px);
+      max-width: 1600px;
+    }
+
+    /* Light grey toolbar with chip-style location/count summary. */
+    .review-toolbar {
+      display: flex; align-items: center; gap: 28px;
+      padding: 14px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-default);
+      font-size: 13px; color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+    .review-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      white-space: nowrap;
+    }
+    .review-chip-icon-box {
+      width: 36px; height: 28px; border-radius: 4px;
+      background: #1a1e2a;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #98A2B3; flex-shrink: 0;
+    }
+    .review-chip-label { color: var(--text-primary); font-weight: 500; }
+    .review-chip-icon { color: var(--text-tertiary); display: inline-flex; align-items: center; }
+    .review-chip-icon.ok  { color: #12B76A; }
+    .review-chip-icon.warn { color: #F59E0B; }
+    .review-spacer { flex: 1; }
+
+    .review-table-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 240px);
+    }
+    .review-table {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      font-size: 13px;
+    }
+    /* Group-header row (top): lighter, no uppercase, no heavy emphasis. */
+    .review-table thead tr:first-child th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      font-size: 12px; font-weight: 500;
+      padding: 12px 14px 4px;
+      text-align: left; white-space: nowrap;
+      border-bottom: 0;
+    }
+    /* Subcolumn row: tertiary, smaller, with the divider under it. */
+    .review-table thead tr:nth-child(2) th {
+      position: sticky; top: 30px; z-index: 2;
+      background: var(--bg-primary);
+      color: var(--text-tertiary);
+      font-size: 12px; font-weight: 400;
+      padding: 0 14px 10px;
+      text-align: left; white-space: nowrap;
+      border-bottom: 1px solid var(--border-default);
+    }
+    /* Camera cell — sticky on the left, holds thumbnail + name + location. */
+    .review-cam-cell {
+      position: sticky; left: 0; z-index: 1;
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border-default);
+      min-width: 220px;
+    }
+    .review-table thead .review-cam-cell { z-index: 3; background: var(--bg-primary); }
+    .review-cam-content { display: flex; align-items: center; gap: 12px; }
+    .review-cam-thumb {
+      width: 44px; height: 30px; border-radius: 3px; background: #1a1e2a; flex-shrink: 0;
+    }
+    .review-cam-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .review-cam-name { font-weight: 500; color: var(--text-primary); font-size: 13px; }
+    .review-cam-loc { font-size: 12px; color: var(--text-tertiary); }
+
+    .review-table tbody td {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap; vertical-align: middle;
+    }
+    .review-table tbody tr:hover td { background: var(--bg-secondary); }
+    .review-table tbody tr:hover .review-cam-cell { background: #F4F7FF; }
+    .review-table tbody tr:last-child td { border-bottom: none; }
+    .review-table tbody td.is-on  { color: #027A48; font-weight: 500; }
+    .review-table tbody td.is-off { color: var(--text-muted); }
+    .review-check { display: inline-flex; align-items: center; gap: 6px; }
+    .review-check svg { color: #12B76A; flex-shrink: 0; }
+
+    /* Pencil action on each row, far right. */
+    .review-edit-cell { text-align: right; }
+    .review-edit-link {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px;
+      color: var(--text-tertiary);
+      border-radius: 4px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .review-edit-link:hover { background: var(--accent-primary-subtle); color: var(--accent-primary); }
+
+    /* ── Inline editable cells ── */
+    /* Each data cell is the actual input — no click-to-edit toggle, so the
+       table reads as a fully-editable grid. Inputs blend into the cell at rest
+       and reveal their borders on focus/hover. */
+    .review-cell-input {
+      width: 100%; min-width: 80px;
+      height: 28px; padding: 0 8px;
+      background: transparent; border: 1px solid transparent;
+      border-radius: 4px;
+      font: inherit; color: inherit;
+      outline: none;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .review-cell-input:hover { background: var(--bg-secondary); }
+    .review-cell-input:focus { border-color: var(--accent-primary); background: #fff; }
+    .review-cell-input::placeholder { color: var(--text-muted); }
+
+    select.review-cell-input {
+      cursor: pointer; padding-right: 22px;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2 4l3 3 3-3' stroke='%23667085' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 6px center;
+    }
+
+    .review-cell-bool {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 24px; padding: 0 10px;
+      background: var(--bg-tertiary); border: 1px solid transparent; border-radius: 12px;
+      cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; color: var(--text-secondary);
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .review-cell-bool.is-on  { background: #ECFDF3; color: #027A48; }
+    .review-cell-bool.is-off { background: #F2F4F7; color: var(--text-muted); }
+    .review-cell-bool:hover { border-color: var(--accent-primary); }
+
+    /* Bulk-apply row: distinct background + leading label so the row's intent
+       (changes here propagate to every selected camera) is unambiguous. */
+    .review-bulk-row td { background: var(--accent-primary-subtle); position: sticky; top: 60px; z-index: 1; }
+    .review-bulk-row .review-cam-cell {
+      background: var(--accent-primary-subtle);
+      color: var(--accent-primary); font-weight: 600;
+      font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+      z-index: 2;
+    }
+    .review-bulk-row .review-cell-input::placeholder {
+      color: var(--accent-primary); opacity: 0.55; font-style: italic;
+    }
+    .review-bulk-row .review-cell-input {
+      background: #fff; border-color: #D6E0FE;
+    }
+    .review-bulk-row .review-cell-input:hover { border-color: var(--accent-primary); }
+    .review-bulk-row .review-cell-bool {
+      background: #fff; border-color: #D6E0FE; color: var(--accent-primary);
+    }
+    .review-bulk-row .review-cell-bool:hover { background: var(--accent-primary); color: #fff; }
+    .review-bulk-row .review-cell-bool.is-bulk-applied {
+      background: var(--accent-primary); color: #fff; border-color: var(--accent-primary-border);
+    }
+    .review-bulk-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px;
+    }
+
+    .review-empty {
+      padding: 60px 24px; text-align: center;
+      color: var(--text-tertiary); font-size: 13px;
+    }
+
     /* Mixed-state legend — explains the `---` and unfilled toggle semantics. */
     .bulk-legend {
       display: flex; align-items: flex-start; gap: 10px;
@@ -663,9 +836,21 @@
     .msmart-extra.show { display: flex; }
 
     /* Backup-storage conditional block (flat column, no nesting border) */
-    #bulkAdditionalStorageExtra { display: flex; flex-direction: column; gap: 14px; }
+    /* Backup storage's conditional block — visually nested under the toggle
+       (matches the .msmart-extra pattern). Left border + indent makes the
+       relationship to the Backup storage toggle unambiguous. */
+    #bulkAdditionalStorageExtra {
+      display: flex; flex-direction: column; gap: 14px;
+      margin-left: 46px; padding-left: 14px;
+      border-left: 2px solid var(--border-default);
+    }
+    /* Inner SQ/HQ extras get a lighter nested indent so the hierarchy is legible. */
     #bulkBackupSQExtra,
-    #bulkBackupHQExtra { display: flex; flex-direction: column; gap: 12px; margin-top: -2px; }
+    #bulkBackupHQExtra {
+      display: flex; flex-direction: column; gap: 12px; margin-top: -2px;
+      margin-left: 46px; padding-left: 14px;
+      border-left: 2px solid var(--border-subtle);
+    }
 
     /* Inline pre/post duration row */
     .mfield-row { display: flex; gap: 12px; }
@@ -825,7 +1010,7 @@
   <span class="sel-count" id="selCount">Cameras selected</span>
   <button class="sel-link" onclick="selectAll()">Select all</button>
   <span class="sel-spacer"></span>
-  <button class="sel-btn primary">
+  <button class="sel-btn primary" onclick="openReviewModal()">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
     Review selected
   </button>
@@ -861,6 +1046,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         <div>
           <strong>Selected cameras have different values for many of these settings.</strong> Fields shown as <code>---</code> and toggles left in the off (grey) position will <strong>not be changed</strong>. Only fields you edit are applied to all <span id="legendCount">selected</span> cameras.
+          <a href="#" onclick="event.preventDefault(); closeModal(); openReviewModal();" style="display:inline-block;margin-top:4px;color:var(--accent-primary);font-weight:600;text-decoration:none;">See current values per camera →</a>
         </div>
       </div>
 
@@ -933,38 +1119,42 @@
             <button class="encoding-tab" data-enctab="sq" onclick="selectEncodingTab(this)">SQ</button>
           </div>
 
-          <!-- HQ panel (always enabled — no Enabled toggle) -->
+          <!-- HQ panel — Encoding toggle gates the codec + bitrate fields.
+               When off (passthrough), the camera stream is relayed as-is so the
+               codec/bitrate settings don't apply and are hidden. -->
           <div class="enc-tabpanel active" data-encpanel="hq">
             <div class="mtoggle-row">
-              <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
+              <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleEncoding(this)"></button>
               <div>
-                <div class="mtoggle-label">Adaptive mode</div>
-                <div class="mtoggle-help">Adapts encoding to connection quality. Off sends the camera stream as-is.</div>
+                <div class="mtoggle-label">Encoding</div>
+                <div class="mtoggle-help">When off, the camera stream is relayed as-is.</div>
               </div>
             </div>
-            <div class="mrow" style="padding:0;margin-top:10px;">
-              <span class="mrow-label">Codec</span>
-              <div class="mrow-ctrl">
-                <select class="mselect">
-                  <option selected>---</option>
-                  <option>H.264</option>
-                  <option>H.265 / HEVC</option>
-                  <option>MJPEG</option>
-                </select>
+            <div class="enc-fields-wrap" style="display:none;">
+              <div class="mrow" style="padding:0;margin-top:10px;">
+                <span class="mrow-label">Codec</span>
+                <div class="mrow-ctrl">
+                  <select class="mselect">
+                    <option selected>---</option>
+                    <option>H.264</option>
+                    <option>H.265 / HEVC</option>
+                    <option>MJPEG</option>
+                  </select>
+                </div>
               </div>
-            </div>
-            <div class="enc-bitrates" style="margin-top:10px;">
-              <div class="mfield">
-                <label class="mfield-label">Max Bitrate</label>
-                <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
-              </div>
-              <div class="mfield">
-                <label class="mfield-label">Min Bitrate</label>
-                <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
-              </div>
-              <div class="mfield">
-                <label class="mfield-label">Start Bitrate</label>
-                <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
+              <div class="enc-bitrates" style="margin-top:10px;">
+                <div class="mfield">
+                  <label class="mfield-label">Max Bitrate</label>
+                  <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
+                </div>
+                <div class="mfield">
+                  <label class="mfield-label">Min Bitrate</label>
+                  <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
+                </div>
+                <div class="mfield">
+                  <label class="mfield-label">Start Bitrate</label>
+                  <div class="maffix-wrap"><input class="minput" type="number" placeholder="---"><span class="maffix">kbps</span></div>
+                </div>
               </div>
             </div>
           </div>
@@ -1050,6 +1240,9 @@
 
         <div class="msubsection">
           <div style="display:flex;flex-direction:column;gap:16px;">
+
+            <!-- Data retention header — matches "Video storage" sub-title treatment. -->
+            <div class="msub-title" style="margin-top:0;margin-bottom:0;">Data retention</div>
 
             <!-- Retention pair: metadata + snapshots -->
             <div class="mtwo-col">
@@ -1346,6 +1539,34 @@
 </div>
 
 
+<!-- ═══════════════════════════════════════════
+     REVIEW-VALUES MODAL — per-camera summary table
+═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="reviewOverlay" onclick="handleReviewOverlayClick(event)">
+  <div class="modal modal-review" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="modal-header">
+      <span class="modal-title" id="reviewTitle">Current values</span>
+      <button class="modal-close" onclick="closeReviewModal()" title="Close" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="review-toolbar" id="reviewToolbar"><!-- populated dynamically --></div>
+
+    <div class="modal-body" style="padding:0;">
+      <div class="review-table-wrap">
+        <table class="review-table" id="reviewTable"></table>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-discard" onclick="closeReviewModal()">Discard</button>
+      <button class="btn-save" onclick="closeReviewModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+
 <script>
   // Location-grouped device data — mirrors the actual app's Devices list.
   // Each device has a stable id used as the selection key so re-renders don't
@@ -1545,6 +1766,323 @@
     document.getElementById('selectionBar').classList.toggle('visible', n > 0);
   }
 
+  // ─── Review-values modal ────────────────────────────────────────────────
+  // Mock current values per camera. In a real implementation these come from
+  // the device API; for the prototype we generate deterministic-looking
+  // values from each device id so the table feels real and rows differ.
+  function settingsFor(d) {
+    const seed = d.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
+    const pick = arr => arr[seed % arr.length];
+    const sub = (seed % 2) === 0;
+    return {
+      rtspPort: 554,
+      tcp: (seed % 3) === 0,
+      mainPath: '/Streaming/Channels/101',
+      substream: sub,
+      subPath: sub ? '/Streaming/Channels/102' : '—',
+      analyticsInput: (seed % 5) === 0 ? 'Standard' : 'High quality',
+      hqEncoding: (seed % 4) !== 0,
+      hqCodec: pick(['H.264', 'H.265 / HEVC', 'MJPEG']),
+      hqMaxBitrate: 4000 + ((seed % 7) * 500),
+      storageStream: sub ? 'Sub stream' : 'Main stream',
+      storageEnabled: (seed % 6) !== 0,
+      videoRetention: pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
+      storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
+      backupStorage: (seed % 3) === 0,
+      smartStorage: (seed % 2) === 0,
+      analyticMode: pick(['Enabled', 'Disabled', 'Thumbnails']),
+      trainingMode: pick(['Customized', 'Disabled', 'Locked']),
+      advFeatures: seed % 4,
+      tags: pick([
+        ['entrance', 'indoor'],
+        ['outdoor', 'ptz'],
+        ['parking'],
+        ['warehouse', 'aisle'],
+        ['exterior'],
+      ]),
+    };
+  }
+
+  // Column groups + columns. Each col declares an editing `type` so the
+  // renderer can emit the right input control:
+  //   - 'bool'   → toggle pill (clicks flip on/off)
+  //   - 'select' → inline <select> with `opts`
+  //   - 'text'   → inline text input
+  //   - 'number' → inline number input
+  const REVIEW_GROUPS = [
+    { label: 'Streams', cols: [
+      { key: 'rtspPort',    label: 'RTSP port', type: 'number' },
+      { key: 'tcp',         label: 'TCP',       type: 'bool' },
+      { key: 'mainPath',    label: 'Main path', type: 'text' },
+      { key: 'substream',   label: 'Substream', type: 'bool' },
+      { key: 'subPath',     label: 'Sub path',  type: 'text' },
+    ]},
+    { label: 'Live view', cols: [
+      { key: 'hqEncoding',   label: 'Encoding',     type: 'bool' },
+      { key: 'hqCodec',      label: 'HQ codec',     type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
+      { key: 'hqMaxBitrate', label: 'HQ max (kbps)', type: 'number' },
+    ]},
+    { label: 'Analytics', cols: [
+      { key: 'analyticsInput', label: 'Input',         type: 'select', opts: ['High quality', 'Standard'] },
+      { key: 'analyticMode',   label: 'Mode',          type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'] },
+      { key: 'trainingMode',   label: 'Training',      type: 'select', opts: ['Customized', 'Disabled', 'Locked'] },
+      { key: 'advFeatures',    label: 'Adv. features', type: 'number' },
+    ]},
+    { label: 'Storage', cols: [
+      { key: 'storageEnabled',  label: 'Enabled',   type: 'bool' },
+      { key: 'storageStream',   label: 'Stream',    type: 'select', opts: ['Sub stream', 'Main stream'] },
+      { key: 'videoRetention',  label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+      { key: 'storageSchedule', label: 'Schedule',  type: 'select', opts: ['All times', 'Business hours', 'Custom'] },
+      { key: 'backupStorage',   label: 'Backup',    type: 'bool' },
+      { key: 'smartStorage',    label: 'Smart',     type: 'bool' },
+    ]},
+    { label: 'Tags', cols: [
+      { key: 'tags', label: 'Tags', type: 'text' },
+    ]},
+  ];
+
+  // In-memory edit state. We seed once per camera from settingsFor() and then
+  // mutate from cell + bulk-row edits. Re-rendering uses these effective values.
+  const liveSettings = new Map();
+  function getEffective(camId) {
+    if (!liveSettings.has(camId)) {
+      const cam = allDevices.find(d => d.id === camId);
+      if (cam) liveSettings.set(camId, settingsFor(cam));
+    }
+    return liveSettings.get(camId);
+  }
+  function setValue(camId, key, value) {
+    getEffective(camId)[key] = value;
+  }
+  // Apply one value to every currently-selected camera.
+  function bulkApply(key, value) {
+    for (const id of selected) setValue(id, key, value);
+  }
+
+  // Render a single editable cell. camId === '__bulk__' marks the bulk-apply
+  // row, which gets placeholder text + a distinct styling hook.
+  function renderCellInput(camId, col, value) {
+    const isBulk = camId === '__bulk__';
+    const dataAttrs = `data-cam="${camId}" data-key="${col.key}"`;
+
+    if (col.type === 'bool') {
+      if (isBulk) {
+        return `<button type="button" class="review-cell-bool" ${dataAttrs}>Set all</button>`;
+      }
+      const v = value ? 'on' : 'off';
+      return `<button type="button" class="review-cell-bool is-${v}" ${dataAttrs}>${value ? 'On' : 'Off'}</button>`;
+    }
+
+    if (col.type === 'select') {
+      const head = isBulk ? `<option value="" selected disabled hidden>— set all —</option>` : '';
+      const opts = col.opts.map(o => `<option value="${o}"${!isBulk && o === value ? ' selected' : ''}>${o}</option>`).join('');
+      return `<select class="review-cell-input" ${dataAttrs}>${head}${opts}</select>`;
+    }
+
+    // text / number
+    let displayVal = value;
+    if (col.key === 'tags' && Array.isArray(value)) displayVal = value.join(', ');
+    if (isBulk) displayVal = '';
+    const placeholder = isBulk ? 'Set all…' : '';
+    return `<input class="review-cell-input" type="${col.type === 'number' ? 'number' : 'text'}" ${dataAttrs} value="${displayVal == null ? '' : displayVal}" placeholder="${placeholder}">`;
+  }
+
+  function renderReviewTable() {
+    const tbl = document.getElementById('reviewTable');
+    const tb  = document.getElementById('reviewToolbar');
+    const cams = [...selected]
+      .map(id => allDevices.find(d => d.id === id))
+      .filter(Boolean);
+
+    // ── Toolbar chips (location summary, selection count, varying-fields hint).
+    const locsTouched = new Set(
+      cams.flatMap(c => locations.filter(l => l.devices.some(d => d.id === c.id)).map(l => l.name))
+    );
+    const locLabel = locsTouched.size === 0 ? '—'
+      : locsTouched.size === 1 ? [...locsTouched][0]
+      : `${locsTouched.size} locations`;
+
+    tb.innerHTML = `
+      <span class="review-chip">
+        <span class="review-chip-icon-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <span class="review-chip-label">${locLabel}</span>
+      </span>
+      <span class="review-chip">
+        <span class="review-chip-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        </span>
+        <span>Cameras: <span class="review-chip-label">${cams.length}</span></span>
+      </span>
+      <span class="review-chip">
+        <span class="review-chip-icon ok">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+        </span>
+        <span>Total compared: <span class="review-chip-label">${cams.length * REVIEW_GROUPS.reduce((a, g) => a + g.cols.length, 0)} values</span></span>
+      </span>
+      <span class="review-spacer"></span>
+      <span style="color:var(--text-tertiary);font-size:12px;">
+        Fields that vary across cameras will appear as <code style="background:rgba(67,103,246,0.08);padding:0 4px;border-radius:3px;color:var(--accent-primary);font-weight:600;">---</code> in the editor.
+      </span>
+    `;
+
+    if (cams.length === 0) {
+      tbl.innerHTML = '<tbody><tr><td class="review-empty" colspan="99">No cameras selected. Pick cameras from the list to compare their current values.</td></tr></tbody>';
+      return;
+    }
+
+    // Map each camera to its location for the sub-label.
+    const locOfId = {};
+    locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
+
+    // Header: group row + columns row + edit column.
+    let row1 = '<tr><th class="review-cam-cell" rowspan="2">Camera</th>';
+    let row2 = '<tr>';
+    for (const g of REVIEW_GROUPS) {
+      row1 += `<th colspan="${g.cols.length}">${g.label}</th>`;
+      for (const c of g.cols) row2 += `<th>${c.label}</th>`;
+    }
+    row1 += '<th rowspan="2" class="review-edit-cell" aria-label="Edit"></th></tr>';
+    row2 += '</tr>';
+
+    // Bulk-apply row — the values you set here propagate to every selected
+    // camera in the column below.
+    let bulkRow = `<tr class="review-bulk-row"><td class="review-cam-cell">
+        <span class="review-bulk-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><polyline points="20 17 15 12 20 7"/></svg>
+          Apply to all ${cams.length}
+        </span>
+      </td>`;
+    for (const g of REVIEW_GROUPS) {
+      for (const c of g.cols) {
+        bulkRow += `<td>${renderCellInput('__bulk__', c, null)}</td>`;
+      }
+    }
+    bulkRow += '<td></td></tr>';
+
+    // Body
+    let body = bulkRow;
+    for (const cam of cams) {
+      const s = getEffective(cam.id);
+      body += `<tr><td class="review-cam-cell">
+          <div class="review-cam-content">
+            <div class="review-cam-thumb"></div>
+            <div class="review-cam-text">
+              <span class="review-cam-name">${cam.name}</span>
+              <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
+            </div>
+          </div>
+        </td>`;
+      for (const g of REVIEW_GROUPS) {
+        for (const c of g.cols) {
+          body += `<td>${renderCellInput(cam.id, c, s[c.key])}</td>`;
+        }
+      }
+      body += `<td class="review-edit-cell"><a class="review-edit-link" href="/camera/edit" title="Edit camera settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </a></td>`;
+      body += '</tr>';
+    }
+
+    tbl.innerHTML = `<thead>${row1}${row2}</thead><tbody>${body}</tbody>`;
+    wireReviewTableEvents();
+  }
+
+  // Patch the data-row cells for one column after a bulk apply. We mutate the
+  // existing cell DOM nodes (rather than re-rendering the whole table) so the
+  // bulk-row input keeps its state — that lets the toggle alternate cleanly
+  // between On and Off on subsequent clicks.
+  function patchColumnCells(key) {
+    const tbl = document.getElementById('reviewTable');
+    if (!tbl) return;
+    for (const id of selected) {
+      const cell = tbl.querySelector(`.review-cell-input[data-cam="${id}"][data-key="${key}"], .review-cell-bool[data-cam="${id}"][data-key="${key}"]`);
+      if (!cell) continue;
+      const value = getEffective(id)[key];
+      if (cell.classList.contains('review-cell-bool')) {
+        cell.classList.toggle('is-on', !!value);
+        cell.classList.toggle('is-off', !value);
+        cell.textContent = value ? 'On' : 'Off';
+      } else {
+        let display = value;
+        if (Array.isArray(value)) display = value.join(', ');
+        cell.value = display == null ? '' : display;
+      }
+    }
+  }
+
+  // Wire up cell + bulk-row editing. Uses event delegation so we don't have
+  // to re-bind handlers after every re-render.
+  let reviewEventsBound = false;
+  function wireReviewTableEvents() {
+    if (reviewEventsBound) return;
+    reviewEventsBound = true;
+
+    const tbl = document.getElementById('reviewTable');
+
+    // text / number / select changes → commit on input change.
+    tbl.addEventListener('change', e => {
+      const t = e.target;
+      if (!t.dataset || !t.dataset.cam || !t.dataset.key) return;
+      const col = REVIEW_GROUPS.flatMap(g => g.cols).find(c => c.key === t.dataset.key);
+      if (!col) return;
+      let value = t.value;
+      if (col.type === 'number') value = value === '' ? '' : Number(value);
+      if (col.key === 'tags') value = value.split(',').map(s => s.trim()).filter(Boolean);
+
+      if (t.dataset.cam === '__bulk__') {
+        bulkApply(t.dataset.key, value);
+        patchColumnCells(t.dataset.key);
+        // Keep the bulk input's value showing — it reflects what was applied.
+      } else {
+        setValue(t.dataset.cam, t.dataset.key, value);
+      }
+    });
+
+    // bool cells (rendered as <button>) → click toggles + commits.
+    tbl.addEventListener('click', e => {
+      const btn = e.target.closest('.review-cell-bool');
+      if (!btn) return;
+      const camId = btn.dataset.cam, key = btn.dataset.key;
+      const wasOn = btn.classList.contains('is-on');
+      // First-ever click on the bulk-row button (no is-on/is-off yet): default
+      // to switching ON; subsequent clicks alternate. For data-row cells the
+      // wasOn check already drives the toggle correctly.
+      const next = !wasOn;
+      btn.classList.toggle('is-on', next);
+      btn.classList.toggle('is-off', !next);
+      btn.textContent = next ? 'On' : 'Off';
+      if (camId === '__bulk__') {
+        btn.classList.add('is-bulk-applied');
+        bulkApply(key, next);
+        patchColumnCells(key);
+      } else {
+        setValue(camId, key, next);
+      }
+    });
+  }
+
+  function openReviewModal() {
+    if (selected.size === 0) return;
+    renderReviewTable();
+    document.getElementById('reviewOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.querySelector('.sidebar')?.setAttribute('inert', '');
+    document.querySelector('.app-main')?.setAttribute('inert', '');
+    document.querySelector('.selection-bar')?.setAttribute('inert', '');
+  }
+  function closeReviewModal() {
+    document.getElementById('reviewOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+    document.querySelector('.sidebar')?.removeAttribute('inert');
+    document.querySelector('.app-main')?.removeAttribute('inert');
+    document.querySelector('.selection-bar')?.removeAttribute('inert');
+  }
+  function handleReviewOverlayClick(e) {
+    if (e.target === document.getElementById('reviewOverlay')) closeReviewModal();
+  }
+
   function openModal() {
     const n = selected.size;
     const label = n === 1 ? '1 selected camera' : `${n} selected cameras`;
@@ -1580,6 +2118,16 @@
   function toggleSwitch(btn) {
     btn.classList.toggle('off');
     syncAriaChecked(btn);
+  }
+
+  // ─── Encoding toggle (HQ tab in Remote live view) ───
+  // When off, the camera stream is passed through as-is, so codec + bitrate
+  // fields don't apply and are hidden. Scoped to the same tab panel.
+  function toggleEncoding(btn) {
+    btn.classList.toggle('off');
+    syncAriaChecked(btn);
+    const wrap = btn.closest('.enc-tabpanel')?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = btn.classList.contains('off') ? 'none' : '';
   }
 
   // ─── Storage toggles (mirror edit.html behavior) ───
@@ -1653,7 +2201,12 @@
     }
   }
 
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    // Esc closes whichever modal is currently open.
+    if (document.getElementById('reviewOverlay')?.classList.contains('open')) closeReviewModal();
+    else if (document.getElementById('modalOverlay')?.classList.contains('open')) closeModal();
+  });
 
   // Initial render. updateBar() runs second so the floating selection bar
   // reflects the pre-seeded 2-camera state on landing (matches the screenshot).
