@@ -922,28 +922,6 @@
           </div>
         </div>
 
-        <!-- Analytics input — bandwidth/quality choice for the AI pipeline -->
-        <div class="msubsection">
-          <div class="msub-title">Analytics input</div>
-          <div class="msub-desc">Which stream feeds the AI pipeline.</div>
-          <div class="bw-options">
-            <button type="button" class="bw-card" data-mode="highquality" onclick="selectBwCard(this)">
-              <span class="bw-radio"></span>
-              <span class="bw-card-content">
-                <span class="bw-card-name">High quality</span>
-                <span class="bw-card-desc">Mainstream feeds analytics. Best recognition accuracy.</span>
-              </span>
-            </button>
-            <button type="button" class="bw-card" data-mode="standard" onclick="selectBwCard(this)">
-              <span class="bw-radio"></span>
-              <span class="bw-card-content">
-                <span class="bw-card-name">Standard</span>
-                <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, lower recognition accuracy.</span>
-              </span>
-            </button>
-          </div>
-        </div>
-
         <!-- Remote live view -->
         <div class="msubsection">
           <div class="msub-title">Remote live view</div>
@@ -1242,6 +1220,30 @@
       <div class="msection">
         <div class="msection-title">Analytics</div>
         <div class="msection-desc">How analytics run on these cameras and what's detected.</div>
+
+        <!-- Analytics input — bandwidth/quality choice for the AI pipeline.
+             Moved here from Streams: it's an analytics-side decision (which stream
+             feeds AI), not a streams-side encoding setting. -->
+        <div class="msubsection">
+          <div class="msub-title">Analytics input</div>
+          <div class="msub-desc">Which stream feeds the AI pipeline.</div>
+          <div class="bw-options">
+            <button type="button" class="bw-card" data-mode="highquality" onclick="selectBwCard(this)">
+              <span class="bw-radio"></span>
+              <span class="bw-card-content">
+                <span class="bw-card-name">High quality</span>
+                <span class="bw-card-desc">Mainstream feeds analytics. Best recognition accuracy.</span>
+              </span>
+            </button>
+            <button type="button" class="bw-card" data-mode="standard" onclick="selectBwCard(this)">
+              <span class="bw-radio"></span>
+              <span class="bw-card-content">
+                <span class="bw-card-name">Standard</span>
+                <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, lower recognition accuracy.</span>
+              </span>
+            </button>
+          </div>
+        </div>
 
         <!-- Behavior -->
         <div class="msubsection">

@@ -1816,37 +1816,6 @@
           </div>
         </div>
 
-        <!-- Subsection: Analytics input — bandwidth/quality choice for the AI pipeline -->
-        <div class="subsection static">
-          <div class="subsection-header">
-            <div class="subsection-header-left">
-              <span class="subsection-title">Analytics input</span>
-              <span class="subsection-desc">Which stream feeds the AI pipeline.</span>
-            </div>
-          </div>
-          <div class="subsection-body">
-            <div class="field" style="margin:0;">
-              <div class="bw-mode-options">
-                <button type="button" class="bw-card active" data-mode="highquality" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">High quality</span>
-                    <span class="bw-card-desc">Mainstream feeds analytics. Best recognition accuracy.</span>
-                  </span>
-                </button>
-                <button type="button" class="bw-card" data-mode="standard" data-requires-substream="true" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">Standard</span>
-                    <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, lower recognition accuracy.</span>
-                    <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Subsection: Storage input — which stream gets recorded to disk -->
         <div class="subsection static">
           <div class="subsection-header">
@@ -2229,6 +2198,39 @@
       <section class="panel" id="panel-analytics">
         <h2 class="panel-title">Analytics</h2>
         <p class="panel-subtitle">How analytics run on this camera and what's detected.</p>
+
+        <!-- Subsection: Analytics input — bandwidth/quality choice for the AI pipeline.
+             Moved here from Streams: it's an analytics-side decision (which stream
+             feeds AI), not a streams-side encoding setting. -->
+        <div class="subsection static">
+          <div class="subsection-header">
+            <div class="subsection-header-left">
+              <span class="subsection-title">Analytics input</span>
+              <span class="subsection-desc">Which stream feeds the AI pipeline.</span>
+            </div>
+          </div>
+          <div class="subsection-body">
+            <div class="field" style="margin:0;">
+              <div class="bw-mode-options">
+                <button type="button" class="bw-card active" data-mode="highquality" onclick="selectBandwidthMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="bw-card-content">
+                    <span class="bw-card-name">High quality</span>
+                    <span class="bw-card-desc">Mainstream feeds analytics. Best recognition accuracy.</span>
+                  </span>
+                </button>
+                <button type="button" class="bw-card" data-mode="standard" data-requires-substream="true" onclick="selectBandwidthMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="bw-card-content">
+                    <span class="bw-card-name">Standard</span>
+                    <span class="bw-card-desc">Substream feeds analytics. Lower bandwidth, lower recognition accuracy.</span>
+                    <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Subsection: Behavior -->
         <div class="subsection static">
