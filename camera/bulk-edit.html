@@ -1329,19 +1329,22 @@
               <div class="mfield">
                 <label class="mfield-label">Type</label>
                 <div class="msegmented" id="bulkAdditionalStorageType">
-                  <button type="button" class="msegmented-btn" data-type="internal" onclick="selectAdditionalStorageType(this)">Internal</button>
+                  <button type="button" class="msegmented-btn" data-type="cloud" onclick="selectAdditionalStorageType(this)">Cloud</button>
                   <button type="button" class="msegmented-btn" data-type="external" onclick="selectAdditionalStorageType(this)">External</button>
                 </div>
               </div>
               <div class="mtwo-col">
                 <div class="mfield" id="bulkAdditionalStorageExternalDevice">
                   <label class="mfield-label">External storage</label>
-                  <select class="mselect">
-                    <option selected>---</option>
-                    <option>Goldbond-3</option>
-                    <option>Goldbond-1</option>
-                    <option>Goldbond-2</option>
-                  </select>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <select class="mselect" style="flex:1;">
+                      <option selected>---</option>
+                      <option>Goldbond-3</option>
+                      <option>Goldbond-1</option>
+                      <option>Goldbond-2</option>
+                    </select>
+                    <button type="button" class="btn-discard" style="white-space:nowrap;" onclick="testConnection(this)">Test</button>
+                  </div>
                 </div>
                 <div class="mfield">
                   <label class="mfield-label">Retention period</label>
@@ -2174,6 +2177,24 @@
   function openScheduleField(triggerEl) {
     // Stub: in the real flow this opens the schedule picker modal.
     console.log('openScheduleField (bulk stub)', triggerEl.dataset.scheduleKey || '');
+  }
+
+  // ─── Test connection ───
+  // Mirrors edit.html's testConnection: flashes the button text from
+  // "Test" → "Testing…" → "✓ OK" → original label.
+  function testConnection(btn) {
+    const original = btn.textContent;
+    btn.textContent = 'Testing…';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = '✓ OK';
+      btn.style.color = '#027A48';
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.style.color = '';
+        btn.disabled = false;
+      }, 1400);
+    }, 800);
   }
 
   function selectEncodingTab(tab) {

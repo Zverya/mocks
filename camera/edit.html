@@ -2438,17 +2438,20 @@
               <div class="field">
                 <label class="field-label">Type</label>
                 <div class="segmented additional-storage-type" id="additionalStorageType">
-                  <button type="button" class="segmented-btn" data-type="internal" onclick="selectAdditionalStorageType(this)">Internal</button>
+                  <button type="button" class="segmented-btn" data-type="cloud" onclick="selectAdditionalStorageType(this)">Cloud</button>
                   <button type="button" class="segmented-btn active" data-type="external" onclick="selectAdditionalStorageType(this)">External</button>
                 </div>
               </div>
               <div class="field" id="additionalStorageExternalDevice">
                 <label class="field-label">External storage</label>
-                <select class="select">
-                  <option selected>Goldbond-3</option>
-                  <option>Goldbond-1</option>
-                  <option>Goldbond-2</option>
-                </select>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <select class="select" style="width:280px;flex:0 0 280px;">
+                    <option selected>Goldbond-3</option>
+                    <option>Goldbond-1</option>
+                    <option>Goldbond-2</option>
+                  </select>
+                  <button type="button" class="btn-secondary" style="flex-shrink:0;" onclick="testConnection(this)">Test connection</button>
+                </div>
               </div>
               <div class="field">
                 <label class="field-label">Retention period</label>
