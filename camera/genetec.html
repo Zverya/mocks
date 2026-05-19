@@ -506,15 +506,6 @@
       gap: 8px;
     }
     .core-chip-lg .core-chip-value { font-size: 13px; }
-    .core-chip-suggested {
-      font-size: 10px; font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--accent-green);
-      background: var(--accent-green-subtle);
-      padding: 2px 6px;
-      border-radius: 8px;
-    }
     .move-menu {
       position: absolute;
       z-index: 100;
@@ -873,8 +864,7 @@
                 <div class="core-assign-pick-label">Route through</div>
                 <button class="core-chip core-chip-lg" data-core="HQ West" onclick="event.stopPropagation(); openCorePicker(this)">
                   <span class="core-chip-value">Core — HQ West</span>
-                  <span class="core-chip-suggested">Suggested</span>
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
             </div>
@@ -890,8 +880,7 @@
                 <div class="core-assign-pick-label">Route through</div>
                 <button class="core-chip core-chip-lg" data-core="East Building" onclick="event.stopPropagation(); openCorePicker(this)">
                   <span class="core-chip-value">Core — East Building</span>
-                  <span class="core-chip-suggested">Suggested</span>
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
               </div>
             </div>
@@ -1209,23 +1198,11 @@
     testBtn.disabled = true;
 
     setTimeout(() => {
-      const attempts = (parseInt(row.dataset.attempts, 10) || 0) + 1;
-      row.dataset.attempts = attempts;
-      // First attempt for each row fails; subsequent succeed (lets us demo both)
-      const success = attempts % 2 === 0;
-
       testBtn.disabled = false;
-      if (success) {
-        row.classList.add('connected');
-        statusEl.className = 'nvr-status ok';
-        statusEl.dataset.status = 'ok';
-        statusText.textContent = 'Connected';
-      } else {
-        row.classList.add('failed');
-        statusEl.className = 'nvr-status err';
-        statusEl.dataset.status = 'err';
-        statusText.textContent = 'Connection failed — check credentials';
-      }
+      row.classList.add('connected');
+      statusEl.className = 'nvr-status ok';
+      statusEl.dataset.status = 'ok';
+      statusText.textContent = 'Connected';
       updateStep1Next();
     }, 900);
   }
@@ -1349,8 +1326,6 @@
     const chip = owner.querySelector('.core-chip');
     chip.dataset.core = coreName;
     chip.querySelector('.core-chip-value').textContent = 'Core — ' + coreName;
-    // user manually overrode → drop the "Suggested" badge if present
-    chip.querySelector('.core-chip-suggested')?.remove();
     delete owner.dataset.tmpId;
     closeMoveMenu();
   }
