@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connect Genetec — Lumana</title>
+  <style>
+    @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --text-primary: #101828;
+      --text-secondary: #344054;
+      --text-tertiary: #667085;
+      --text-muted: #98A2B3;
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #F9FAFB;
+      --bg-tertiary: #F2F4F7;
+      --border-default: #EAECF0;
+      --border-subtle: #F2F4F7;
+      --accent-primary: #4367F6;
+      --accent-primary-border: #3456E0;
+      --accent-primary-hover: #3456E0;
+      --accent-primary-subtle: #EFF4FF;
+      --accent-green: #12B76A;
+      --accent-green-subtle: #ECFDF3;
+      --accent-amber: #F59E0B;
+      --accent-amber-subtle: #FFFAEB;
+      --accent-amber-border: #FEF0C7;
+      --accent-red: #D92D20;
+      --accent-red-subtle: #FEF3F2;
+      --accent-red-border: #FECDCA;
+      --shadow-sm: 0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.1);
+      --shadow-md: 0 2px 4px -2px rgba(15,23,42,0.06), 0 4px 8px -2px rgba(15,23,42,0.1);
+    }
+
+    body {
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: 13px;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ══ SIDEBAR ══ */
+    .sidebar {
+      width: 64px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-default);
+      display: flex; flex-direction: column; align-items: center;
+      flex-shrink: 0; z-index: 10;
+      justify-content: space-between;
+      position: sticky; top: 0; height: 100vh;
+      align-self: flex-start;
+    }
+    .sb-top, .sb-bottom { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .sb-logo {
+      width: 64px; height: 80px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px 24px 24px; color: var(--text-primary);
+    }
+    .sb-icon {
+      width: 64px; height: 48px;
+      border-right: 1px solid var(--border-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-tertiary); cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .sb-icon:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .sb-icon.active { background: #E1E6FA; color: var(--accent-primary); border-right-color: var(--border-default); }
+    .sb-separator { width: 100%; padding: 8px 24px; }
+    .sb-separator-line { height: 1px; background: var(--border-default); }
+    .sb-avatar {
+      width: 32px; height: 32px; border-radius: 200px;
+      background: #BBF7D0; color: var(--text-secondary);
+      font-size: 12px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+      margin: 24px 0;
+    }
+
+    /* ══ MAIN ══ */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    /* ══ HEADER ══ */
+    .header {
+      height: 50px; background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-default);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; flex-shrink: 0;
+      position: sticky; top: 0; z-index: 5;
+    }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; color: var(--text-tertiary);
+      font-weight: 500; line-height: 24px;
+    }
+    .breadcrumb .crumb { padding: 0 4px; cursor: pointer; text-decoration: none; color: var(--text-tertiary); }
+    .breadcrumb .crumb:hover { color: var(--text-secondary); }
+    .breadcrumb .current { color: var(--text-primary); font-weight: 500; cursor: default; padding: 0 4px; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
+    .hdr-btn {
+      width: 32px; height: 32px;
+      border: 1px solid #D0D5DD; background: var(--bg-primary);
+      border-radius: 4px; color: var(--text-tertiary);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s; text-decoration: none;
+    }
+    .hdr-btn:hover { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    /* ══ FLOW BODY ══ */
+    .flow-body {
+      flex: 1; display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 24px 80px;
+    }
+
+    .flow-card {
+      width: 100%; max-width: 680px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: max-width 0.2s ease;
+    }
+    /* Step 4 (configure cameras) needs more room for the table */
+    .flow-card:has(#panel-4.active) { max-width: 1280px; }
+
+    /* ══ STEP PANELS ══ */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    .panel-header { padding: 28px 32px 0; }
+    .panel-title { font-size: 20px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+    .panel-subtitle { font-size: 14px; color: var(--text-tertiary); margin-top: 6px; line-height: 1.5; }
+
+    .panel-body { padding: 24px 32px; }
+
+    /* ══ FORM FIELDS ══ */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .field:last-of-type { margin-bottom: 0; }
+    .field-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .field-help { font-size: 12px; color: var(--text-tertiary); }
+    .input {
+      width: 100%; height: 40px; padding: 8px 14px;
+      border: 1px solid #D0D5DD; border-radius: 6px;
+      background: #fff; font-family: inherit; font-size: 14px;
+      font-weight: 400; color: var(--text-secondary); outline: none;
+      transition: border-color 0.12s;
+    }
+    .input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.08); }
+    .input::placeholder { color: var(--text-muted); }
+
+    .input-wrap { position: relative; }
+    .input-wrap .input { padding-right: 44px; }
+    .input-icon-btn {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; padding: 4px; cursor: pointer;
+      color: var(--text-muted); display: flex; align-items: center; justify-content: center;
+      border-radius: 4px; transition: color 0.12s;
+    }
+    .input-icon-btn:hover { color: var(--text-secondary); }
+
+    /* ══ NVR LIST (Step 1) ══ */
+    .nvr-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+    .nvr-row {
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 16px 16px 14px;
+      background: var(--bg-primary);
+      position: relative;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .nvr-row.connected { border-color: #ABEFC6; background: #F6FEF9; }
+    .nvr-row.failed { border-color: var(--accent-red-border); background: #FEF6F5; }
+    .nvr-row-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 10px;
+    }
+    .nvr-field { display: flex; flex-direction: column; gap: 4px; }
+    .nvr-field-label {
+      font-size: 11px; font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .nvr-field .input { height: 36px; font-size: 13px; }
+    .nvr-row-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px;
+    }
+    .nvr-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-muted);
+    }
+    .nvr-status.testing { color: var(--text-tertiary); }
+    .nvr-status.ok { color: var(--accent-green); }
+    .nvr-status.err { color: var(--accent-red); }
+    .nvr-status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .nvr-row-actions { display: flex; align-items: center; gap: 6px; }
+    .btn-test-conn {
+      height: 32px; padding: 0 12px;
+      border: 1px solid #D0D5DD; border-radius: 6px;
+      background: var(--bg-primary);
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn-test-conn:hover:not(:disabled) {
+      background: var(--bg-secondary);
+      border-color: #98A2B3;
+    }
+    .btn-test-conn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-remove-nvr {
+      width: 32px; height: 32px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .btn-remove-nvr:hover {
+      color: var(--accent-red);
+      background: var(--accent-red-subtle);
+      border-color: var(--accent-red-border);
+    }
+    .btn-add-nvr {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border: 1px dashed #D0D5DD;
+      border-radius: 8px;
+      background: var(--bg-primary);
+      font-family: inherit;
+      font-size: 13px; font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .btn-add-nvr:hover {
+      border-color: #98A2B3;
+      background: var(--bg-secondary);
+    }
+
+    /* ══ CORE LIST ══ */
+    .core-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .core-option {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      border: 2px solid var(--border-default);
+      border-radius: 8px; cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      user-select: none;
+    }
+    .core-option:hover { border-color: #98A2B3; background: var(--bg-secondary); }
+    .core-option.selected { border-color: var(--accent-primary); background: var(--accent-primary-subtle); }
+    .core-radio {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid #D0D5DD; background: #fff;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.12s;
+    }
+    .core-option.selected .core-radio { border-color: var(--accent-primary); }
+    .core-radio-inner {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent-primary); display: none;
+    }
+    .core-option.selected .core-radio-inner { display: block; }
+    .core-info { flex: 1; min-width: 0; }
+    .core-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .core-meta { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+    .core-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .core-badge.online { background: var(--accent-green-subtle); color: var(--accent-green); }
+    .core-badge.offline { background: var(--bg-tertiary); color: var(--text-muted); }
+    .core-badge-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ══ CAMERA TABLE ══ */
+    .cam-table-wrap {
+      border: 1px solid var(--border-default);
+      border-radius: 8px; overflow: hidden;
+    }
+    .cam-table-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .cam-select-all { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .cam-select-all-label { font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+    .cam-count-info { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
+    .cam-count-info strong { color: var(--text-secondary); font-weight: 600; }
+
+    .cam-table { width: 100%; border-collapse: collapse; }
+    .cam-table thead th {
+      text-align: left; font-size: 11px; font-weight: 500;
+      color: var(--text-tertiary); padding: 8px 14px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-default);
+      white-space: nowrap;
+    }
+    .cam-table thead th.col-check { width: 36px; padding-left: 14px; }
+    .cam-table thead th.col-thumb { width: 64px; }
+    .cam-table thead th.col-status { width: 80px; }
+    .cam-table tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer; transition: background 0.1s;
+    }
+    .cam-table tbody tr:hover { background: var(--bg-secondary); }
+    .cam-table tbody tr:last-child { border-bottom: none; }
+    .cam-table tbody tr.selected { background: var(--accent-primary-subtle); }
+    .cam-table tbody tr.selected:hover { background: #E8EFFE; }
+    .cam-table td {
+      padding: 10px 14px; font-size: 13px; color: var(--text-secondary);
+      vertical-align: middle;
+    }
+    .cam-table td.col-check { padding-left: 14px; }
+
+    /* Checkbox */
+    .cam-check {
+      display: inline-block; width: 18px; height: 18px;
+      border: 2px solid #98A2B3; border-radius: 4px;
+      background: #fff; cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+      vertical-align: middle; flex-shrink: 0;
+    }
+    .cam-table tr:hover .cam-check { border-color: var(--text-secondary); }
+    .cam-table tr.selected .cam-check {
+      background: var(--accent-primary); border-color: var(--accent-primary);
+    }
+    .cam-table tr.selected .cam-check::after {
+      content: ''; display: block; width: 9px; height: 5px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+      transform: rotate(-45deg); margin: 3px auto 0;
+    }
+    .cam-check.indeterminate {
+      background: var(--accent-primary); border-color: var(--accent-primary);
+    }
+    .cam-check.indeterminate::after {
+      content: ''; display: block; width: 9px; height: 2px;
+      background: #fff; border-radius: 1px; margin: 6px auto 0;
+    }
+    /* Standalone checked state (used for the bulk-edit header in Step 4) */
+    .cam-check.checked {
+      background: var(--accent-primary); border-color: var(--accent-primary);
+    }
+    .cam-check.checked::after {
+      content: ''; display: block; width: 9px; height: 5px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+      transform: rotate(-45deg); margin: 3px auto 0;
+    }
+
+    .cam-thumb {
+      width: 52px; height: 32px; border-radius: 4px;
+      background: #1a1e2a; display: block;
+      object-fit: cover;
+    }
+    .cam-name { font-weight: 600; color: var(--text-primary); font-size: 13px; }
+    .cam-ip {
+      font-size: 11px; color: var(--text-muted); margin-top: 2px;
+      font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+    }
+    .cam-status {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 500;
+    }
+    .cam-status.online { color: var(--accent-green); }
+    .cam-status.offline { color: var(--text-muted); }
+    .cam-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Offline / unselectable row */
+    .cam-table tbody tr.cam-disabled { cursor: not-allowed; opacity: 0.45; }
+    .cam-table tbody tr.cam-disabled:hover { background: transparent; }
+    .cam-table tbody tr.cam-disabled .cam-check {
+      border-color: #D0D5DD; background: var(--bg-tertiary); cursor: not-allowed;
+    }
+    .cam-offline-note {
+      font-size: 11px; color: var(--text-muted); margin-top: 2px; font-style: italic;
+    }
+
+    /* Column widths for grouped table (no thead) */
+    .cam-table.cam-table-grouped td.col-check { width: 36px; padding-left: 14px; }
+    .cam-table.cam-table-grouped td.col-thumb { width: 64px; padding-right: 0; }
+    .cam-table.cam-table-grouped td.col-status { width: 90px; }
+    .cam-table.cam-table-grouped td.col-ip {
+      width: 130px;
+      font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    /* ══ CAMERA GROUP (by Genetec server) ══ */
+    .cam-group { border-top: 1px solid var(--border-default); }
+    .cam-group:first-of-type { border-top: none; }
+    .cam-group-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .cam-group-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .cam-group-title {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+    }
+    .cam-group-icon { color: var(--text-tertiary); flex-shrink: 0; }
+    .cam-group-subtitle {
+      font-size: 11px; color: var(--text-muted);
+      font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+      padding-left: 22px;
+    }
+    .cam-group-meta-wrap {
+      display: flex; align-items: center; gap: 14px;
+      flex-shrink: 0;
+    }
+    .cam-group-meta {
+      font-size: 11px; color: var(--text-muted);
+    }
+
+    /* ══ CORE CHIP (per server, click to override) ══ */
+    .core-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .core-chip:hover {
+      border-color: #98A2B3;
+      background: var(--bg-secondary);
+    }
+    .core-chip.open {
+      border-color: var(--accent-primary);
+      background: var(--accent-primary-subtle);
+    }
+    .core-chip-label {
+      font-size: 11px; color: var(--text-muted);
+      font-weight: 500;
+    }
+    .core-chip-value {
+      font-size: 12px; color: var(--text-primary);
+      font-weight: 600;
+    }
+    .core-chip svg { color: var(--text-muted); }
+    .core-chip-readonly {
+      cursor: default;
+      border-style: dashed;
+      background: transparent;
+    }
+    .core-chip-readonly:hover {
+      border-color: var(--border-default);
+      background: transparent;
+    }
+
+    /* ══ CORE ASSIGNMENT (Step 2) ══ */
+    .core-assign-list { display: flex; flex-direction: column; gap: 12px; }
+    .core-assign-card {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 20px;
+      padding: 16px 18px;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      background: var(--bg-primary);
+    }
+    .core-assign-info { min-width: 0; flex: 1; }
+    .core-assign-server {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 600; color: var(--text-primary);
+    }
+    .core-assign-server svg { color: var(--text-tertiary); flex-shrink: 0; }
+    .core-assign-host {
+      font-size: 12px; color: var(--text-muted);
+      font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+      margin-top: 4px; padding-left: 22px;
+    }
+    .core-assign-picker {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+      flex-shrink: 0;
+    }
+    .core-assign-pick-label {
+      font-size: 11px; color: var(--text-muted); font-weight: 500;
+    }
+
+    /* Larger Core chip variant (used in Step 2 assignment cards) */
+    .core-chip-lg {
+      padding: 8px 14px;
+      gap: 8px;
+    }
+    .core-chip-lg .core-chip-value { font-size: 13px; }
+    .core-chip-suggested {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-green);
+      background: var(--accent-green-subtle);
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+    .move-menu {
+      position: absolute;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.10), 0 2px 4px rgba(16, 24, 40, 0.05);
+      min-width: 220px;
+      padding: 4px;
+    }
+    .move-menu-title {
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 10px 6px;
+    }
+    .move-menu-option {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .move-menu-option:hover {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    .move-menu-option-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+      margin-left: auto;
+    }
+    .move-menu-empty {
+      padding: 12px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ══ STEP 4: CONFIGURE CAMERAS TABLE ══ */
+    .cfg-body { padding: 16px 24px 24px; }
+    .cfg-table-wrap {
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      overflow: auto;
+    }
+    .cfg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .cfg-table thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-default);
+      white-space: nowrap;
+    }
+    .cfg-table tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .cfg-table tbody tr:last-child { border-bottom: none; }
+    .cfg-table tbody tr:hover { background: var(--bg-secondary); }
+    .cfg-table td {
+      padding: 10px 12px;
+      vertical-align: middle;
+      color: var(--text-secondary);
+    }
+    .cfg-col-check { width: 36px; padding-left: 16px; }
+    /* Row checkboxes only show when bulk-edit mode is on (header checkbox checked) */
+    .cfg-table tbody td.cfg-col-check .cam-check { visibility: hidden; }
+    .cfg-table-wrap.bulk-mode tbody td.cfg-col-check .cam-check { visibility: visible; }
+    .cfg-col-thumb { width: 84px; }
+    .cfg-col-name { min-width: 140px; }
+    .cfg-col-ip { width: 130px; }
+    .cfg-col-brand { width: 70px; }
+    .cfg-col-auto { width: 130px; text-align: center; }
+    .cfg-col-stream { width: 80px; text-align: center; }
+    .cfg-col-audio { width: 60px; text-align: center; }
+    .cfg-col-type { width: 100px; }
+    .cfg-col-retention { width: 100px; }
+    .cfg-col-store { width: 130px; }
+
+    .cfg-thumb {
+      width: 56px; height: 36px;
+      border-radius: 4px;
+      background: #1a1e2a;
+    }
+    .cfg-thumb-placeholder {
+      width: 56px; height: 36px;
+      border-radius: 4px;
+      background: var(--bg-tertiary);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+    }
+    .cfg-input {
+      width: 100%;
+      height: 30px;
+      padding: 4px 10px;
+      border: 1px solid #D0D5DD;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-secondary);
+      outline: none;
+      background: #fff;
+      transition: border-color 0.12s;
+    }
+    .cfg-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.08); }
+    .cfg-ip { font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace; font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 4px; }
+    .cfg-info {
+      font-size: 11px; color: var(--text-muted); cursor: help;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 14px; height: 14px;
+    }
+    .cfg-brand { font-size: 12px; color: var(--text-tertiary); }
+
+    /* Toggle switch */
+    .cfg-toggle {
+      display: inline-block;
+      width: 30px; height: 18px;
+      border-radius: 10px;
+      background: #D0D5DD;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+      vertical-align: middle;
+    }
+    .cfg-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transition: left 0.15s;
+    }
+    .cfg-toggle.on { background: var(--accent-green); }
+    .cfg-toggle.on::after { left: 14px; }
+
+    /* Stream status icon */
+    .cfg-status {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px;
+    }
+    .cfg-status.ok    { color: var(--accent-green); }
+    .cfg-status.warn  { color: var(--accent-amber); }
+    .cfg-status.err   { color: var(--accent-red); }
+
+    /* Inline select */
+    .cfg-select {
+      width: 100%;
+      height: 30px;
+      padding: 0 28px 0 10px;
+      border: 1px solid #D0D5DD;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'><path d='M2.5 3.75l2.5 2.5 2.5-2.5' stroke='%23667085' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center;
+      appearance: none; -webkit-appearance: none;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .cfg-select:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.08); }
+
+    /* ══ SUCCESS PANEL ══ */
+    #panel-success {
+      padding: 56px 32px 48px;
+      display: none; flex-direction: column; align-items: center;
+      text-align: center;
+    }
+    #panel-success.active { display: flex; }
+    .success-icon-wrap {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--accent-green-subtle);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .success-title { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .success-desc { font-size: 14px; color: var(--text-tertiary); line-height: 1.6; max-width: 380px; }
+    .success-actions { margin-top: 32px; display: flex; gap: 10px; }
+
+    /* ══ FOOTER ACTIONS ══ */
+    .panel-footer {
+      padding: 16px 32px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .btn-back {
+      height: 40px; padding: 0 18px;
+      border: 1px solid #D0D5DD; border-radius: 6px;
+      background: var(--bg-primary); font-family: inherit;
+      font-size: 14px; font-weight: 500; color: var(--text-secondary);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.12s, border-color 0.12s;
+      text-decoration: none;
+    }
+    .btn-back:hover { background: var(--bg-secondary); border-color: #98A2B3; }
+    .btn-next {
+      height: 40px; padding: 0 20px;
+      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
+      border-radius: 6px; font-family: inherit;
+      font-size: 14px; font-weight: 500; color: #fff;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: background 0.12s;
+    }
+    .btn-next:hover { background: var(--accent-primary-hover); }
+    .btn-next:disabled {
+      opacity: 0.45; cursor: not-allowed;
+      pointer-events: none;
+    }
+    .btn-connect {
+      height: 40px; padding: 0 20px;
+      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
+      border-radius: 6px; font-family: inherit;
+      font-size: 14px; font-weight: 500; color: #fff;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: background 0.12s;
+    }
+    .btn-connect:hover { background: var(--accent-primary-hover); }
+    .btn-connect:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn-primary {
+      height: 40px; padding: 0 20px;
+      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
+      border-radius: 6px; font-family: inherit;
+      font-size: 14px; font-weight: 500; color: #fff;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      transition: background 0.12s;
+      text-decoration: none;
+    }
+    .btn-primary:hover { background: var(--accent-primary-hover); }
+
+    /* loading spinner inline */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    .spinner.dark {
+      border-color: rgba(67,103,246,0.2);
+      border-top-color: var(--accent-primary);
+    }
+
+    /* selection count pill in footer */
+    .sel-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 12px;
+      background: var(--accent-primary-subtle);
+      font-size: 12px; font-weight: 600; color: var(--accent-primary);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#4367F6"/><path d="M7 12h10M12 7v10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="sb-separator"><div class="sb-separator-line"></div></div>
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+    </div>
+    <div class="sb-icon active">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="3" fill="currentColor"/></svg>
+    </div>
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2 10h16M10 2v16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div class="sb-icon">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2a8 8 0 100 16A8 8 0 0010 2z" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+  <div class="sb-bottom">
+    <div class="sb-avatar">SZ</div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- Header -->
+  <header class="header">
+    <nav class="breadcrumb">
+      <a class="crumb" href="./bulk-edit.html">Devices</a>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <a class="crumb" href="./integrations.html">Integrations</a>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="current">Connect Genetec</span>
+    </nav>
+    <div class="hdr-right">
+      <a class="hdr-btn" href="./integrations.html" title="Back to Integrations">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- Flow body -->
+  <div class="flow-body">
+    <div class="flow-card">
+
+      <!-- ══ STEP 1: ADD GENETEC SERVERS ══ -->
+      <div class="step-panel active" id="panel-1">
+        <div class="panel-header">
+          <div class="panel-title">Add your Genetec servers</div>
+          <div class="panel-subtitle">Add each Genetec Security Center server you want Lumana to connect to. For multi-site deployments, add one server per site.</div>
+        </div>
+        <div class="panel-body">
+          <div class="nvr-list" id="nvr-list">
+            <!-- NVR rows are added dynamically; one is seeded on load -->
+          </div>
+          <button class="btn-add-nvr" onclick="addNvr()">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 3v8M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Add another server
+          </button>
+        </div>
+        <div class="panel-footer">
+          <a class="btn-back" href="./integrations.html">Cancel</a>
+          <button class="btn-next" id="btn-next-1" disabled onclick="goToStep(2)">
+            <span class="btn-next-label">Next</span>
+            <svg class="btn-next-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ STEP 2: ASSIGN CORE PER SERVER ══ -->
+      <div class="step-panel" id="panel-2">
+        <div class="panel-header">
+          <div class="panel-title">Choose a Core for each server</div>
+          <div class="panel-subtitle">Each Genetec server's cameras will be ingested by the Core you pick. Lumana suggests the Core on the same network as the server.</div>
+        </div>
+        <div class="panel-body">
+          <div class="core-assign-list">
+            <div class="core-assign-card" data-server="hq">
+              <div class="core-assign-info">
+                <div class="core-assign-server">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                  Genetec — HQ
+                </div>
+                <div class="core-assign-host">genetec-hq.acme.local</div>
+              </div>
+              <div class="core-assign-picker">
+                <div class="core-assign-pick-label">Route through</div>
+                <button class="core-chip core-chip-lg" data-core="HQ West" onclick="event.stopPropagation(); openCorePicker(this)">
+                  <span class="core-chip-value">Core — HQ West</span>
+                  <span class="core-chip-suggested">Suggested</span>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="core-assign-card" data-server="brooklyn">
+              <div class="core-assign-info">
+                <div class="core-assign-server">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                  Genetec — Brooklyn
+                </div>
+                <div class="core-assign-host">genetec-bk.acme.local</div>
+              </div>
+              <div class="core-assign-picker">
+                <div class="core-assign-pick-label">Route through</div>
+                <button class="core-chip core-chip-lg" data-core="East Building" onclick="event.stopPropagation(); openCorePicker(this)">
+                  <span class="core-chip-value">Core — East Building</span>
+                  <span class="core-chip-suggested">Suggested</span>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Core picker popover lives in Step 3 wrapper but also serves Step 2 -->
+        </div>
+        <div class="panel-footer">
+          <button class="btn-back" onclick="goToStep(1)">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back
+          </button>
+          <button class="btn-next" onclick="goToStep3FromCoreAssign()">
+            <span>Next</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ STEP 3: REVIEW CAMERAS (Core shown read-only) ══ -->
+      <div class="step-panel" id="panel-3">
+        <div class="panel-header">
+          <div class="panel-title">Review cameras</div>
+          <div class="panel-subtitle">Lumana discovered these cameras and matched each to the Core on its network. Review the assignment, then connect.</div>
+        </div>
+        <div class="panel-body">
+
+          <!-- Camera selection header -->
+          <div class="cam-table-wrap">
+            <div class="cam-table-header">
+              <div class="cam-select-all" onclick="toggleSelectAll()">
+                <div class="cam-check" id="select-all-check"></div>
+                <span class="cam-select-all-label">Select all</span>
+              </div>
+              <div class="cam-count-info">
+                <span id="selected-count-label"><strong>0</strong> of 5 available</span>
+              </div>
+            </div>
+
+            <!-- ─── Genetec server group: HQ ─── -->
+            <div class="cam-group" data-server="hq">
+              <div class="cam-group-header">
+                <div class="cam-group-title-wrap">
+                  <div class="cam-group-title">
+                    <svg class="cam-group-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                    Genetec — HQ
+                  </div>
+                  <div class="cam-group-subtitle">genetec-hq.acme.local</div>
+                </div>
+                <div class="cam-group-meta-wrap">
+                  <div class="core-chip core-chip-readonly" data-core="HQ West">
+                    <span class="core-chip-label">Routed through</span>
+                    <span class="core-chip-value">Core — HQ West</span>
+                  </div>
+                  <div class="cam-group-meta">3 of 4 cameras</div>
+                </div>
+              </div>
+              <table class="cam-table cam-table-grouped">
+                <tbody>
+                  <tr onclick="toggleRow(this)">
+                    <td class="col-check"><div class="cam-check"></div></td>
+                    <td class="col-thumb"><div class="cam-thumb" style="background: linear-gradient(135deg, #1a1e2a 0%, #2d3244 100%);"></div></td>
+                    <td>
+                      <div class="cam-name">Lobby entrance</div>
+                      <div class="cam-ip">192.168.10.42</div>
+                    </td>
+                    <td class="col-status"><span class="cam-status online"><span class="cam-status-dot"></span>Online</span></td>
+                    <td class="col-ip">192.168.10.42</td>
+                  </tr>
+                  <tr onclick="toggleRow(this)">
+                    <td class="col-check"><div class="cam-check"></div></td>
+                    <td class="col-thumb"><div class="cam-thumb" style="background: linear-gradient(135deg, #1e2535 0%, #263040 100%);"></div></td>
+                    <td>
+                      <div class="cam-name">Parking garage — Level 1</div>
+                      <div class="cam-ip">192.168.10.55</div>
+                    </td>
+                    <td class="col-status"><span class="cam-status online"><span class="cam-status-dot"></span>Online</span></td>
+                    <td class="col-ip">192.168.10.55</td>
+                  </tr>
+                  <tr onclick="toggleRow(this)">
+                    <td class="col-check"><div class="cam-check"></div></td>
+                    <td class="col-thumb"><div class="cam-thumb" style="background: linear-gradient(135deg, #16202e 0%, #223040 100%);"></div></td>
+                    <td>
+                      <div class="cam-name">Parking garage — Level 2</div>
+                      <div class="cam-ip">192.168.10.56</div>
+                    </td>
+                    <td class="col-status"><span class="cam-status online"><span class="cam-status-dot"></span>Online</span></td>
+                    <td class="col-ip">192.168.10.56</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ─── Genetec server group: Brooklyn ─── -->
+            <div class="cam-group" data-server="brooklyn">
+              <div class="cam-group-header">
+                <div class="cam-group-title-wrap">
+                  <div class="cam-group-title">
+                    <svg class="cam-group-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                    Genetec — Brooklyn
+                  </div>
+                  <div class="cam-group-subtitle">genetec-bk.acme.local</div>
+                </div>
+                <div class="cam-group-meta-wrap">
+                  <div class="core-chip core-chip-readonly" data-core="East Building">
+                    <span class="core-chip-label">Routed through</span>
+                    <span class="core-chip-value">Core — East Building</span>
+                  </div>
+                  <div class="cam-group-meta">2 cameras</div>
+                </div>
+              </div>
+              <table class="cam-table cam-table-grouped">
+                <tbody>
+                  <tr onclick="toggleRow(this)">
+                    <td class="col-check"><div class="cam-check"></div></td>
+                    <td class="col-thumb"><div class="cam-thumb" style="background: linear-gradient(135deg, #1e2838 0%, #2a3550 100%);"></div></td>
+                    <td>
+                      <div class="cam-name">Loading dock</div>
+                      <div class="cam-ip">10.55.20.42</div>
+                    </td>
+                    <td class="col-status"><span class="cam-status online"><span class="cam-status-dot"></span>Online</span></td>
+                    <td class="col-ip">10.55.20.42</td>
+                  </tr>
+                  <tr onclick="toggleRow(this)">
+                    <td class="col-check"><div class="cam-check"></div></td>
+                    <td class="col-thumb"><div class="cam-thumb" style="background: linear-gradient(135deg, #1a1f2d 0%, #242e42 100%);"></div></td>
+                    <td>
+                      <div class="cam-name">Rooftop PTZ</div>
+                      <div class="cam-ip">10.55.20.88</div>
+                    </td>
+                    <td class="col-status"><span class="cam-status online"><span class="cam-status-dot"></span>Online</span></td>
+                    <td class="col-ip">10.55.20.88</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+        </div>
+        <div class="panel-footer">
+          <button class="btn-back" onclick="goToStep(2)">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back
+          </button>
+          <div style="display:flex; align-items:center; gap: 12px;">
+            <span class="sel-pill" id="footer-sel-count" style="display:none">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l2.5 2.5L10 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="footer-sel-num">0</span> selected
+            </span>
+            <button class="btn-connect" id="btn-connect" disabled onclick="goToStep(4)">
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ STEP 4: CONFIGURE CAMERAS ══ -->
+      <div class="step-panel" id="panel-4">
+        <div class="panel-header">
+          <div class="panel-title">Configure cameras</div>
+          <div class="panel-subtitle">Set per-camera options before they're added to Lumana. Click a checkbox to bulk-edit multiple cameras at once.</div>
+        </div>
+        <div class="panel-body cfg-body">
+          <div class="cfg-table-wrap">
+            <table class="cfg-table">
+              <thead>
+                <tr>
+                  <th class="cfg-col-check"><div class="cam-check" id="cfg-header-check" onclick="toggleBulkMode()"></div></th>
+                  <th class="cfg-col-thumb">Cameras</th>
+                  <th class="cfg-col-name">Name</th>
+                  <th class="cfg-col-ip">IP</th>
+                  <th class="cfg-col-brand">Brand</th>
+                  <th class="cfg-col-auto">Camera auto config <span class="cfg-info" title="Lumana adjusts the camera's native settings for best results">ⓘ</span></th>
+                  <th class="cfg-col-stream">Mainstream</th>
+                  <th class="cfg-col-stream">Substream</th>
+                  <th class="cfg-col-audio">Audio</th>
+                  <th class="cfg-col-type">Type</th>
+                  <th class="cfg-col-retention">Retention</th>
+                  <th class="cfg-col-store">Storage stream</th>
+                </tr>
+              </thead>
+              <tbody id="cfg-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <button class="btn-back" onclick="goToStep(3)">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back
+          </button>
+          <button class="btn-connect" onclick="finishConfig()">
+            Finish
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ SUCCESS ══ -->
+      <div id="panel-success">
+        <div class="success-icon-wrap">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M7 16l6 6 12-12" stroke="#12B76A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="success-title" id="success-title">5 cameras connected</div>
+        <div class="success-desc" id="success-desc">Your Genetec cameras have been added to Lumana, routed through 2 Cores (HQ West, East Building). Analytics will be available shortly.</div>
+        <div class="success-actions">
+          <a class="btn-back" href="./integrations.html">Back to Integrations</a>
+          <a class="btn-primary" href="./bulk-edit.html">View devices</a>
+        </div>
+      </div>
+
+    </div><!-- /.flow-card -->
+  </div><!-- /.flow-body -->
+</div><!-- /.main -->
+
+<!-- Shared Core picker popover (lives outside step panels so it works on Step 2 + Step 3) -->
+<div class="move-menu" id="move-menu" style="display:none"></div>
+
+<script>
+  let currentStep = 1;
+
+  // Universe of Cores in the org — drives the Core picker menu
+  const CORES = [
+    { name: 'HQ West', subnet: '192.168.10.0/24' },
+    { name: 'East Building', subnet: '10.55.20.0/24' },
+  ];
+
+  function goToStep(n) {
+    document.querySelector('.step-panel.active')?.classList.remove('active');
+    // also clear the success panel (it lives outside the step-panel system)
+    const ps = document.getElementById('panel-success');
+    ps.classList.remove('active');
+    ps.style.display = '';
+    // reset the Finish button if leaving/returning to step 4
+    const finishBtn = document.querySelector('#panel-4 .btn-connect');
+    if (finishBtn) { finishBtn.innerHTML = 'Finish'; finishBtn.disabled = false; }
+
+    document.getElementById('panel-' + n).classList.add('active');
+    currentStep = n;
+    if (n === 4) populateConfigTable();
+  }
+
+  /* ── Step 1: multi-NVR list ── */
+  let nvrCounter = 0;
+  // per-row alternation: each row fails the first attempt, succeeds the next
+  function nvrAttemptKey(rowId) { return 'nvr-attempts-' + rowId; }
+
+  function addNvr() {
+    nvrCounter++;
+    const rowId = 'nvr-' + nvrCounter;
+    const list = document.getElementById('nvr-list');
+    const row = document.createElement('div');
+    row.className = 'nvr-row';
+    row.id = rowId;
+    row.dataset.attempts = '0';
+    row.innerHTML = `
+      <div class="nvr-row-grid">
+        <div class="nvr-field">
+          <label class="nvr-field-label">Server address</label>
+          <input class="input" type="text" placeholder="e.g. genetec.acme.local" autocomplete="off" />
+        </div>
+        <div class="nvr-field">
+          <label class="nvr-field-label">Username</label>
+          <input class="input" type="text" placeholder="genetec-username" autocomplete="off" />
+        </div>
+        <div class="nvr-field">
+          <label class="nvr-field-label">Password</label>
+          <div class="input-wrap">
+            <input class="input" type="password" placeholder="••••••••••" autocomplete="off" />
+            <button class="input-icon-btn" type="button" onclick="togglePasswordInRow(this)" title="Show password">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="nvr-row-footer">
+        <div class="nvr-status" data-status="idle">
+          <span class="nvr-status-dot"></span>
+          <span class="nvr-status-text">Not tested</span>
+        </div>
+        <div class="nvr-row-actions">
+          <button class="btn-test-conn" onclick="testNvr('${rowId}')">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0z" stroke="currentColor" stroke-width="1.3"/><path d="M4 6l1.5 1.5L8 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Test connection
+          </button>
+          <button class="btn-remove-nvr" onclick="removeNvr('${rowId}')" title="Remove server">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 4h8M5.5 4V3a1 1 0 011-1h1a1 1 0 011 1v1M4.5 4l.5 7a1 1 0 001 1h3a1 1 0 001-1l.5-7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+    list.appendChild(row);
+    updateStep1Next();
+  }
+
+  function removeNvr(rowId) {
+    document.getElementById(rowId)?.remove();
+    updateStep1Next();
+  }
+
+  function togglePasswordInRow(btn) {
+    const input = btn.parentElement.querySelector('input');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+
+  function testNvr(rowId) {
+    const row = document.getElementById(rowId);
+    if (!row) return;
+    const statusEl = row.querySelector('.nvr-status');
+    const statusText = row.querySelector('.nvr-status-text');
+    const testBtn = row.querySelector('.btn-test-conn');
+
+    row.classList.remove('connected', 'failed');
+    statusEl.className = 'nvr-status testing';
+    statusEl.dataset.status = 'testing';
+    statusText.textContent = 'Testing…';
+    testBtn.disabled = true;
+
+    setTimeout(() => {
+      const attempts = (parseInt(row.dataset.attempts, 10) || 0) + 1;
+      row.dataset.attempts = attempts;
+      // First attempt for each row fails; subsequent succeed (lets us demo both)
+      const success = attempts % 2 === 0;
+
+      testBtn.disabled = false;
+      if (success) {
+        row.classList.add('connected');
+        statusEl.className = 'nvr-status ok';
+        statusEl.dataset.status = 'ok';
+        statusText.textContent = 'Connected';
+      } else {
+        row.classList.add('failed');
+        statusEl.className = 'nvr-status err';
+        statusEl.dataset.status = 'err';
+        statusText.textContent = 'Connection failed — check credentials';
+      }
+      updateStep1Next();
+    }, 900);
+  }
+
+  function updateStep1Next() {
+    const anyConnected = document.querySelectorAll('.nvr-status[data-status="ok"]').length > 0;
+    document.getElementById('btn-next-1').disabled = !anyConnected;
+  }
+
+  /* ── Step 2: row helpers ── */
+  function selectableRows() {
+    return [...document.querySelectorAll('.cam-group tr:not(.cam-disabled)')];
+  }
+  function selectedRowEls() {
+    return [...document.querySelectorAll('.cam-group tr.selected')];
+  }
+
+  function toggleRow(tr) {
+    if (tr.classList.contains('cam-disabled')) return;
+    tr.classList.toggle('selected');
+    updateCounts();
+  }
+
+  function toggleSelectAll() {
+    const rows = selectableRows();
+    const allSelected = rows.length > 0 && rows.every(tr => tr.classList.contains('selected'));
+    rows.forEach(tr => tr.classList.toggle('selected', !allSelected));
+    updateCounts();
+  }
+
+  /* Recompute per-group counts and overall counter */
+  function updateCounts() {
+    document.querySelectorAll('.cam-group').forEach(group => {
+      const meta = group.querySelector('.cam-group-meta');
+      if (!meta) return;
+      const allRows = group.querySelectorAll('tbody tr');
+      const enabled = [...allRows].filter(r => !r.classList.contains('cam-disabled')).length;
+      const total = allRows.length;
+      meta.textContent = enabled === total
+        ? `${total} camera${total === 1 ? '' : 's'}`
+        : `${enabled} of ${total} cameras`;
+    });
+
+    const totalSelectable = selectableRows().length;
+    const totalSelected = selectedRowEls().length;
+    const allCheck = document.getElementById('select-all-check');
+    allCheck.className = 'cam-check' + (
+      totalSelectable > 0 && totalSelected === totalSelectable ? ' checked'
+      : totalSelected > 0 ? ' indeterminate' : ''
+    );
+    document.getElementById('selected-count-label').innerHTML =
+      `<strong>${totalSelected}</strong> of ${totalSelectable} available`;
+    const pill = document.getElementById('footer-sel-count');
+    document.getElementById('footer-sel-num').textContent = totalSelected;
+    pill.style.display = totalSelected > 0 ? 'inline-flex' : 'none';
+    document.getElementById('btn-connect').disabled = totalSelected === 0;
+  }
+
+  /* Get the Core name a group is currently routed through (from its chip) */
+  function groupCore(group) {
+    const chip = group.querySelector('.core-chip');
+    return chip ? chip.dataset.core : null;
+  }
+
+  /* Count selected cameras per Core (cameras inherit Core from their server group) */
+  function selectedByCore() {
+    const map = new Map();
+    selectedRowEls().forEach(tr => {
+      const group = tr.closest('.cam-group');
+      const coreName = groupCore(group);
+      if (!coreName) return;
+      map.set(coreName, (map.get(coreName) || 0) + 1);
+    });
+    return [...map.entries()].map(([coreName, count]) => ({ coreName, count }));
+  }
+
+  /* ── Per-group Core picker popover ── */
+  function openCorePicker(chip) {
+    closeMoveMenu();
+    // owner can be a .cam-group (Step 3) or a .core-assign-card (Step 2)
+    const owner = chip.closest('.cam-group, .core-assign-card');
+    if (!owner.dataset.tmpId) owner.dataset.tmpId = 'pk-' + Math.random().toString(36).slice(2, 9);
+    const currentCoreName = chip.dataset.core;
+
+    const menu = document.getElementById('move-menu');
+    const options = CORES.filter(c => c.name !== currentCoreName);
+    let html = '<div class="move-menu-title">Route through Core</div>';
+    if (options.length === 0) {
+      html += '<div class="move-menu-empty">No other Cores available</div>';
+    } else {
+      options.forEach(c => {
+        html += `<div class="move-menu-option" onclick="setGroupCore('${c.name}', '${owner.dataset.tmpId}')">
+          <span>Core — ${c.name}</span>
+          <span class="move-menu-option-meta">${c.subnet}</span>
+        </div>`;
+      });
+    }
+    menu.innerHTML = html;
+    menu.style.display = 'block';
+
+    const btnRect = chip.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    menu.style.top = (window.scrollY + btnRect.bottom + 4) + 'px';
+    menu.style.left = Math.max(8, window.scrollX + btnRect.right - menuRect.width) + 'px';
+
+    chip.classList.add('open');
+  }
+
+  function closeMoveMenu() {
+    const menu = document.getElementById('move-menu');
+    if (!menu) return;
+    menu.style.display = 'none';
+    menu.innerHTML = '';
+    document.querySelectorAll('.core-chip.open').forEach(b => b.classList.remove('open'));
+  }
+
+  function setGroupCore(coreName, ownerId) {
+    // ownerId may belong to a .cam-group (Step 3) or .core-assign-card (Step 2)
+    const owner = document.querySelector(`[data-tmp-id="${ownerId}"]`);
+    if (!owner) return;
+    const chip = owner.querySelector('.core-chip');
+    chip.dataset.core = coreName;
+    chip.querySelector('.core-chip-value').textContent = 'Core — ' + coreName;
+    // user manually overrode → drop the "Suggested" badge if present
+    chip.querySelector('.core-chip-suggested')?.remove();
+    delete owner.dataset.tmpId;
+    closeMoveMenu();
+  }
+
+  /* Sync Step 2 Core selections into Step 3 read-only chips, then navigate. */
+  function goToStep3FromCoreAssign() {
+    document.querySelectorAll('.core-assign-card').forEach(card => {
+      const server = card.dataset.server;
+      const sourceCore = card.querySelector('.core-chip').dataset.core;
+      const targetGroup = document.querySelector(`.cam-group[data-server="${server}"]`);
+      if (!targetGroup) return;
+      const targetChip = targetGroup.querySelector('.core-chip');
+      targetChip.dataset.core = sourceCore;
+      targetChip.querySelector('.core-chip-value').textContent = 'Core — ' + sourceCore;
+    });
+    goToStep(3);
+  }
+
+  // Close popover on outside click
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.move-menu') || e.target.closest('.core-chip')) return;
+    closeMoveMenu();
+  });
+
+  /* ── Step 4: bulk-edit mode toggle ── */
+  function toggleBulkMode() {
+    const wrap = document.querySelector('#panel-4 .cfg-table-wrap');
+    const header = document.getElementById('cfg-header-check');
+    const on = !wrap.classList.contains('bulk-mode');
+    wrap.classList.toggle('bulk-mode', on);
+    header.classList.toggle('checked', on);
+  }
+
+  /* ── Step 4: populate config table from cameras selected in Step 3 ── */
+  function populateConfigTable() {
+    const selected = [...document.querySelectorAll('#panel-3 .cam-group tr.selected')];
+    const tbody = document.getElementById('cfg-tbody');
+    tbody.innerHTML = '';
+
+    const okIcon   = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" fill-opacity="0.15"/><path d="M5 8l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const warnIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L1 14h14L8 1.5z" fill="currentColor" fill-opacity="0.18"/><path d="M8 6v3.5M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    const errIcon  = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" fill-opacity="0.15"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+    selected.forEach((tr, idx) => {
+      const name = tr.querySelector('.cam-name').textContent.trim();
+      const ip = tr.querySelector('.cam-ip').textContent.trim();
+      const thumbStyle = tr.querySelector('.cam-thumb').getAttribute('style') || '';
+
+      // Vary mainstream/substream/audio so the table doesn't look uniform
+      const mainState = ['ok','ok','warn','ok','ok'][idx % 5];
+      const subState  = ['ok','warn','err','ok','ok'][idx % 5];
+      const audioOn   = [true, false, false, true, false][idx % 5];
+      const autoOn    = true;
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td class="cfg-col-check"><div class="cam-check"></div></td>
+        <td><div class="cfg-thumb" style="${thumbStyle}"></div></td>
+        <td><input class="cfg-input" type="text" value="${name}" /></td>
+        <td><span class="cfg-ip">${ip} <span class="cfg-info" title="${ip}">ⓘ</span></span></td>
+        <td><span class="cfg-brand">AXIS</span></td>
+        <td><span class="cfg-toggle ${autoOn ? 'on' : ''}" onclick="this.classList.toggle('on')"></span></td>
+        <td><span class="cfg-status ${mainState}">${mainState === 'ok' ? okIcon : mainState === 'warn' ? warnIcon : errIcon}</span></td>
+        <td><span class="cfg-status ${subState}">${subState === 'ok' ? okIcon : subState === 'warn' ? warnIcon : errIcon}</span></td>
+        <td><span class="cfg-toggle ${audioOn ? 'on' : ''}" onclick="this.classList.toggle('on')"></span></td>
+        <td><select class="cfg-select"><option>Static</option><option>PTZ</option></select></td>
+        <td><select class="cfg-select"><option>30 days</option><option>60 days</option><option>90 days</option></select></td>
+        <td><select class="cfg-select"><option>Substream</option><option>Mainstream</option></select></td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  /* ── Step 4: finish (simulated commit) ── */
+  function finishConfig() {
+    const btn = document.querySelector('#panel-4 .btn-connect');
+    btn.innerHTML = `<div class="spinner"></div> Finishing…`;
+    btn.disabled = true;
+
+    setTimeout(() => {
+      const cores = selectedByCore();
+      const totalSelected = cores.reduce((s, c) => s + c.count, 0);
+      const coreNames = cores.map(c => c.coreName).join(', ');
+      const coreCount = cores.length;
+      document.getElementById('success-title').textContent =
+        totalSelected === 1 ? '1 camera connected' : `${totalSelected} cameras connected`;
+      document.getElementById('success-desc').textContent =
+        coreCount === 0
+          ? 'Your Genetec cameras have been added to Lumana. Analytics will be available shortly.'
+          : `Your Genetec cameras have been added to Lumana, routed through ${coreCount === 1 ? '1 Core' : coreCount + ' Cores'} (${coreNames}). Analytics will be available shortly.`;
+      document.querySelector('.step-panel.active').classList.remove('active');
+      document.getElementById('panel-success').classList.add('active');
+      document.getElementById('panel-success').style.display = 'flex';
+    }, 1500);
+  }
+
+  // Initial paint: seed one NVR row and compute Step 2 counts
+  document.addEventListener('DOMContentLoaded', () => {
+    addNvr();
+    updateCounts();
+  });
+</script>
+
+</body>
+</html>
