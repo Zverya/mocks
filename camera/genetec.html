@@ -7,21 +7,75 @@
   <style>
     @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
 
+    /* ══ Lumana icons (from frontend/projects/web/src/assets/icons/) ══
+       Uses CSS mask so SVGs inherit currentColor. */
+    [class^='ui-icon-'],
+    [class*=' ui-icon-'] {
+      display: inline-block;
+      width: 16px; height: 16px;
+      background-color: currentColor;
+      -webkit-mask-repeat: no-repeat;
+              mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+              mask-position: center;
+      -webkit-mask-size: contain;
+              mask-size: contain;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .ui-icon-close                { -webkit-mask-image: url('../assets/icons/close.svg'); mask-image: url('../assets/icons/close.svg'); }
+    .ui-icon-plus                 { -webkit-mask-image: url('../assets/icons/plus.svg'); mask-image: url('../assets/icons/plus.svg'); }
+    .ui-icon-delete               { -webkit-mask-image: url('../assets/icons/delete.svg'); mask-image: url('../assets/icons/delete.svg'); }
+    .ui-icon-checkmark            { -webkit-mask-image: url('../assets/icons/checkmark.svg'); mask-image: url('../assets/icons/checkmark.svg'); }
+    .ui-icon-nvr                  { -webkit-mask-image: url('../assets/icons/nvr.svg'); mask-image: url('../assets/icons/nvr.svg'); }
+    .ui-icon-eye                  { -webkit-mask-image: url('../assets/icons/eye.svg'); mask-image: url('../assets/icons/eye.svg'); }
+    .ui-icon-eye-closed           { -webkit-mask-image: url('../assets/icons/eye_closed.svg'); mask-image: url('../assets/icons/eye_closed.svg'); }
+    .ui-icon-arrow-down           { -webkit-mask-image: url('../assets/icons/arrow_drop_down_big.svg'); mask-image: url('../assets/icons/arrow_drop_down_big.svg'); }
+    .ui-icon-arrow-down-big       { -webkit-mask-image: url('../assets/icons/arrow-down.svg'); mask-image: url('../assets/icons/arrow-down.svg'); }
+    .ui-icon-info                 { -webkit-mask-image: url('../assets/icons/info.svg'); mask-image: url('../assets/icons/info.svg'); }
+    .ui-icon-warning              { -webkit-mask-image: url('../assets/icons/warning.svg'); mask-image: url('../assets/icons/warning.svg'); }
+    .ui-icon-connected            { -webkit-mask-image: url('../assets/icons/connected.svg'); mask-image: url('../assets/icons/connected.svg'); }
+    .ui-icon-disconnected         { -webkit-mask-image: url('../assets/icons/disconnected.svg'); mask-image: url('../assets/icons/disconnected.svg'); }
+    .ui-icon-edit                 { -webkit-mask-image: url('../assets/icons/edit.svg'); mask-image: url('../assets/icons/edit.svg'); }
+    .ui-icon-keyboard-arrow-right { -webkit-mask-image: url('../assets/icons/breadcrumb-arrow.svg'); mask-image: url('../assets/icons/breadcrumb-arrow.svg'); }
+    .ui-icon-back-arrow           { -webkit-mask-image: url('../assets/icons/back_arrow.svg'); mask-image: url('../assets/icons/back_arrow.svg'); }
+    /* Back arrow alt: rotate the right chevron */
+    .back-arrow { transform: rotate(180deg); }
+    /* Sizing tweaks */
+    .ui-selector-arrow { width: 14px; height: 14px; }
+    .btn-next-arrow { width: 14px; height: 14px; }
+    .cam-group-icon { width: 16px; height: 16px; color: #98A2B3; }
+
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
+      /* Lumana design tokens (from frontend/projects/ui/src/lib/styles/colors.scss) */
+      --color-text-default: #344054;
+      --color-text-primary: #4367F6;
+      --color-text-primary-default: #4367F6;
+      --color-text-inverse: #FFFFFF;
+      --color-border-default: #EAECF0;
+      --color-elevation-surface-overlay-default: #FFFFFF;
+      --color-elevation-surface-overlay-darker: #F9FAFB;
+      --color-background-button-primary-default: #4367F6;
+      --color-background-button-primary-hover: #748CED;
+      --color-border-button-primary-default: #3456E0;
+      --color-background-button-default-default: #FFFFFF;
+      --color-border-button-default-default: #D0D5DD;
+
+      /* Project-local aliases — keep older names working */
       --text-primary: #101828;
-      --text-secondary: #344054;
+      --text-secondary: var(--color-text-default);
       --text-tertiary: #667085;
       --text-muted: #98A2B3;
-      --bg-primary: #FFFFFF;
-      --bg-secondary: #F9FAFB;
+      --bg-primary: var(--color-elevation-surface-overlay-default);
+      --bg-secondary: var(--color-elevation-surface-overlay-darker);
       --bg-tertiary: #F2F4F7;
-      --border-default: #EAECF0;
+      --border-default: var(--color-border-default);
       --border-subtle: #F2F4F7;
-      --accent-primary: #4367F6;
-      --accent-primary-border: #3456E0;
-      --accent-primary-hover: #3456E0;
+      --accent-primary: var(--color-background-button-primary-default);
+      --accent-primary-border: var(--color-border-button-primary-default);
+      --accent-primary-hover: var(--color-background-button-primary-hover);
       --accent-primary-subtle: #EFF4FF;
       --accent-green: #12B76A;
       --accent-green-subtle: #ECFDF3;
@@ -83,8 +137,8 @@
     /* ══ MAIN ══ */
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
-    /* ══ HEADER ══ */
-    .header {
+    /* ══ PAGE HEADER (global topbar, NOT the modal header) ══ */
+    .page-header {
       height: 50px; background: var(--bg-primary);
       border-bottom: 1px solid var(--border-default);
       display: flex; align-items: center; justify-content: space-between;
@@ -127,33 +181,85 @@
     /* Step 4 (configure cameras) needs more room for the table */
     .flow-card:has(#panel-4.active) { max-width: 1280px; }
 
-    /* ══ STEP PANELS ══ */
+    /* ══ STEP PANELS — Lumana .ui-modal pattern ══
+       Header / body / footer match frontend/projects/ui/src/lib/styles/ui-modal.scss */
     .step-panel { display: none; }
-    .step-panel.active { display: block; }
+    .step-panel.active { display: flex; flex-direction: column; }
 
-    .panel-header { padding: 28px 32px 0; }
-    .panel-title { font-size: 20px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
-    .panel-subtitle { font-size: 14px; color: var(--text-tertiary); margin-top: 6px; line-height: 1.5; }
+    /* Modal header: title on left, .ui-icon-close on right (flex-row space-between-center) */
+    .ui-modal .header {
+      padding: 16px 24px;
+      color: var(--color-text-default);
+      border-bottom: 1px solid var(--color-border-default);
+      background: var(--color-elevation-surface-overlay-default);
+      display: flex; flex-direction: row;
+      align-items: center; justify-content: space-between;
+      gap: 16px;
+    }
+    .ui-modal .header .title {
+      font-size: 14px; font-weight: 500; line-height: 24px;
+      color: var(--color-text-default);
+    }
+    .ui-modal .header .ui-icon-close {
+      cursor: pointer;
+      width: 20px; height: 20px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #98A2B3;
+      flex-shrink: 0;
+      transition: color 0.12s;
+    }
+    .ui-modal .header .ui-icon-close:hover { color: var(--color-text-default); }
+    .c-p { cursor: pointer; }
 
-    .panel-body { padding: 24px 32px; }
+    /* Body intro paragraph (was subtitle in header) */
+    .body-intro {
+      font-size: 13px; color: #667085; line-height: 20px;
+      margin: 0 0 20px;
+    }
+
+    /* Modal body: 24 padding, slightly darker bg, scrolls */
+    .ui-modal .body {
+      padding: 24px;
+      border-bottom: 1px solid var(--color-border-default);
+      background: var(--color-elevation-surface-overlay-darker);
+      flex-grow: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
 
     /* ══ FORM FIELDS ══ */
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
     .field:last-of-type { margin-bottom: 0; }
     .field-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
     .field-help { font-size: 12px; color: var(--text-tertiary); }
-    .input {
-      width: 100%; height: 40px; padding: 8px 14px;
-      border: 1px solid #D0D5DD; border-radius: 6px;
-      background: #fff; font-family: inherit; font-size: 14px;
-      font-weight: 400; color: var(--text-secondary); outline: none;
+    /* ══ Lumana .ui-input ══
+       Mirrors frontend/projects/ui/src/lib/styles/ui-input.scss exactly */
+    .ui-input {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 4px;
+      padding: 4px 16px;
+      border: 1px solid #D0D5DD;
+      background: #fff;
+      font-family: 'Satoshi', sans-serif;
+      font-style: normal;
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 24px;
+      color: var(--color-text-default);
+      outline: none;
       transition: border-color 0.12s;
     }
-    .input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.08); }
-    .input::placeholder { color: var(--text-muted); }
+    .ui-input.ui-input-40 { padding: 7px 16px; }
+    .ui-input.ui-input-30 { padding: 2px 16px; }
+    .ui-input:focus, .ui-input:focus-visible {
+      border-color: var(--color-text-primary);
+      box-shadow: 0 0 0 3px rgba(67,103,246,0.08);
+    }
+    .ui-input::placeholder { color: #98A2B3; }
 
     .input-wrap { position: relative; }
-    .input-wrap .input { padding-right: 44px; }
+    .input-wrap .ui-input { padding-right: 44px; }
     .input-icon-btn {
       position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
       background: none; border: none; padding: 4px; cursor: pointer;
@@ -433,43 +539,35 @@
       font-size: 11px; color: var(--text-muted);
     }
 
-    /* ══ CORE CHIP (per server, click to override) ══ */
-    .core-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 10px;
-      background: var(--bg-primary);
-      border: 1px solid var(--border-default);
-      border-radius: 16px;
-      font-family: inherit;
+    /* ══ Lumana .ui-selector / .ui-selector-40 ══
+       Mirrors frontend/projects/ui/src/lib/styles/ui-input.scss */
+    .ui-selector {
+      display: inline-flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #D0D5DD;
+      border-radius: 4px;
       cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
+      font-family: 'Satoshi', sans-serif;
+      color: var(--color-text-default);
+      transition: border-color 0.12s;
+      min-width: 200px;
     }
-    .core-chip:hover {
-      border-color: #98A2B3;
-      background: var(--bg-secondary);
+    .ui-selector:hover { border-color: #98A2B3; }
+    .ui-selector.open { border-color: var(--color-text-primary); box-shadow: 0 0 0 3px rgba(67,103,246,0.08); }
+    .ui-selector-40 { padding: 7px 16px; font-size: 14px; line-height: 24px; }
+    .ui-selector-arrow {
+      color: #667085; flex-shrink: 0;
+      transition: transform 0.12s;
     }
-    .core-chip.open {
-      border-color: var(--accent-primary);
-      background: var(--accent-primary-subtle);
-    }
-    .core-chip-label {
-      font-size: 11px; color: var(--text-muted);
-      font-weight: 500;
-    }
-    .core-chip-value {
-      font-size: 12px; color: var(--text-primary);
-      font-weight: 600;
-    }
-    .core-chip svg { color: var(--text-muted); }
-    .core-chip-readonly {
+    .ui-selector.open .ui-selector-arrow { transform: rotate(180deg); }
+    .ui-selector-readonly {
       cursor: default;
-      border-style: dashed;
-      background: transparent;
+      background: var(--color-elevation-surface-overlay-darker);
+      border-style: solid;
+      border-color: var(--color-border-default);
     }
-    .core-chip-readonly:hover {
-      border-color: var(--border-default);
-      background: transparent;
-    }
+    .ui-selector-readonly:hover { border-color: var(--color-border-default); }
 
     /* ══ CORE ASSIGNMENT (Step 2) ══ */
     .core-assign-list { display: flex; flex-direction: column; gap: 12px; }
@@ -477,74 +575,81 @@
       display: flex; align-items: center; justify-content: space-between;
       gap: 20px;
       padding: 16px 18px;
-      border: 1px solid var(--border-default);
-      border-radius: 10px;
-      background: var(--bg-primary);
+      border: 1px solid var(--color-border-default);
+      border-radius: 4px;
+      background: #fff;
     }
-    .core-assign-info { min-width: 0; flex: 1; }
+    .core-assign-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .core-assign-server {
       display: inline-flex; align-items: center; gap: 8px;
-      font-size: 14px; font-weight: 600; color: var(--text-primary);
+      font-size: 14px; font-weight: 500; line-height: 24px; color: var(--color-text-default);
     }
-    .core-assign-server svg { color: var(--text-tertiary); flex-shrink: 0; }
+    .core-assign-server svg { color: #98A2B3; flex-shrink: 0; }
     .core-assign-host {
-      font-size: 12px; color: var(--text-muted);
+      font-size: 12px; color: #98A2B3;
       font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
-      margin-top: 4px; padding-left: 22px;
+      padding-left: 22px;
     }
     .core-assign-picker {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+      display: flex; flex-direction: column; gap: 6px;
       flex-shrink: 0;
     }
     .core-assign-pick-label {
-      font-size: 11px; color: var(--text-muted); font-weight: 500;
+      font-size: 12px; color: #667085; font-weight: 500;
     }
 
-    /* Larger Core chip variant (used in Step 2 assignment cards) */
-    .core-chip-lg {
-      padding: 8px 14px;
-      gap: 8px;
+    /* ══ Step 3 route label (read-only display of Step 2's choice) ══ */
+    .cam-group-route {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      font-size: 12px;
     }
-    .core-chip-lg .core-chip-value { font-size: 13px; }
-    .move-menu {
+    .cam-group-route-label { color: #98A2B3; font-weight: 400; }
+    .cam-group-route-value { color: var(--color-text-default); font-weight: 500; }
+    /* ══ Lumana .ui-selector-panel / .user-menu ══
+       Mirrors frontend/projects/ui/src/lib/ui-kit/ui-dropdown/ui-dropdown.component.scss */
+    .ui-selector-panel {
       position: absolute;
-      z-index: 100;
-      background: #fff;
-      border: 1px solid var(--border-default);
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.10), 0 2px 4px rgba(16, 24, 40, 0.05);
-      min-width: 220px;
-      padding: 4px;
+      z-index: 1001;
+      box-shadow:
+        0px 11px 15px -7px rgba(0, 0, 0, 0.2),
+        0px 24px 38px 3px rgba(0, 0, 0, 0.14),
+        0px 9px 46px 8px rgba(0, 0, 0, 0.12);
     }
-    .move-menu-title {
-      font-size: 11px; font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 8px 10px 6px;
+    .ui-selector-panel .user-menu {
+      min-width: 224px;
+      padding: 16px 19px;
+      border-radius: 4px;
+      border: 1px solid var(--color-border-default);
+      background: #FCFCFD; /* --elevation-surface-subtlest */
     }
-    .move-menu-option {
-      display: flex; align-items: center; gap: 8px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      color: var(--text-secondary);
+    .ui-selector-panel .menu-title {
+      font-size: 14px; font-weight: 500; line-height: 24px;
+      color: #98A2B3; /* --color-secondary-gray-500 */
+      padding-left: 20px;
+      margin-bottom: 4px;
+    }
+    .ui-selector-panel .menu-item {
+      padding: 8px 16px;
       cursor: pointer;
+      transition: background 0.2s;
+      border-radius: 4px;
+      color: #667085; /* --color-text-subtle */
+      font-size: 14px; font-weight: 500; line-height: 24px;
+      display: flex; align-items: center; gap: 8px;
     }
-    .move-menu-option:hover {
-      background: var(--bg-secondary);
-      color: var(--text-primary);
+    .ui-selector-panel .menu-item:hover {
+      background: #F2F4F7; /* --link-hover */
     }
-    .move-menu-option-meta {
-      font-size: 11px;
-      color: var(--text-muted);
+    .ui-selector-panel .menu-item-meta {
+      font-size: 12px;
+      color: #98A2B3;
       font-family: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
       margin-left: auto;
     }
-    .move-menu-empty {
-      padding: 12px 10px;
-      font-size: 12px;
-      color: var(--text-muted);
+    .ui-selector-panel .menu-empty {
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #98A2B3;
       text-align: center;
     }
 
@@ -696,55 +801,69 @@
     .success-desc { font-size: 14px; color: var(--text-tertiary); line-height: 1.6; max-width: 380px; }
     .success-actions { margin-top: 32px; display: flex; gap: 10px; }
 
-    /* ══ FOOTER ACTIONS ══ */
-    .panel-footer {
-      padding: 16px 32px 24px;
+    /* ══ FOOTER ACTIONS — Lumana .footer (20/24 padding, white, gap 8) ══ */
+    .ui-modal .footer {
+      padding: 20px 24px;
       display: flex; align-items: center; justify-content: space-between;
-      border-top: 1px solid var(--border-subtle);
+      gap: 8px;
+      background: var(--color-elevation-surface-overlay-default);
     }
-    .btn-back {
-      height: 40px; padding: 0 18px;
-      border: 1px solid #D0D5DD; border-radius: 6px;
-      background: var(--bg-primary); font-family: inherit;
-      font-size: 14px; font-weight: 500; color: var(--text-secondary);
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: background 0.12s, border-color 0.12s;
+    /* ══ Lumana .ui-button ══
+       Mirrors frontend/projects/ui/src/lib/ui-kit/ui-button/ui-button.component.scss */
+    .ui-button {
+      user-select: none;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: inherit; font-weight: 500;
       text-decoration: none;
+      gap: 6px;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
     }
-    .btn-back:hover { background: var(--bg-secondary); border-color: #98A2B3; }
-    .btn-next {
-      height: 40px; padding: 0 20px;
-      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
-      border-radius: 6px; font-family: inherit;
-      font-size: 14px; font-weight: 500; color: #fff;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-      transition: background 0.12s;
+    .ui-button.size-s { height: 30px; padding: 2px 16px; font-size: 13px; }
+    .ui-button.size-m { height: 38px; padding: 8px 16px; font-size: 14px; }
+    .ui-button.size-l { height: 46px; padding: 12px 16px; font-size: 16px; }
+    .ui-button.icon-only.size-s { width: 30px; padding: 4px 7px; }
+    .ui-button.icon-only.size-m { width: 38px; padding: 8px 9px; }
+    .ui-button:disabled, .ui-button.disabled { opacity: 0.32; cursor: not-allowed; pointer-events: none; }
+
+    .ui-button.primary {
+      background: var(--color-background-button-primary-default);
+      border-color: var(--color-border-button-primary-default);
+      color: var(--color-text-inverse);
     }
-    .btn-next:hover { background: var(--accent-primary-hover); }
-    .btn-next:disabled {
-      opacity: 0.45; cursor: not-allowed;
-      pointer-events: none;
+    .ui-button.primary:hover:not(:disabled):not(.disabled) {
+      background: var(--color-background-button-primary-hover);
     }
-    .btn-connect {
-      height: 40px; padding: 0 20px;
-      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
-      border-radius: 6px; font-family: inherit;
-      font-size: 14px; font-weight: 500; color: #fff;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-      transition: background 0.12s;
+
+    .ui-button.default {
+      background: var(--color-background-button-default-default);
+      border-color: var(--color-border-button-default-default);
+      color: var(--color-text-default);
     }
-    .btn-connect:hover { background: var(--accent-primary-hover); }
-    .btn-connect:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
-    .btn-primary {
-      height: 40px; padding: 0 20px;
-      background: var(--accent-primary); border: 1px solid var(--accent-primary-border);
-      border-radius: 6px; font-family: inherit;
-      font-size: 14px; font-weight: 500; color: #fff;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-      transition: background 0.12s;
-      text-decoration: none;
+    .ui-button.default:hover:not(:disabled):not(.disabled) {
+      border-color: #98A2B3;
+      background: var(--color-elevation-surface-overlay-darker);
     }
-    .btn-primary:hover { background: var(--accent-primary-hover); }
+
+    .ui-button.secondary {
+      background: var(--color-background-button-default-default);
+      border-color: var(--color-border-button-primary-default);
+      color: var(--color-text-primary);
+    }
+    .ui-button.secondary:hover:not(:disabled):not(.disabled) {
+      background: var(--accent-primary-subtle);
+    }
+
+    .ui-button.no-border-default {
+      background: transparent;
+      border-color: transparent;
+      color: var(--color-text-default);
+    }
+    .ui-button.no-border-default:hover:not(:disabled):not(.disabled) {
+      background: var(--color-elevation-surface-overlay-darker);
+    }
 
     /* loading spinner inline */
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -801,111 +920,112 @@
 <div class="main">
 
   <!-- Header -->
-  <header class="header">
+  <header class="page-header">
     <nav class="breadcrumb">
       <a class="crumb" href="./bulk-edit.html">Devices</a>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="ui-icon-keyboard-arrow-right" style="color:#98A2B3"></span>
       <a class="crumb" href="./integrations.html">Integrations</a>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="ui-icon-keyboard-arrow-right" style="color:#98A2B3"></span>
       <span class="current">Connect Genetec</span>
     </nav>
     <div class="hdr-right">
-      <a class="hdr-btn" href="./integrations.html" title="Back to Integrations">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      </a>
+      <a class="hdr-btn ui-icon-close" href="./integrations.html" title="Back to Integrations" aria-label="Close"></a>
     </div>
   </header>
 
   <!-- Flow body -->
   <div class="flow-body">
-    <div class="flow-card">
+    <div class="flow-card ui-modal">
 
       <!-- ══ STEP 1: ADD GENETEC SERVERS ══ -->
       <div class="step-panel active" id="panel-1">
-        <div class="panel-header">
-          <div class="panel-title">Add your Genetec servers</div>
-          <div class="panel-subtitle">Add each Genetec Security Center server you want Lumana to connect to. For multi-site deployments, add one server per site.</div>
+        <div class="header">
+          <span class="title">Add your Genetec servers</span>
+          <a class="ui-icon-close c-p" href="./integrations.html" title="Close" aria-label="Close"></a>
         </div>
-        <div class="panel-body">
+        <div class="body">
+          <p class="body-intro">Add each Genetec Security Center server you want Lumana to connect to. For multi-site deployments, add one server per site.</p>
           <div class="nvr-list" id="nvr-list">
             <!-- NVR rows are added dynamically; one is seeded on load -->
           </div>
           <button class="btn-add-nvr" onclick="addNvr()">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 3v8M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span class="ui-icon-plus"></span>
             Add another server
           </button>
         </div>
-        <div class="panel-footer">
-          <a class="btn-back" href="./integrations.html">Cancel</a>
-          <button class="btn-next" id="btn-next-1" disabled onclick="goToStep(2)">
+        <div class="footer">
+          <a class="ui-button default size-m" href="./integrations.html">Cancel</a>
+          <button class="ui-button primary size-m" id="btn-next-1" disabled onclick="goToStep(2)">
             <span class="btn-next-label">Next</span>
-            <svg class="btn-next-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon-keyboard-arrow-right btn-next-arrow"></span>
           </button>
         </div>
       </div>
 
       <!-- ══ STEP 2: ASSIGN CORE PER SERVER ══ -->
       <div class="step-panel" id="panel-2">
-        <div class="panel-header">
-          <div class="panel-title">Choose a Core for each server</div>
-          <div class="panel-subtitle">Each Genetec server's cameras will be ingested by the Core you pick. Lumana suggests the Core on the same network as the server.</div>
+        <div class="header">
+          <span class="title">Choose a Core for each server</span>
+          <a class="ui-icon-close c-p" href="./integrations.html" title="Close" aria-label="Close"></a>
         </div>
-        <div class="panel-body">
+        <div class="body">
+          <p class="body-intro">Each Genetec server's cameras will be ingested by the Core you pick. Lumana suggests the Core on the same network as the server.</p>
           <div class="core-assign-list">
             <div class="core-assign-card" data-server="hq">
               <div class="core-assign-info">
                 <div class="core-assign-server">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                  <span class="ui-icon-nvr"></span>
                   Genetec — HQ
                 </div>
                 <div class="core-assign-host">genetec-hq.acme.local</div>
               </div>
               <div class="core-assign-picker">
                 <div class="core-assign-pick-label">Route through</div>
-                <button class="core-chip core-chip-lg" data-core="HQ West" onclick="event.stopPropagation(); openCorePicker(this)">
-                  <span class="core-chip-value">Core — HQ West</span>
-<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <button class="ui-selector ui-selector-40" data-core="HQ West" onclick="event.stopPropagation(); openCorePicker(this)">
+                  <span class="ui-selector-value">Core — HQ West</span>
+                  <span class="ui-icon-arrow-down ui-selector-arrow"></span>
                 </button>
               </div>
             </div>
             <div class="core-assign-card" data-server="brooklyn">
               <div class="core-assign-info">
                 <div class="core-assign-server">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                  <span class="ui-icon-nvr"></span>
                   Genetec — Brooklyn
                 </div>
                 <div class="core-assign-host">genetec-bk.acme.local</div>
               </div>
               <div class="core-assign-picker">
                 <div class="core-assign-pick-label">Route through</div>
-                <button class="core-chip core-chip-lg" data-core="East Building" onclick="event.stopPropagation(); openCorePicker(this)">
-                  <span class="core-chip-value">Core — East Building</span>
-<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 3.75l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <button class="ui-selector ui-selector-40" data-core="East Building" onclick="event.stopPropagation(); openCorePicker(this)">
+                  <span class="ui-selector-value">Core — East Building</span>
+                  <span class="ui-icon-arrow-down ui-selector-arrow"></span>
                 </button>
               </div>
             </div>
           </div>
           <!-- Core picker popover lives in Step 3 wrapper but also serves Step 2 -->
         </div>
-        <div class="panel-footer">
-          <button class="btn-back" onclick="goToStep(1)">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="footer">
+          <button class="ui-button default size-m" onclick="goToStep(1)">
+            <span class="ui-icon-keyboard-arrow-right back-arrow"></span>
             Back
           </button>
-          <button class="btn-next" onclick="goToStep3FromCoreAssign()">
+          <button class="ui-button primary size-m" onclick="goToStep3FromCoreAssign()">
             <span>Next</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon-keyboard-arrow-right"></span>
           </button>
         </div>
       </div>
 
       <!-- ══ STEP 3: REVIEW CAMERAS (Core shown read-only) ══ -->
       <div class="step-panel" id="panel-3">
-        <div class="panel-header">
-          <div class="panel-title">Review cameras</div>
-          <div class="panel-subtitle">Lumana discovered these cameras and matched each to the Core on its network. Review the assignment, then connect.</div>
+        <div class="header">
+          <span class="title">Review cameras</span>
+          <a class="ui-icon-close c-p" href="./integrations.html" title="Close" aria-label="Close"></a>
         </div>
-        <div class="panel-body">
+        <div class="body">
+          <p class="body-intro">Lumana discovered these cameras and matched each to the Core on its network. Review the assignment, then connect.</p>
 
           <!-- Camera selection header -->
           <div class="cam-table-wrap">
@@ -924,15 +1044,15 @@
               <div class="cam-group-header">
                 <div class="cam-group-title-wrap">
                   <div class="cam-group-title">
-                    <svg class="cam-group-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                    <span class="ui-icon-nvr cam-group-icon"></span>
                     Genetec — HQ
                   </div>
                   <div class="cam-group-subtitle">genetec-hq.acme.local</div>
                 </div>
                 <div class="cam-group-meta-wrap">
-                  <div class="core-chip core-chip-readonly" data-core="HQ West">
-                    <span class="core-chip-label">Routed through</span>
-                    <span class="core-chip-value">Core — HQ West</span>
+                  <div class="cam-group-route" data-core="HQ West">
+                    <span class="cam-group-route-label">Routed through</span>
+                    <span class="cam-group-route-value">Core — HQ West</span>
                   </div>
                   <div class="cam-group-meta">3 of 4 cameras</div>
                 </div>
@@ -978,15 +1098,15 @@
               <div class="cam-group-header">
                 <div class="cam-group-title-wrap">
                   <div class="cam-group-title">
-                    <svg class="cam-group-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="3" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="8" width="10" height="3" rx="1" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="4.5" r="0.7" fill="currentColor"/><circle cx="4" cy="9.5" r="0.7" fill="currentColor"/></svg>
+                    <span class="ui-icon-nvr cam-group-icon"></span>
                     Genetec — Brooklyn
                   </div>
                   <div class="cam-group-subtitle">genetec-bk.acme.local</div>
                 </div>
                 <div class="cam-group-meta-wrap">
-                  <div class="core-chip core-chip-readonly" data-core="East Building">
-                    <span class="core-chip-label">Routed through</span>
-                    <span class="core-chip-value">Core — East Building</span>
+                  <div class="cam-group-route" data-core="East Building">
+                    <span class="cam-group-route-label">Routed through</span>
+                    <span class="cam-group-route-value">Core — East Building</span>
                   </div>
                   <div class="cam-group-meta">2 cameras</div>
                 </div>
@@ -1020,17 +1140,17 @@
           </div>
 
         </div>
-        <div class="panel-footer">
-          <button class="btn-back" onclick="goToStep(2)">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="footer">
+          <button class="ui-button default size-m" onclick="goToStep(2)">
+            <span class="ui-icon-keyboard-arrow-right back-arrow"></span>
             Back
           </button>
           <div style="display:flex; align-items:center; gap: 12px;">
             <span class="sel-pill" id="footer-sel-count" style="display:none">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l2.5 2.5L10 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="ui-icon-checkmark"></span>
               <span id="footer-sel-num">0</span> selected
             </span>
-            <button class="btn-connect" id="btn-connect" disabled onclick="goToStep(4)">
+            <button class="ui-button primary size-m" id="btn-connect" disabled onclick="goToStep(4)">
               Next
             </button>
           </div>
@@ -1039,11 +1159,12 @@
 
       <!-- ══ STEP 4: CONFIGURE CAMERAS ══ -->
       <div class="step-panel" id="panel-4">
-        <div class="panel-header">
-          <div class="panel-title">Configure cameras</div>
-          <div class="panel-subtitle">Set per-camera options before they're added to Lumana. Click a checkbox to bulk-edit multiple cameras at once.</div>
+        <div class="header">
+          <span class="title">Configure cameras</span>
+          <a class="ui-icon-close c-p" href="./integrations.html" title="Close" aria-label="Close"></a>
         </div>
-        <div class="panel-body cfg-body">
+        <div class="body cfg-body">
+          <p class="body-intro">Set per-camera options before they're added to Lumana. Click a checkbox to bulk-edit multiple cameras at once.</p>
           <div class="cfg-table-wrap">
             <table class="cfg-table">
               <thead>
@@ -1066,12 +1187,12 @@
             </table>
           </div>
         </div>
-        <div class="panel-footer">
-          <button class="btn-back" onclick="goToStep(3)">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="footer">
+          <button class="ui-button default size-m" onclick="goToStep(3)">
+            <span class="ui-icon-keyboard-arrow-right back-arrow"></span>
             Back
           </button>
-          <button class="btn-connect" onclick="finishConfig()">
+          <button class="ui-button primary size-m" onclick="finishConfig()">
             Finish
           </button>
         </div>
@@ -1080,13 +1201,13 @@
       <!-- ══ SUCCESS ══ -->
       <div id="panel-success">
         <div class="success-icon-wrap">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M7 16l6 6 12-12" stroke="#12B76A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="ui-icon-checkmark" style="font-size:32px;color:#12B76A"></span>
         </div>
         <div class="success-title" id="success-title">5 cameras connected</div>
         <div class="success-desc" id="success-desc">Your Genetec cameras have been added to Lumana, routed through 2 Cores (HQ West, East Building). Analytics will be available shortly.</div>
         <div class="success-actions">
-          <a class="btn-back" href="./integrations.html">Back to Integrations</a>
-          <a class="btn-primary" href="./bulk-edit.html">View devices</a>
+          <a class="ui-button default size-m" href="./integrations.html">Back to Integrations</a>
+          <a class="ui-button primary size-m" href="./bulk-edit.html">View devices</a>
         </div>
       </div>
 
@@ -1095,7 +1216,7 @@
 </div><!-- /.main -->
 
 <!-- Shared Core picker popover (lives outside step panels so it works on Step 2 + Step 3) -->
-<div class="move-menu" id="move-menu" style="display:none"></div>
+<div class="ui-selector-panel" id="move-menu" style="display:none"></div>
 
 <script>
   let currentStep = 1;
@@ -1138,18 +1259,18 @@
       <div class="nvr-row-grid">
         <div class="nvr-field">
           <label class="nvr-field-label">Server address</label>
-          <input class="input" type="text" placeholder="e.g. genetec.acme.local" autocomplete="off" />
+          <input class="ui-input ui-input-40" type="text" placeholder="e.g. genetec.acme.local" autocomplete="off" />
         </div>
         <div class="nvr-field">
           <label class="nvr-field-label">Username</label>
-          <input class="input" type="text" placeholder="genetec-username" autocomplete="off" />
+          <input class="ui-input ui-input-40" type="text" placeholder="genetec-username" autocomplete="off" />
         </div>
         <div class="nvr-field">
           <label class="nvr-field-label">Password</label>
           <div class="input-wrap">
-            <input class="input" type="password" placeholder="••••••••••" autocomplete="off" />
+            <input class="ui-input ui-input-40" type="password" placeholder="••••••••••" autocomplete="off" />
             <button class="input-icon-btn" type="button" onclick="togglePasswordInRow(this)" title="Show password">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/></svg>
+              <span class="ui-icon-eye"></span>
             </button>
           </div>
         </div>
@@ -1161,11 +1282,11 @@
         </div>
         <div class="nvr-row-actions">
           <button class="btn-test-conn" onclick="testNvr('${rowId}')">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0z" stroke="currentColor" stroke-width="1.3"/><path d="M4 6l1.5 1.5L8 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon-checkmark"></span>
             Test connection
           </button>
           <button class="btn-remove-nvr" onclick="removeNvr('${rowId}')" title="Remove server">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 4h8M5.5 4V3a1 1 0 011-1h1a1 1 0 011 1v1M4.5 4l.5 7a1 1 0 001 1h3a1 1 0 001-1l.5-7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon-delete"></span>
           </button>
         </div>
       </div>
@@ -1261,10 +1382,10 @@
     document.getElementById('btn-connect').disabled = totalSelected === 0;
   }
 
-  /* Get the Core name a group is currently routed through (from its chip) */
+  /* Get the Core name a group is currently routed through */
   function groupCore(group) {
-    const chip = group.querySelector('.core-chip');
-    return chip ? chip.dataset.core : null;
+    const el = group.querySelector('.cam-group-route, .ui-selector');
+    return el ? el.dataset.core : null;
   }
 
   /* Count selected cameras per Core (cameras inherit Core from their server group) */
@@ -1289,18 +1410,18 @@
 
     const menu = document.getElementById('move-menu');
     const options = CORES.filter(c => c.name !== currentCoreName);
-    let html = '<div class="move-menu-title">Route through Core</div>';
+    let inner = '<div class="menu-title">Route through Core</div>';
     if (options.length === 0) {
-      html += '<div class="move-menu-empty">No other Cores available</div>';
+      inner += '<div class="menu-empty">No other Cores available</div>';
     } else {
       options.forEach(c => {
-        html += `<div class="move-menu-option" onclick="setGroupCore('${c.name}', '${owner.dataset.tmpId}')">
+        inner += `<div class="menu-item" onclick="setGroupCore('${c.name}', '${owner.dataset.tmpId}')">
           <span>Core — ${c.name}</span>
-          <span class="move-menu-option-meta">${c.subnet}</span>
+          <span class="menu-item-meta">${c.subnet}</span>
         </div>`;
       });
     }
-    menu.innerHTML = html;
+    menu.innerHTML = '<div class="user-menu">' + inner + '</div>';
     menu.style.display = 'block';
 
     const btnRect = chip.getBoundingClientRect();
@@ -1316,37 +1437,37 @@
     if (!menu) return;
     menu.style.display = 'none';
     menu.innerHTML = '';
-    document.querySelectorAll('.core-chip.open').forEach(b => b.classList.remove('open'));
+    document.querySelectorAll('.ui-selector.open').forEach(b => b.classList.remove('open'));
   }
 
   function setGroupCore(coreName, ownerId) {
-    // ownerId may belong to a .cam-group (Step 3) or .core-assign-card (Step 2)
+    // ownerId belongs to a .core-assign-card (Step 2) since Step 3 is read-only
     const owner = document.querySelector(`[data-tmp-id="${ownerId}"]`);
     if (!owner) return;
-    const chip = owner.querySelector('.core-chip');
-    chip.dataset.core = coreName;
-    chip.querySelector('.core-chip-value').textContent = 'Core — ' + coreName;
+    const selector = owner.querySelector('.ui-selector');
+    selector.dataset.core = coreName;
+    selector.querySelector('.ui-selector-value').textContent = 'Core — ' + coreName;
     delete owner.dataset.tmpId;
     closeMoveMenu();
   }
 
-  /* Sync Step 2 Core selections into Step 3 read-only chips, then navigate. */
+  /* Sync Step 2 Core selections into Step 3 read-only route labels, then navigate. */
   function goToStep3FromCoreAssign() {
     document.querySelectorAll('.core-assign-card').forEach(card => {
       const server = card.dataset.server;
-      const sourceCore = card.querySelector('.core-chip').dataset.core;
+      const sourceCore = card.querySelector('.ui-selector').dataset.core;
       const targetGroup = document.querySelector(`.cam-group[data-server="${server}"]`);
       if (!targetGroup) return;
-      const targetChip = targetGroup.querySelector('.core-chip');
-      targetChip.dataset.core = sourceCore;
-      targetChip.querySelector('.core-chip-value').textContent = 'Core — ' + sourceCore;
+      const targetRoute = targetGroup.querySelector('.cam-group-route');
+      targetRoute.dataset.core = sourceCore;
+      targetRoute.querySelector('.cam-group-route-value').textContent = 'Core — ' + sourceCore;
     });
     goToStep(3);
   }
 
   // Close popover on outside click
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.move-menu') || e.target.closest('.core-chip')) return;
+    if (e.target.closest('.ui-selector-panel') || e.target.closest('.ui-selector')) return;
     closeMoveMenu();
   });
 
@@ -1365,9 +1486,9 @@
     const tbody = document.getElementById('cfg-tbody');
     tbody.innerHTML = '';
 
-    const okIcon   = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" fill-opacity="0.15"/><path d="M5 8l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const warnIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L1 14h14L8 1.5z" fill="currentColor" fill-opacity="0.18"/><path d="M8 6v3.5M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    const errIcon  = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" fill-opacity="0.15"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const okIcon   = '<span class="ui-icon-connected"></span>';
+    const warnIcon = '<span class="ui-icon-warning"></span>';
+    const errIcon  = '<span class="ui-icon-disconnected"></span>';
 
     selected.forEach((tr, idx) => {
       const name = tr.querySelector('.cam-name').textContent.trim();
