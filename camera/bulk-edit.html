@@ -595,6 +595,80 @@
       color: var(--text-tertiary); font-size: 13px;
     }
 
+    /* Vertical divider between subsections inside a tab. Applied to the FIRST
+       cell of every subsection except the first one — the left border draws
+       the line cleanly without any extra spacing. */
+    .review-table .sub-divider { border-left: 1px solid var(--border-default); }
+    .review-table thead .sub-divider { border-left: 1px solid var(--border-default); }
+
+    /* Core separator row — groups cameras under their recorder in every tab.
+       Spans all columns with a light-grey band that visually breaks the table
+       into per-Core sections (matches the Cameras Test pattern). */
+    .review-core-row td {
+      background: var(--bg-secondary);
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-default);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .review-core-row td.review-cam-cell { background: var(--bg-secondary); }
+    .review-core-bar {
+      display: inline-flex; align-items: center; gap: 22px;
+      font-size: 13px; color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .review-core-name {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-weight: 500; color: var(--text-primary);
+    }
+    .review-core-name-box {
+      width: 36px; height: 28px; border-radius: 4px;
+      background: #1a1e2a; color: #98A2B3;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .review-core-meta {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .review-core-meta svg { color: var(--text-tertiary); }
+    .review-core-meta.warn svg { color: #D92D20; }
+    .review-core-meta.ok svg { color: #12B76A; }
+
+    /* Read-only telemetry cell for the Cameras Test tab (no input, just text
+       with a leading status check for healthy values). */
+    .review-readonly-cell { color: var(--text-secondary); }
+    .review-readonly-cell.with-check {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--text-secondary);
+    }
+    .review-readonly-cell.with-check svg { color: #12B76A; flex-shrink: 0; }
+
+    /* Review tabs — one tab per single-camera edit panel. Each tab shows just
+       its section's columns and saves independently. */
+    .review-tabs {
+      display: flex; gap: 0;
+      padding: 0 24px;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-default);
+      overflow-x: auto;
+    }
+    .review-tab {
+      padding: 12px 14px;
+      background: none; border: none;
+      font-family: inherit; font-size: 13px; font-weight: 500;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+      transition: color 0.12s, border-color 0.12s;
+    }
+    .review-tab:hover:not(.active) { color: var(--text-secondary); }
+    .review-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+
     /* Mixed-state legend — explains the `---` and unfilled toggle semantics. */
     .bulk-legend {
       display: flex; align-items: flex-start; gap: 10px;
@@ -1563,6 +1637,10 @@
 
     <div class="review-toolbar" id="reviewToolbar"><!-- populated dynamically --></div>
 
+    <!-- One tab per single-edit panel. The active tab determines which columns
+         appear in the table below and which section is saved by the footer. -->
+    <div class="review-tabs" id="reviewTabs" role="tablist"></div>
+
     <div class="modal-body" style="padding:0;">
       <div class="review-table-wrap">
         <table class="review-table" id="reviewTable"></table>
@@ -1571,7 +1649,7 @@
 
     <div class="modal-footer">
       <button class="btn-discard" onclick="closeReviewModal()">Discard</button>
-      <button class="btn-save" onclick="closeReviewModal()">Save</button>
+      <button class="btn-save" id="reviewSaveBtn" onclick="closeReviewModal()">Save</button>
     </div>
   </div>
 </div>
@@ -1785,24 +1863,40 @@
     const pick = arr => arr[seed % arr.length];
     const sub = (seed % 2) === 0;
     return {
-      rtspPort: 554,
-      tcp: (seed % 3) === 0,
-      mainPath: '/Streaming/Channels/101',
+      // Streams (policy-level only — paths/port/codecs are device-specific
+      // and live in the single-camera edit page).
+      tcp:       (seed % 3) === 0,
       substream: sub,
-      subPath: sub ? '/Streaming/Channels/102' : '—',
-      analyticsInput: (seed % 5) === 0 ? 'Standard' : 'High quality',
+      audio:     (seed % 4) !== 0,
+      // Live view (per-profile Quality preset replaces Codec + Max kbps).
       hqEncoding: (seed % 4) !== 0,
-      hqCodec: pick(['H.264', 'H.265 / HEVC', 'MJPEG']),
-      hqMaxBitrate: 4000 + ((seed % 7) * 500),
-      storageStream: sub ? 'Sub stream' : 'Main stream',
-      storageEnabled: (seed % 6) !== 0,
-      videoRetention: pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
-      storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
-      backupStorage: (seed % 3) === 0,
-      smartStorage: (seed % 2) === 0,
+      hqQuality:  pick(['Low', 'Medium', 'High']),
+      mqEnabled:  (seed % 3) !== 0,
+      mqQuality:  pick(['Low', 'Medium', 'High']),
+      sqEnabled:  (seed % 5) !== 0,
+      sqQuality:  pick(['Low', 'Medium', 'High']),
+      // Analytics
+      analyticsInput: (seed % 5) === 0 ? 'Standard' : 'High quality',
       analyticMode: pick(['Enabled', 'Disabled', 'Thumbnails']),
       trainingMode: pick(['Customized', 'Disabled', 'Locked']),
-      advFeatures: seed % 4,
+      // Each advanced feature gets its own boolean — seeded with different
+      // moduli so the prototype's table shows realistic mixed states.
+      protectiveGear: (seed % 4) === 0,
+      forklift:       (seed % 5) === 0,
+      shoppingCart:   (seed % 6) === 0,
+      container:      (seed % 7) === 0,
+      zoneDwell:      (seed % 3) === 1,
+      fallDetection:  (seed % 4) === 1,
+      // Storage
+      storageStream:   sub ? 'Sub stream' : 'Main stream',
+      metaRetention:   pick(['7 days', '14 days', '30 days', '60 days']),
+      snapshotRetention: pick(['3 days', '7 days', '14 days']),
+      storageEnabled:  (seed % 6) !== 0,
+      videoRetention:  pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
+      storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
+      backupStorage:   (seed % 3) === 0,
+      smartStorage:    (seed % 2) === 0,
+      // Tags
       tags: pick([
         ['entrance', 'indoor'],
         ['outdoor', 'ptz'],
@@ -1810,46 +1904,145 @@
         ['warehouse', 'aisle'],
         ['exterior'],
       ]),
+      // Cameras Test — read-only stream telemetry mocks.
+      mainResolution: pick(['1280x720', '1920x1080', '2688x1520']),
+      mainFps:        pick([15, 20, 25, 30]),
+      mainCodec:      pick(['H.264', 'H.265']),
+      mainBitrate:    (0.3 + ((seed % 8) * 0.1)).toFixed(1),
+      mainDrop:       '0 %',
+      subResolution:  sub ? pick(['640x360', '720x480', '1280x720']) : '—',
+      subFps:         sub ? pick([10, 15, 20]) : 0,
+      subCodec:       sub ? pick(['H.264', 'H.265']) : '—',
+      subBitrate:     sub ? (0.1 + ((seed % 5) * 0.05)).toFixed(1) : '—',
+      subDrop:        sub ? '0 %' : '—',
+      cpuLoad:        ((seed % 5) + 2) + ' %',
     };
   }
 
-  // Column groups + columns. Each col declares an editing `type` so the
-  // renderer can emit the right input control:
-  //   - 'bool'   → toggle pill (clicks flip on/off)
-  //   - 'select' → inline <select> with `opts`
-  //   - 'text'   → inline text input
-  //   - 'number' → inline number input
+  // Column groups → subsections → columns. Mirrors the single-camera edit
+  // panel layout so the Review modal feels like that flow turned 90°.
+  //   Each col declares an editing `type` for renderCellInput:
+  //     - 'bool'   → toggle pill (clicks flip on/off)
+  //     - 'select' → inline <select> with `opts`
+  //     - 'text'   → inline text input
+  //     - 'number' → inline number input
+  //   Subsections within a tab are rendered with a vertical divider between
+  //   them so the visual grouping matches the single-edit subsection rhythm.
+  // Quality preset options used by the consolidated HQ/MQ/SQ Quality field.
+  // Replaces the per-profile Codec + Max kbps pair — easier to bulk-set and
+  // safer (no codec-compatibility surprises across mixed-vendor selections).
+  const QUALITY_OPTS = ['Low', 'Medium', 'High', 'Custom'];
+
   const REVIEW_GROUPS = [
-    { label: 'Streams', cols: [
-      { key: 'rtspPort',    label: 'RTSP port', type: 'number' },
-      { key: 'tcp',         label: 'TCP',       type: 'bool' },
-      { key: 'mainPath',    label: 'Main path', type: 'text' },
-      { key: 'substream',   label: 'Substream', type: 'bool' },
-      { key: 'subPath',     label: 'Sub path',  type: 'text' },
+    // Stream health — read-only telemetry view. Lives first because reviewers
+    // typically open the Review modal to triage which cameras are healthy
+    // before deciding which settings to change.
+    { label: 'Stream health', readonly: true, subsections: [
+      { label: 'Main stream', cols: [
+        { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
+        { key: 'mainFps',        label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'mainCodec',      label: 'Codec',          type: 'readonly' },
+        { key: 'mainBitrate',    label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'mainDrop',       label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: 'Sub stream', cols: [
+        { key: 'subResolution',  label: 'Resolution',     type: 'readonly' },
+        { key: 'subFps',         label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'subCodec',       label: 'Codec',          type: 'readonly' },
+        { key: 'subBitrate',     label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'subDrop',        label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: ' ', cols: [
+        { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
+      ]},
     ]},
-    { label: 'Live view', cols: [
-      { key: 'hqEncoding',   label: 'Encoding',     type: 'bool' },
-      { key: 'hqCodec',      label: 'HQ codec',     type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
-      { key: 'hqMaxBitrate', label: 'HQ max (kbps)', type: 'number' },
+    { label: 'Streams', subsections: [
+      // Source: just policy-level toggles. RTSP paths and ports were removed
+      // because they're vendor- and device-specific; bulk-setting them risks
+      // breaking cameras of a different make than the one whose path you typed.
+      { label: 'Source', cols: [
+        { key: 'substream', label: 'Substream', type: 'bool' },
+        { key: 'tcp',       label: 'TCP',       type: 'bool' },
+        { key: 'audio',     label: 'Audio',     type: 'bool' },
+      ]},
     ]},
-    { label: 'Analytics', cols: [
-      { key: 'analyticsInput', label: 'Input',         type: 'select', opts: ['High quality', 'Standard'] },
-      { key: 'analyticMode',   label: 'Mode',          type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'] },
-      { key: 'trainingMode',   label: 'Training',      type: 'select', opts: ['Customized', 'Disabled', 'Locked'] },
-      { key: 'advFeatures',    label: 'Adv. features', type: 'number' },
+    { label: 'Live view', subsections: [
+      // Per-profile encoding compressed into a single Quality preset per tab.
+      // Codec selection removed (compatibility risk — not all cameras support
+      // every codec). Reviewers who need fine-grained bitrate tuning go to
+      // the single-camera edit page.
+      { label: 'HQ', cols: [
+        { key: 'hqEncoding', label: 'Encoding', type: 'bool' },
+        { key: 'hqQuality',  label: 'Quality',  type: 'select', opts: QUALITY_OPTS },
+      ]},
+      { label: 'MQ', cols: [
+        { key: 'mqEnabled', label: 'Enabled', type: 'bool' },
+        { key: 'mqQuality', label: 'Quality', type: 'select', opts: QUALITY_OPTS },
+      ]},
+      { label: 'SQ', cols: [
+        { key: 'sqEnabled', label: 'Enabled', type: 'bool' },
+        { key: 'sqQuality', label: 'Quality', type: 'select', opts: QUALITY_OPTS },
+      ]},
     ]},
-    { label: 'Storage', cols: [
-      { key: 'storageEnabled',  label: 'Enabled',   type: 'bool' },
-      { key: 'storageStream',   label: 'Stream',    type: 'select', opts: ['Sub stream', 'Main stream'] },
-      { key: 'videoRetention',  label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
-      { key: 'storageSchedule', label: 'Schedule',  type: 'select', opts: ['All times', 'Business hours', 'Custom'] },
-      { key: 'backupStorage',   label: 'Backup',    type: 'bool' },
-      { key: 'smartStorage',    label: 'Smart',     type: 'bool' },
+    { label: 'Analytics', subsections: [
+      { label: 'Analytics input', cols: [
+        { key: 'analyticsInput', label: 'Source', type: 'select', opts: ['High quality', 'Standard'] },
+      ]},
+      { label: 'Behavior', cols: [
+        { key: 'analyticMode', label: 'Mode',     type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'] },
+        { key: 'trainingMode', label: 'Training', type: 'select', opts: ['Customized', 'Disabled', 'Locked'] },
+      ]},
+      // Every advanced detection feature gets its own toggle column so
+      // reviewers can compare and bulk-set them individually.
+      { label: 'Advanced features', cols: [
+        { key: 'protectiveGear', label: 'Protective gear',         type: 'bool' },
+        { key: 'forklift',       label: 'Forklift',                type: 'bool' },
+        { key: 'shoppingCart',   label: 'Shopping cart',           type: 'bool' },
+        { key: 'container',      label: 'Container',               type: 'bool' },
+        { key: 'zoneDwell',      label: 'Zone Dwell',              type: 'bool' },
+        { key: 'fallDetection',  label: 'Advanced fall detection', type: 'bool' },
+      ]},
     ]},
-    { label: 'Tags', cols: [
-      { key: 'tags', label: 'Tags', type: 'text' },
+    { label: 'Storage', subsections: [
+      { label: 'Storage input', cols: [
+        { key: 'storageStream', label: 'Stream', type: 'select', opts: ['Sub stream', 'Main stream'] },
+      ]},
+      { label: 'Data retention', cols: [
+        { key: 'metaRetention',     label: 'Search / alerts', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
+        { key: 'snapshotRetention', label: 'Snapshots',       type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
+      ]},
+      { label: 'Video storage', cols: [
+        { key: 'storageEnabled',  label: 'Enabled',   type: 'bool' },
+        { key: 'videoRetention',  label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+        { key: 'storageSchedule', label: 'Schedule',  type: 'select', opts: ['All times', 'Business hours', 'Custom'] },
+      ]},
+      { label: 'Backup', cols: [
+        { key: 'backupStorage', label: 'Enabled', type: 'bool' },
+      ]},
+      { label: 'Smart storage', cols: [
+        { key: 'smartStorage', label: 'Enabled', type: 'bool' },
+      ]},
+    ]},
+    { label: 'Tags', subsections: [
+      { label: 'Tags', cols: [
+        { key: 'tags', label: 'Tags', type: 'text' },
+      ]},
     ]},
   ];
+
+  // Per-recorder display metadata for the Core separator rows. In a real app
+  // this would come from the Core API; here we mock it deterministically.
+  const CORES = {
+    'Main-NVR-01':  { display: 'Demo Core', eth1: '1000 Mbps', eth2: null, load: '18.59%' },
+    'South-NVR-02': { display: 'Core 2',    eth1: '1000 Mbps', eth2: null, load: '9.63%' },
+    'Wh-NVR-03':    { display: 'Core 3',    eth1: '100 Mbps',  eth2: '100 Mbps', load: '12.4%' },
+  };
+
+  // Flatten helper — every place in the renderer that used the old
+  // `group.cols` array can use this to get a flat columns list.
+  function colsOf(group) {
+    return group.subsections.flatMap(s => s.cols);
+  }
 
   // In-memory edit state. We seed once per camera from settingsFor() and then
   // mutate from cell + bulk-row edits. Re-rendering uses these effective values.
@@ -1875,6 +2068,20 @@
     const isBulk = camId === '__bulk__';
     const dataAttrs = `data-cam="${camId}" data-key="${col.key}"`;
 
+    // Read-only telemetry (Cameras Test tab). The bulk row hides for these
+    // tabs entirely, so this branch only fires for data rows.
+    if (col.type === 'readonly') {
+      return `<span class="review-readonly-cell">${value == null ? '—' : value}</span>`;
+    }
+    if (col.type === 'readonly-check') {
+      const isDash = value === '—' || value === '0';
+      if (isDash) return `<span class="review-readonly-cell">${value}</span>`;
+      return `<span class="review-readonly-cell with-check">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+        ${value}
+      </span>`;
+    }
+
     if (col.type === 'bool') {
       if (isBulk) {
         return `<button type="button" class="review-cell-bool" ${dataAttrs}>Set all</button>`;
@@ -1897,12 +2104,43 @@
     return `<input class="review-cell-input" type="${col.type === 'number' ? 'number' : 'text'}" ${dataAttrs} value="${displayVal == null ? '' : displayVal}" placeholder="${placeholder}">`;
   }
 
+  // Which review tab is currently active. Reset to first tab each time the
+  // modal opens (see openReviewModal).
+  let activeReviewTab = 0;
+
+  function renderReviewTabs() {
+    const wrap = document.getElementById('reviewTabs');
+    wrap.innerHTML = REVIEW_GROUPS.map((g, i) =>
+      `<button type="button" class="review-tab${i === activeReviewTab ? ' active' : ''}" role="tab" data-tab="${i}" onclick="selectReviewTab(${i})">${g.label}</button>`
+    ).join('');
+  }
+
+  function selectReviewTab(i) {
+    if (i === activeReviewTab) return;
+    activeReviewTab = i;
+    renderReviewTabs();
+    renderReviewTable();
+    updateReviewSaveLabel();
+  }
+
+  function updateReviewSaveLabel() {
+    const btn = document.getElementById('reviewSaveBtn');
+    if (!btn) return;
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp) { btn.textContent = 'Save'; return; }
+    // Read-only tabs (Cameras Test) have nothing to save — switch to a single
+    // "Close" affordance instead.
+    btn.textContent = grp.readonly ? 'Close' : `Save ${grp.label}`;
+  }
+
   function renderReviewTable() {
     const tbl = document.getElementById('reviewTable');
     const tb  = document.getElementById('reviewToolbar');
     const cams = [...selected]
       .map(id => allDevices.find(d => d.id === id))
       .filter(Boolean);
+    // Only the active tab's group renders — each tab is independent so saves
+    // are scoped to one section at a time.
 
     // ── Toolbar chips (location summary, selection count, varying-fields hint).
     const locsTouched = new Set(
@@ -1911,6 +2149,10 @@
     const locLabel = locsTouched.size === 0 ? '—'
       : locsTouched.size === 1 ? [...locsTouched][0]
       : `${locsTouched.size} locations`;
+
+    const activeGroup = REVIEW_GROUPS[activeReviewTab];
+    const activeSubsections = activeGroup?.subsections || [];
+    const activeColsCount = activeSubsections.reduce((a, s) => a + s.cols.length, 0);
 
     tb.innerHTML = `
       <span class="review-chip">
@@ -1929,11 +2171,13 @@
         <span class="review-chip-icon ok">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
         </span>
-        <span>Total compared: <span class="review-chip-label">${cams.length * REVIEW_GROUPS.reduce((a, g) => a + g.cols.length, 0)} values</span></span>
+        <span>${REVIEW_GROUPS[activeReviewTab]?.label || ''} fields: <span class="review-chip-label">${activeColsCount} × ${cams.length} values</span></span>
       </span>
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
-        Fields that vary across cameras will appear as <code style="background:rgba(67,103,246,0.08);padding:0 4px;border-radius:3px;color:var(--accent-primary);font-weight:600;">---</code> in the editor.
+        ${activeGroup?.readonly
+          ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check. Switch to another tab to edit settings.'
+          : 'Save applies just this tab — other tabs keep their own pending changes.'}
       </span>
     `;
 
@@ -1946,53 +2190,101 @@
     const locOfId = {};
     locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
 
-    // Header: group row + columns row + edit column.
+    // Header: subsection label row + column label row.
+    // The FIRST column of every subsection except the first one carries
+    // .sub-divider so a vertical line draws between the subsections.
     let row1 = '<tr><th class="review-cam-cell" rowspan="2">Camera</th>';
     let row2 = '<tr>';
-    for (const g of REVIEW_GROUPS) {
-      row1 += `<th colspan="${g.cols.length}">${g.label}</th>`;
-      for (const c of g.cols) row2 += `<th>${c.label}</th>`;
-    }
-    row1 += '<th rowspan="2" class="review-edit-cell" aria-label="Edit"></th></tr>';
+    activeSubsections.forEach((sub, si) => {
+      const divider = si > 0 ? ' class="sub-divider"' : '';
+      row1 += `<th colspan="${sub.cols.length}"${divider}>${sub.label}</th>`;
+      sub.cols.forEach((c, ci) => {
+        const cellDivider = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
+        row2 += `<th${cellDivider}>${c.label}</th>`;
+      });
+    });
+    row1 += '</tr>';
     row2 += '</tr>';
 
-    // Bulk-apply row — the values you set here propagate to every selected
-    // camera in the column below.
-    let bulkRow = `<tr class="review-bulk-row"><td class="review-cam-cell">
-        <span class="review-bulk-label">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><polyline points="20 17 15 12 20 7"/></svg>
-          Apply to all ${cams.length}
-        </span>
-      </td>`;
-    for (const g of REVIEW_GROUPS) {
-      for (const c of g.cols) {
-        bulkRow += `<td>${renderCellInput('__bulk__', c, null)}</td>`;
-      }
-    }
-    bulkRow += '<td></td></tr>';
-
-    // Body
-    let body = bulkRow;
-    for (const cam of cams) {
-      const s = getEffective(cam.id);
-      body += `<tr><td class="review-cam-cell">
-          <div class="review-cam-content">
-            <div class="review-cam-thumb"></div>
-            <div class="review-cam-text">
-              <span class="review-cam-name">${cam.name}</span>
-              <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
-            </div>
-          </div>
+    // Bulk-apply row — values set here propagate to every selected camera in
+    // the column below. Skipped for read-only tabs (Cameras Test).
+    let body = '';
+    const isReadonly = !!activeGroup?.readonly;
+    if (!isReadonly) {
+      let bulkRow = `<tr class="review-bulk-row"><td class="review-cam-cell">
+          <span class="review-bulk-label">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><polyline points="20 17 15 12 20 7"/></svg>
+            Apply to all ${cams.length}
+          </span>
         </td>`;
-      for (const g of REVIEW_GROUPS) {
-        for (const c of g.cols) {
-          body += `<td>${renderCellInput(cam.id, c, s[c.key])}</td>`;
-        }
+      activeSubsections.forEach((sub, si) => {
+        sub.cols.forEach((c, ci) => {
+          const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
+          bulkRow += `<td${cls}>${renderCellInput('__bulk__', c, null)}</td>`;
+        });
+      });
+      bulkRow += '</tr>';
+      body += bulkRow;
+    }
+
+    // Group cameras by Core (recorder) so we can emit a Core separator row
+    // between each group. Preserves selection order within each Core.
+    const camsByCore = new Map();
+    for (const cam of cams) {
+      const key = cam.rec || '__unknown__';
+      if (!camsByCore.has(key)) camsByCore.set(key, []);
+      camsByCore.get(key).push(cam);
+    }
+
+    const totalSpan = 1 + activeColsCount; // camera column + content columns
+
+    for (const [coreKey, coreCams] of camsByCore) {
+      const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
+      // Core separator row — spans the full width, shows Core name + ethernet
+      // status + total load. Matches the Cameras Test modal aesthetic.
+      body += `<tr class="review-core-row"><td class="review-cam-cell" colspan="${totalSpan}">
+        <span class="review-core-bar">
+          <span class="review-core-name">
+            <span class="review-core-name-box">
+              <svg width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" ry="2"/><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/></svg>
+            </span>
+            ${meta.display}
+          </span>
+          <span class="review-core-meta ${meta.eth1 ? 'ok' : 'warn'}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="6" rx="1"/><rect x="5" y="15" width="14" height="6" rx="1"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+            Ethernet 1: ${meta.eth1 || '—'}
+          </span>
+          <span class="review-core-meta ${meta.eth2 ? 'ok' : 'warn'}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="6" rx="1"/><rect x="5" y="15" width="14" height="6" rx="1"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+            Ethernet 2: ${meta.eth2 || '—'}
+          </span>
+          <span class="review-core-meta ok">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+            Total load: ${meta.load}
+          </span>
+        </span>
+      </td></tr>`;
+
+      // Then this Core's cameras.
+      for (const cam of coreCams) {
+        const s = getEffective(cam.id);
+        body += `<tr><td class="review-cam-cell">
+            <div class="review-cam-content">
+              <div class="review-cam-thumb"></div>
+              <div class="review-cam-text">
+                <span class="review-cam-name">${cam.name}</span>
+                <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
+              </div>
+            </div>
+          </td>`;
+        activeSubsections.forEach((sub, si) => {
+          sub.cols.forEach((c, ci) => {
+            const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
+            body += `<td${cls}>${renderCellInput(cam.id, c, s[c.key])}</td>`;
+          });
+        });
+        body += '</tr>';
       }
-      body += `<td class="review-edit-cell"><a class="review-edit-link" href="/camera/edit" title="Edit camera settings">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-      </a></td>`;
-      body += '</tr>';
     }
 
     tbl.innerHTML = `<thead>${row1}${row2}</thead><tbody>${body}</tbody>`;
@@ -2035,7 +2327,7 @@
     tbl.addEventListener('change', e => {
       const t = e.target;
       if (!t.dataset || !t.dataset.cam || !t.dataset.key) return;
-      const col = REVIEW_GROUPS.flatMap(g => g.cols).find(c => c.key === t.dataset.key);
+      const col = REVIEW_GROUPS.flatMap(g => colsOf(g)).find(c => c.key === t.dataset.key);
       if (!col) return;
       let value = t.value;
       if (col.type === 'number') value = value === '' ? '' : Number(value);
@@ -2075,7 +2367,13 @@
 
   function openReviewModal() {
     if (selected.size === 0) return;
+    // Reset to the first tab each time the modal opens so reviewers always
+    // start on Streams. Section-scoped pending changes (live-settings + bulk
+    // state) persist across opens.
+    activeReviewTab = 0;
+    renderReviewTabs();
     renderReviewTable();
+    updateReviewSaveLabel();
     document.getElementById('reviewOverlay').classList.add('open');
     document.body.style.overflow = 'hidden';
     document.querySelector('.sidebar')?.setAttribute('inert', '');
