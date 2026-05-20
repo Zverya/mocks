@@ -1084,13 +1084,12 @@
   <span class="sel-count" id="selCount">Cameras selected</span>
   <button class="sel-link" onclick="selectAll()">Select all</button>
   <span class="sel-spacer"></span>
+  <!-- Single primary action: the Review modal now contains both the
+       diagnostic Stream health tab and the per-section edit tabs, so a
+       single button covers both flows. -->
   <button class="sel-btn primary" onclick="openReviewModal()">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    Review selected
-  </button>
-  <button class="sel-btn primary" onclick="openModal()">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-    Edit selected
+    Review and edit
   </button>
   <button class="sel-close" title="Clear selection" onclick="clearSelection()">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1615,7 +1614,7 @@
     </div><!-- /modal-body -->
 
     <div class="modal-footer">
-      <button class="btn-discard" onclick="closeModal()">Discard</button>
+      <button class="btn-discard" onclick="closeModal()">Cancel</button>
       <button class="btn-save" id="saveBtn">Apply changes</button>
     </div>
 
@@ -1648,7 +1647,7 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn-discard" onclick="closeReviewModal()">Discard</button>
+      <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
       <button class="btn-save" id="reviewSaveBtn" onclick="closeReviewModal()">Save</button>
     </div>
   </div>
@@ -1934,28 +1933,6 @@
   const QUALITY_OPTS = ['Low', 'Medium', 'High', 'Custom'];
 
   const REVIEW_GROUPS = [
-    // Stream health — read-only telemetry view. Lives first because reviewers
-    // typically open the Review modal to triage which cameras are healthy
-    // before deciding which settings to change.
-    { label: 'Stream health', readonly: true, subsections: [
-      { label: 'Main stream', cols: [
-        { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
-        { key: 'mainFps',        label: 'FPS (Hz)',       type: 'readonly' },
-        { key: 'mainCodec',      label: 'Codec',          type: 'readonly' },
-        { key: 'mainBitrate',    label: 'Bitrate (Mbps)', type: 'readonly-check' },
-        { key: 'mainDrop',       label: 'Drop',           type: 'readonly-check' },
-      ]},
-      { label: 'Sub stream', cols: [
-        { key: 'subResolution',  label: 'Resolution',     type: 'readonly' },
-        { key: 'subFps',         label: 'FPS (Hz)',       type: 'readonly' },
-        { key: 'subCodec',       label: 'Codec',          type: 'readonly' },
-        { key: 'subBitrate',     label: 'Bitrate (Mbps)', type: 'readonly-check' },
-        { key: 'subDrop',        label: 'Drop',           type: 'readonly-check' },
-      ]},
-      { label: ' ', cols: [
-        { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
-      ]},
-    ]},
     { label: 'Streams', subsections: [
       // Source: just policy-level toggles. RTSP paths and ports were removed
       // because they're vendor- and device-specific; bulk-setting them risks
@@ -2026,6 +2003,27 @@
     { label: 'Tags', subsections: [
       { label: 'Tags', cols: [
         { key: 'tags', label: 'Tags', type: 'text' },
+      ]},
+    ]},
+    // Stream health — read-only telemetry view, kept at the end so the
+    // editing tabs lead the modal and the diagnostic view is the last stop.
+    { label: 'Stream health', readonly: true, subsections: [
+      { label: 'Main stream', cols: [
+        { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
+        { key: 'mainFps',        label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'mainCodec',      label: 'Codec',          type: 'readonly' },
+        { key: 'mainBitrate',    label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'mainDrop',       label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: 'Sub stream', cols: [
+        { key: 'subResolution',  label: 'Resolution',     type: 'readonly' },
+        { key: 'subFps',         label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'subCodec',       label: 'Codec',          type: 'readonly' },
+        { key: 'subBitrate',     label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'subDrop',        label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: ' ', cols: [
+        { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
       ]},
     ]},
   ];
