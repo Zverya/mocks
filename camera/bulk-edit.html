@@ -1991,14 +1991,18 @@
           <!-- RIGHT — the original Manual / Randomise flow, unchanged. -->
           <div class="pw-split-left">
             <div class="pw-form">
-              <p class="pw-intro">Change username and password for the cameras you've selected.</p>
+              <p class="pw-intro">
+                The new password is written to <strong>each camera's local
+                credentials</strong> and to the <strong>password Lumana uses
+                to authenticate</strong> — both stay in sync.
+              </p>
 
               <!-- Manual option (selected by default) -->
               <div class="pw-radio-card selected" data-pw-mode="manual" onclick="setPwMode('manual')">
                 <label class="pw-radio-row" onclick="event.stopPropagation();">
                   <input type="radio" name="pwMode" value="manual" checked>
                   <span class="pw-radio-dot" aria-hidden="true"></span>
-                  <span class="pw-radio-label">Change password for all cameras manually</span>
+                  <span class="pw-radio-label">Set the same password on every selected camera</span>
                 </label>
                 <div class="pw-manual-fields" onclick="event.stopPropagation();">
                   <div class="pw-field">
@@ -2024,8 +2028,8 @@
                   <input type="radio" name="pwMode" value="randomise">
                   <span class="pw-radio-dot" aria-hidden="true"></span>
                   <span class="pw-radio-label">
-                    Randomise
-                    <span class="pw-help">Allow Lumana to create a different password for each selected camera.</span>
+                    Generate a unique password per camera
+                    <span class="pw-help">Download the list after the change to keep a record.</span>
                   </span>
                 </label>
               </div>
