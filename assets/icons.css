@@ -64,6 +64,8 @@
 /* ── Actions ── */
 .lic-edit          { -webkit-mask-image: url('/assets/icons/edit.svg');                mask-image: url('/assets/icons/edit.svg'); }
 .lic-delete        { -webkit-mask-image: url('/assets/icons/delete.svg');              mask-image: url('/assets/icons/delete.svg'); }
+.lic-share         { -webkit-mask-image: url('/assets/icons/share.svg');               mask-image: url('/assets/icons/share.svg'); }
+.lic-save          { -webkit-mask-image: url('/assets/icons/save.svg');                mask-image: url('/assets/icons/save.svg'); }
 .lic-copy          { -webkit-mask-image: url('/assets/icons/copy.svg');                mask-image: url('/assets/icons/copy.svg'); }
 .lic-plus          { -webkit-mask-image: url('/assets/icons/plus.svg');                mask-image: url('/assets/icons/plus.svg'); }
 .lic-minus         { -webkit-mask-image: url('/assets/icons/minus.svg');               mask-image: url('/assets/icons/minus.svg'); }
@@ -86,3 +88,29 @@
 .lic-14 { width: 14px; height: 14px; }
 .lic-16 { width: 16px; height: 16px; }
 .lic-24 { width: 24px; height: 24px; }
+
+/* ── Video player controls ──
+   Mirrors lumix-cloud/frontend/projects/web/src/assets/player/*.svg so the
+   prototype's timeline buttons match the real app's playback toolbar. */
+.lic-player-play       { -webkit-mask-image: url('/assets/icons/player-play.svg');        mask-image: url('/assets/icons/player-play.svg'); }
+.lic-player-pause      { -webkit-mask-image: url('/assets/icons/player-pause.svg');       mask-image: url('/assets/icons/player-pause.svg'); }
+.lic-player-forward    { -webkit-mask-image: url('/assets/icons/player-forward.svg');     mask-image: url('/assets/icons/player-forward.svg'); }
+.lic-player-backward   { -webkit-mask-image: url('/assets/icons/player-backward.svg');    mask-image: url('/assets/icons/player-backward.svg'); }
+.lic-player-fullscreen { -webkit-mask-image: url('/assets/icons/player-full-screen.svg'); mask-image: url('/assets/icons/player-full-screen.svg'); }
+.lic-player-snapshot   { -webkit-mask-image: url('/assets/icons/player-snapshot.svg');    mask-image: url('/assets/icons/player-snapshot.svg'); }
+
+/* ── PTZ controls ──
+   Canonical PTZ glyphs from the repo (frontend/projects/web/src/assets/icons).
+   .lic-ptz-arrow points left by default; rotate via .lic-rot-{90,180,270}
+   for up/right/down. */
+.lic-ptz-arrow         { -webkit-mask-image: url('/assets/icons/ptz-arrow.svg');          mask-image: url('/assets/icons/ptz-arrow.svg'); }
+.lic-ptz-home          { -webkit-mask-image: url('/assets/icons/ptz-home.svg');           mask-image: url('/assets/icons/ptz-home.svg'); }
+.lic-ptz-zoom-in       { -webkit-mask-image: url('/assets/icons/ptz-zoom-in.svg');        mask-image: url('/assets/icons/ptz-zoom-in.svg'); }
+.lic-ptz-zoom-out      { -webkit-mask-image: url('/assets/icons/ptz-zoom-out.svg');       mask-image: url('/assets/icons/ptz-zoom-out.svg'); }
+.lic-reset-zoom        { -webkit-mask-image: url('/assets/icons/camera-control-resetzoom.svg'); mask-image: url('/assets/icons/camera-control-resetzoom.svg'); }
+
+/* Rotation modifiers (paired with any .lic-*; use on direction-agnostic
+   glyphs like .lic-ptz-arrow which points left by default). */
+.lic-rot-90  { transform: rotate(90deg); }
+.lic-rot-180 { transform: rotate(180deg); }
+.lic-rot-270 { transform: rotate(270deg); }
