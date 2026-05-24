@@ -1,0 +1,66 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * tokens.css — design tokens shared across every prototype page.
+ *
+ * These are the only colors, type sizes, and spacing values you should touch
+ * when matching the prototype to the real Lumana app. Each token below maps
+ * 1:1 to a real lumix-cloud SCSS variable (commented inline). When eng picks
+ * the prototype up, they should be able to drop in the real `--color-*`
+ * tokens and have visual parity.
+ *
+ * Repo source of truth (for handoff):
+ *   github.com/lumanaai/lumix-cloud → frontend/projects/ui/src/lib/styles/
+ *
+ * Loaded BEFORE every other prototype stylesheet.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/* Typography — Satoshi matches the real app (assets/fonts/Satoshi in lumix-cloud). */
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
+
+:root {
+  /* ── Color: text (maps to Lumana --color-text-* tokens) ── */
+  --text-primary:   #101828;  /* --color-text-default */
+  --text-secondary: #344054;  /* --color-text-default-bolder (rough) */
+  --text-tertiary:  #667085;  /* --color-text-subtle */
+  --text-muted:     #98A2B3;  /* --color-text-subtlest */
+
+  /* ── Color: surface elevation (maps to Lumana --color-elevation-surface-*) ──
+     The real app uses a 3-tier elevation system. Modal body sits on a slightly
+     darker surface than its header/footer. */
+  --bg-primary:   #FFFFFF;    /* --color-elevation-surface-default */
+  --bg-secondary: #F9FAFB;    /* --color-elevation-surface-subtle */
+  --bg-tertiary:  #F2F4F7;    /* --color-elevation-surface-subtlest */
+
+  /* ── Color: borders ── */
+  --border-default: #EAECF0;  /* --color-border-default */
+  --border-subtle:  #F2F4F7;  /* --color-border-subtle */
+
+  /* ── Color: brand accent (Lumana blue) ──
+     The fill (#4367F6) and border (#3456E0) are intentionally different —
+     border is one stop darker so primary buttons get the subtle 1px outline. */
+  --accent-primary:        #4367F6;
+  --accent-primary-border: #3456E0;
+  --accent-primary-hover:  #3456E0;
+  --accent-primary-subtle: #EFF4FF;  /* --color-background-button-primary-subtle */
+
+  /* ── Color: status (maps to real app's semantic palette) ── */
+  --status-ok:   #12B76A;
+  --status-warn: #F59E0B;
+  --status-err:  #D92D20;
+
+  /* ── Shadow: card / popover / modal elevation ── */
+  --shadow-sm:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 1px 3px rgba(16, 24, 40, 0.10);
+  --shadow-md:
+    0 2px 4px -2px rgba(15, 23, 42, 0.06),
+    0 4px 8px -2px rgba(15, 23, 42, 0.10);
+  --shadow-lg:
+    0 8px 24px -4px rgba(16, 24, 40, 0.12),
+    0 20px 48px -8px rgba(16, 24, 40, 0.10);
+
+  /* ── Legacy aliases used by edit.html (kept for back-compat — the canonical
+     names are --status-ok / --status-warn). New code should prefer those. ── */
+  --accent-green:        var(--status-ok);
+  --accent-green-subtle: #BBF7D0;
+  --accent-amber:        var(--status-warn);
+}

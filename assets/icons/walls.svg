@@ -1,0 +1,20 @@
+<svg width="24" height="25" viewBox="0 0 24 25" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <path fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M3.25 3.979H10.4091V11.1381H3.25V3.979ZM4.84091 5.56991V9.54719H8.81818V5.56991H4.84091Z"
+          fill="currentColor"
+    />
+    <path fill-rule="evenodd" clip-rule="evenodd"
+          d="M13.5909 3.979H20.75V11.1381H13.5909V3.979ZM15.1818 5.56991V9.54719H19.1591V5.56991H15.1818Z"
+          fill="currentColor"
+    />
+    <path fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M3.25 14.3199H10.4091V21.479H3.25V14.3199ZM4.84091 15.9108V19.8881H8.81818V15.9108H4.84091Z"
+          fill="currentColor"
+    />
+    <path fill-rule="evenodd" clip-rule="evenodd"
+          d="M13.5909 14.3199H20.75V21.479H13.5909V14.3199ZM15.1818 15.9108V19.8881H19.1591V15.9108H15.1818Z"
+          fill="currentColor"
+    />
+</svg>

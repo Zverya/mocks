@@ -1,0 +1,72 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * components.css — reusable Lumana components for the prototype.
+ *
+ * Currently extracted:
+ *   - .sidebar (+ .sb-* children): the 64px left nav
+ *
+ * Each block is annotated against its real-app counterpart so eng can map
+ * directly. Add new components here as they get extracted.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/* ══ SIDEBAR (left global nav, 64px) ══════════════════════════════════════════
+ * Mirrors the real Lumana app shell. Sticky so it survives main-area scroll.
+ * Mount via JS: <div data-mount="sidebar" data-active="cameras"></div>
+ * Active values supported: organization | cameras | search | alerts |
+ *   monitoring | dashboards | walls | archive | reports | folder
+ * ──────────────────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 64px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-default);
+  display: flex; flex-direction: column; align-items: center;
+  flex-shrink: 0; z-index: 10;
+  justify-content: space-between;
+  position: sticky; top: 0; height: 100vh;
+  align-self: flex-start;
+}
+.sb-top, .sb-bottom {
+  display: flex; flex-direction: column; align-items: center;
+  width: 100%;
+}
+.sb-logo {
+  width: 64px; height: 80px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px 24px 24px;
+  color: var(--text-primary);
+}
+.sb-icon {
+  width: 64px; height: 48px;
+  border-right: 1px solid var(--border-default);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  text-decoration: none;
+}
+.sb-icon:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+.sb-icon.active {
+  /* The accent-tinted background reads as "you are here" without darkening
+     the rest of the rail. Border-right stays the default token so the active
+     item doesn't pop out of the column. */
+  background: #E1E6FA;
+  color: var(--accent-primary);
+  border-right-color: var(--border-default);
+}
+.sb-separator { width: 100%; padding: 8px 24px; }
+.sb-separator-line {
+  height: 1px;
+  background: var(--border-default);
+  width: 100%;
+}
+.sb-avatar {
+  width: 32px; height: 32px;
+  border-radius: 200px;
+  background: #BBF7D0;
+  color: var(--text-secondary);
+  font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  margin: 24px 0;
+}

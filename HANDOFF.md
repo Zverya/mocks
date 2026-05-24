@@ -1,0 +1,209 @@
+# Camera Settings Restructure — Dev Handoff
+
+This is a static-HTML prototype hosted on Cloudflare Workers + Static Assets.
+There is **no build step**: every page is plain `.html` + `.css` + `.js` you can
+`view-source` and read top-to-bottom.
+
+The intent is that an engineer can open any page, find the marker that says
+"this maps to <real Lumana SCSS variable>", and port it 1:1 into
+`lumanaai/lumix-cloud` without re-deriving styles or copy-pasting markup.
+
+---
+
+## 1. Pages
+
+| Path                     | Purpose                                                          |
+| ------------------------ | ---------------------------------------------------------------- |
+| `camera/index.html`      | Single-camera live view with PTZ presets flow                    |
+| `camera/edit.html`       | Per-camera settings editor (Details, Streams, Storage, …)        |
+| `camera/bulk-edit.html`  | Devices list + bulk-edit modal + Review modal                    |
+
+Each page links the three shared stylesheets below in `<head>`:
+
+```html
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/icons.css">
+<link rel="stylesheet" href="/assets/components.css">
+```
+
+---
+
+## 2. Shared assets
+
+Everything in `/assets/` is the source of truth — change once, every page picks
+it up. Don't re-inline these into individual pages.
+
+### `assets/tokens.css` — design tokens
+
+`:root` custom properties for **color, type, spacing, shadow**. Every token is
+annotated inline with the real lumix-cloud SCSS variable it maps to. Examples:
+
+| Prototype token            | Real Lumana variable                            |
+| -------------------------- | ----------------------------------------------- |
+| `--text-primary`           | `--color-text-default`                          |
+| `--text-tertiary`          | `--color-text-subtle`                           |
+| `--bg-primary`             | `--color-elevation-surface-default`             |
+| `--bg-secondary`           | `--color-elevation-surface-subtle`              |
+| `--bg-tertiary`            | `--color-elevation-surface-subtlest`            |
+| `--border-default`         | `--color-border-default`                        |
+| `--accent-primary`         | `--color-background-button-primary` (`#4367F6`) |
+| `--accent-primary-border`  | one-stop-darker outline on primary CTA (`#3456E0`) |
+| `--accent-primary-subtle`  | `--color-background-button-primary-subtle`      |
+| `--status-ok / warn / err` | semantic status palette                         |
+
+**Note on the accent**: fill is `#4367F6`, border is `#3456E0`. They are
+intentionally different so the primary CTA gets a subtle 1px outline. Don't
+collapse them.
+
+Legacy aliases (`--accent-green`, `--accent-amber`, `--accent-green-subtle`)
+exist for back-compat with edit.html and point at the canonical `--status-*`
+tokens — new code should use `--status-*` directly.
+
+### `assets/icons.css` — icon system
+
+Every nav/inline icon uses a single CSS-mask pattern:
+
+```html
+<i class="lic lic-camera"></i>          <!-- 20px (default) -->
+<i class="lic lic-edit lic-16"></i>     <!-- 16px variant -->
+```
+
+- `.lic` is the base (mask config, `background-color: currentColor`).
+- `.lic-<name>` points the mask at `/assets/icons/<name>.svg`.
+- Size variants: `.lic-12`, `.lic-13`, `.lic-14`, `.lic-16`, `.lic-24`.
+
+Because the icon is tinted via `currentColor`, **any container that changes
+`color` automatically retints the icon** — see the sidebar's hover/active.
+
+Two intentional substitutions vs. the lumix-cloud repo's icon set:
+
+- `.lic-camera` → `cameras-cat.svg` (video-camera silhouette). The repo's
+  `camera.svg` is a still-photo shape and is wrong for the nav. The still-photo
+  shape is still available as `.lic-camera-still` if a context calls for it.
+- `.lic-x` → local `close.svg` (plain Material-style X, two crossed strokes).
+  The repo only ships `x-circle.svg`, which is the wrong semantic for a close
+  affordance in a modal header / toolbar. `.lic-x-circle` stays available for
+  error states (e.g. offline-device indicator).
+
+Icon SVGs live in `/assets/icons/` and were pulled from
+`lumix-cloud/frontend/projects/web/src/assets/icons` via `gh api`.
+
+### `assets/components.css` + `assets/components.js` — reusable components
+
+Components are **rendered at runtime by `components.js`**. Pages declare them
+with a `data-mount` placeholder; on `DOMContentLoaded` the placeholder is
+replaced with the real markup. No framework, no shadow DOM.
+
+```html
+<!-- Sidebar (64px left nav, sticky) — pick which item is active. -->
+<div data-mount="sidebar" data-active="cameras"></div>
+
+<!-- Reviewer-comment FAB (chat bubble, bottom-right). -->
+<div data-mount="fab"></div>
+
+<!-- Must load before comment-layer.js so the FAB exists when CL wires it. -->
+<script src="/assets/components.js"></script>
+```
+
+Supported `data-active` values: `organization | cameras | search | alerts |
+monitoring | dashboards | walls | archive | reports | folder | help | user`.
+
+To add a new nav item: edit `SIDEBAR_NAV_TOP` / `SIDEBAR_NAV_BOTTOM` in
+`components.js`. To restyle the sidebar globally: edit `.sb-*` rules in
+`components.css`. Don't fork into per-page CSS.
+
+### `assets/comment-layer.{css,js}` — reviewer comments
+
+Independent of the prototype itself. Lets reviewers (PM/eng) hover any element
+and leave a sticky note that persists in their localStorage. It's mounted via
+the same FAB; toggling review mode adds `.pcl-review-mode` to `<body>`.
+
+Not part of production handoff — strip these two files when the real app
+inherits the styles.
+
+---
+
+## 3. Architecture decisions worth knowing before porting
+
+These are choices the prototype made that should carry over (or be argued
+against) in the real implementation.
+
+### Settings IA (`edit.html`)
+
+- **"Analytics" is its own top-level menu item**, not buried inside Streams.
+  Reason: analytics governs detection pipelines (people/vehicle/zone), not
+  encoder/bitrate choices. Pairing them with Streams reads as "video plumbing"
+  and hides the most-touched setting.
+- **"Encoding" is a single parent toggle that gates its children** (resolution,
+  FPS, bitrate, etc.). When Encoding is off, child rows visibly dim and
+  inputs are disabled but their values remain in the DOM (so re-enabling
+  restores them rather than wiping).
+- **Mixed-state legend** in bulk-edit: rows where the selected cameras
+  disagree on a value show the existing mixed-values indicator + a small
+  caption explaining "leave alone vs. overwrite". The legend is a real
+  component in lumix-cloud already — reuse, don't redesign.
+
+### Modal elevation pattern (`bulk-edit.html`, edit modal)
+
+The real Lumana app uses a 3-tier surface system. The prototype follows it:
+
+- Modal **header + footer** sit on `--bg-primary` (`#FFFFFF`).
+- Modal **body** sits on `--bg-secondary` (`#F9FAFB`) — one stop darker.
+- Field rows inside the body sit on `--bg-primary` cards within the
+  `--bg-secondary` body.
+
+The visual result is that the header/footer feel "raised" relative to the
+form content — that's intentional, not a styling oversight.
+
+### Sidebar `Cameras` link
+
+The sidebar's Cameras item is currently wired to `/camera/bulk-edit.html` (the
+devices list). When real routing lands, this should point at the cameras
+landing page; the prototype just doesn't have one yet.
+
+---
+
+## 4. File-by-file map
+
+```
+camera-settings-restructure/
+├── CONTEXT.md            – design rationale + open questions for eng
+├── HANDOFF.md            – this file
+├── wrangler.jsonc        – Cloudflare Worker config (static assets only)
+├── camera/
+│   ├── index.html        – single-camera view
+│   ├── edit.html         – per-camera settings
+│   └── bulk-edit.html    – devices list + bulk-edit modal
+├── assets/
+│   ├── tokens.css        – design tokens (annotated to lumix-cloud SCSS)
+│   ├── icons.css         – .lic-* mask classes
+│   ├── components.css    – .sidebar styles
+│   ├── components.js     – data-mount runtime (sidebar, FAB)
+│   ├── comment-layer.css – reviewer comment layer styles (prototype-only)
+│   ├── comment-layer.js  – reviewer comment layer runtime (prototype-only)
+│   └── icons/            – SVGs pulled from lumix-cloud + 1 local (close.svg)
+└── src/                  – Worker entry (serves static assets)
+```
+
+---
+
+## 5. Local dev
+
+```bash
+# from camera-settings-restructure/
+python3 -m http.server 7799
+# open http://localhost:7799/camera/edit.html
+```
+
+Or use the Cloudflare deploy (auto-deploys on `git push` to
+`sashazabersky-source/mocks`).
+
+---
+
+## 6. Open eng questions
+
+See `CONTEXT.md` for the list of design decisions still waiting on engineering
+answers (bitrate range constraints, schedule-recording edge cases, analytics
+license gating, etc.). Don't try to derive these from the mockup — the mockup
+deliberately picks one answer to be reviewable; the real answer lives with
+firmware/cloud.

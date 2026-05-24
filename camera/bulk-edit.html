@@ -4,29 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Edit Selected Cameras — Lumana</title>
-  <!-- Shared comment-layer styles (FAB, hover overlay, pin layer, popover). -->
+  <!-- Shared design tokens + components — change once, applies everywhere. -->
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/icons.css">
+  <link rel="stylesheet" href="/assets/components.css">
   <link rel="stylesheet" href="/assets/comment-layer.css">
   <style>
-    @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
-
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --text-primary: #101828;
-      --text-secondary: #344054;
-      --text-tertiary: #667085;
-      --text-muted: #98A2B3;
-      --bg-primary: #FFFFFF;
-      --bg-secondary: #F9FAFB;
-      --bg-tertiary: #F2F4F7;
-      --border-default: #EAECF0;
-      --border-subtle: #F2F4F7;
-      --accent-primary: #4367F6;
-      --accent-primary-border: #3456E0;
-      --accent-primary-hover: #3456E0;
-      --accent-primary-subtle: #EFF4FF;
-      --shadow-lg: 0 8px 24px -4px rgba(16,24,40,0.12), 0 20px 48px -8px rgba(16,24,40,0.10);
-    }
 
     body {
       font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -42,43 +26,9 @@
        out in a row. Override the earlier `flex-direction: column` body rule. */
     body { display: flex; flex-direction: row; background: var(--bg-secondary); }
 
-    /* ══ SIDEBAR (left global nav, 64px) — matches edit.html exactly ══ */
-    .sidebar {
-      width: 64px;
-      background: var(--bg-secondary);
-      border-right: 1px solid var(--border-default);
-      display: flex; flex-direction: column; align-items: center;
-      flex-shrink: 0; z-index: 10;
-      justify-content: space-between;
-      position: sticky; top: 0; height: 100vh;
-      align-self: flex-start;
-    }
-    .sb-top, .sb-bottom { display: flex; flex-direction: column; align-items: center; width: 100%; }
-    .sb-logo {
-      width: 64px; height: 80px;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px 24px 24px;
-      color: var(--text-primary);
-    }
-    .sb-icon {
-      width: 64px; height: 48px;
-      border-right: 1px solid var(--border-default);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--text-tertiary);
-      cursor: pointer;
-      transition: background 0.12s, color 0.12s;
-    }
-    .sb-icon:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
-    .sb-icon.active { background: #E1E6FA; color: var(--accent-primary); border-right-color: var(--border-default); }
-    .sb-separator { width: 100%; padding: 8px 24px; }
-    .sb-separator-line { height: 1px; background: var(--border-default); width: 100%; }
-    .sb-avatar {
-      width: 32px; height: 32px; border-radius: 200px;
-      background: #BBF7D0; color: var(--text-secondary);
-      font-size: 12px; font-weight: 500;
-      display: flex; align-items: center; justify-content: center;
-      margin: 24px 0;
-    }
+    /* Icon classes (.lic-*) and sidebar (.sidebar) styles live in the shared
+       /assets/icons.css and /assets/components.css — change once, applies
+       everywhere. Page-specific overrides only past this point. */
 
     /* Main column sits to the right of the sidebar. */
     .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -368,6 +318,16 @@
       transition: background 0.1s, color 0.1s;
     }
     .sel-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    /* Secondary CTA — same shape as primary so the two read as a button pair,
+       but the text uses the neutral foreground so the visual priority lands
+       on the primary action. */
+    .sel-btn.secondary {
+      color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+      margin-left: 4px;
+      background: var(--bg-primary);
+    }
+    .sel-btn.secondary:hover { background: var(--bg-tertiary); border-color: var(--text-muted); color: var(--text-primary); }
     .sel-btn.primary {
       color: var(--accent-primary);
       border: 1px solid var(--border-default);
@@ -430,6 +390,31 @@
     .modal.modal-review {
       width: calc(100vw - 80px);
       max-width: 1600px;
+      position: relative;     /* anchor for the unsaved-changes toast */
+    }
+
+    /* Inline unsaved-changes toast — pure notification (no actions of its
+       own); user resolves via the existing Cancel / Save buttons. Lives in
+       the modal footer to the LEFT of the Cancel button. When inactive the
+       toast is `display: none` so Cancel + Save sit in their original right-
+       aligned positions. */
+    .unsaved-toast {
+      display: none;
+      align-items: center; gap: 8px;
+      padding: 6px 12px;
+      margin-right: 4px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      animation: unsaved-pop 0.22s ease;
+    }
+    .unsaved-toast.open { display: inline-flex; }
+    .unsaved-toast .lic { background-color: #92400E; }
+    @keyframes unsaved-pop {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
     /* Light grey toolbar with chip-style location/count summary. */
@@ -485,6 +470,41 @@
       text-align: left; white-space: nowrap;
       border-bottom: 1px solid var(--border-default);
     }
+
+    /* Sortable headers (review modal). Click cycle: none → asc → desc → none.
+       Uses Lumana's canonical sort triangles — .lic-drop-up + .lic-drop-down
+       from the real lumix-cloud icon set — stacked vertically. Inactive state
+       shows both at low opacity; active state highlights the matching arrow
+       in the brand accent. */
+    .review-th-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: none; border: none; padding: 0;
+      font: inherit; color: inherit; cursor: pointer;
+      text-align: left; white-space: nowrap;
+    }
+    .review-th-btn:hover { color: var(--text-primary); }
+    .review-th-btn .review-th-ind {
+      display: inline-flex; flex-direction: column;
+      align-items: center;
+      width: 10px; height: 14px;
+      line-height: 0;
+    }
+    .review-th-btn .review-th-arrow {
+      width: 10px; height: 10px;
+      background-color: var(--text-muted);
+      opacity: 0.5;
+      transition: background-color 0.1s, opacity 0.1s;
+    }
+    .review-th-btn .review-th-arrow-up   { margin-bottom: -3px; }
+    .review-th-btn .review-th-arrow-down { margin-top:    -3px; }
+    .review-th-btn:hover .review-th-arrow,
+    .review-th-btn.is-active .review-th-arrow { opacity: 1; }
+    /* Active state: bold label, tint the matching triangle accent blue. */
+    .review-th-btn.is-active { color: var(--text-primary); font-weight: 600; }
+    .review-th-btn.is-asc  .review-th-arrow-up,
+    .review-th-btn.is-desc .review-th-arrow-down { background-color: var(--accent-primary); opacity: 1; }
+    .review-th-btn.is-asc  .review-th-arrow-down,
+    .review-th-btn.is-desc .review-th-arrow-up { opacity: 0.25; }
     /* Camera cell — sticky on the left, holds thumbnail + name + location. */
     .review-cam-cell {
       position: sticky; left: 0; z-index: 1;
@@ -962,61 +982,9 @@
 </head>
 <body>
 
-<!-- ══ SIDEBAR (global nav, 64px) — identical to edit.html ══ -->
-<nav class="sidebar">
-  <div class="sb-top">
-    <div class="sb-logo">
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-        <rect width="32" height="32" rx="8" fill="#4367F6"/>
-        <path d="M9 9h4v14H9zM15 13h4v10h-4zM21 17h4v6h-4z" fill="#fff"/>
-      </svg>
-    </div>
-    <div class="sb-icon" title="Organization">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4C6 5.10457 5.10457 6 4 6C2.89543 6 2 5.10457 2 4C2 2.89543 2.89543 2 4 2C5.10457 2 6 2.89543 6 4Z"/><path d="M6 12C6 13.1046 5.10457 14 4 14C2.89543 14 2 13.1046 2 12C2 10.8954 2.89543 10 4 10C5.10457 10 6 10.8954 6 12Z"/><path d="M6 20C6 21.1046 5.10457 22 4 22C2.89543 22 2 21.1046 2 20C2 18.8954 2.89543 18 4 18C5.10457 18 6 18.8954 6 20Z"/><path d="M14 4C14 5.10457 13.1046 6 12 6C10.8954 6 10 5.10457 10 4C10 2.89543 10.8954 2 12 2C13.1046 2 14 2.89543 14 4Z"/><path d="M14 12C14 13.1046 13.1046 14 12 14C10.8954 14 10 13.1046 10 12C10 10.8954 10.8954 10 12 10C13.1046 10 14 10.8954 14 12Z"/><path d="M14 20C14 21.1046 13.1046 22 12 22C10.8954 22 10 21.1046 10 20C10 18.8954 10.8954 18 12 18C13.1046 18 14 18.8954 14 20Z"/><path d="M22 4C22 5.10457 21.1046 6 20 6C18.8954 6 18 5.10457 18 4C18 2.89543 18.8954 2 20 2C21.1046 2 22 2.89543 22 4Z"/><path d="M22 12C22 13.1046 21.1046 14 20 14C18.8954 14 18 13.1046 18 12C18 10.8954 18.8954 10 20 10C21.1046 10 22 10.8954 22 12Z"/><path d="M22 20C22 21.1046 21.1046 22 20 22C18.8954 22 18 21.1046 18 20C18 18.8954 18.8954 18 20 18C21.1046 18 22 18.8954 22 20Z"/></svg>
-    </div>
-    <div class="sb-separator"><div class="sb-separator-line"></div></div>
-    <a class="sb-icon active" title="Cameras" href="/camera/bulk-edit.html" style="text-decoration:none;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6C15 5.44772 14.5523 5 14 5H3C2.44772 5 2 5.44772 2 6V18C2 18.5523 2.44772 19 3 19H14C14.5523 19 15 18.5523 15 18V6ZM17 10.6582V13.3408L22 15.4834V8.51562L17 10.6582ZM17 8.4834L22.6064 6.08105C22.9154 5.94876 23.2702 5.98004 23.5508 6.16504C23.8313 6.3501 24 6.66392 24 7V17C24 17.3361 23.8313 17.6499 23.5508 17.835C23.2702 18.02 22.9154 18.0512 22.6064 17.9189L17 15.5156V18C17 19.6569 15.6569 21 14 21H3C1.34315 21 0 19.6569 0 18V6C0 4.34315 1.34315 3 3 3H14C15.6569 3 17 4.34315 17 6V8.4834Z"/></svg>
-    </a>
-    <div class="sb-icon" title="Search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 10C16 6.68629 13.3137 4 10 4C6.68629 4 4 6.68629 4 10C4 13.3137 6.68629 16 10 16C13.3137 16 16 13.3137 16 10ZM18 10C18 11.8486 17.3703 13.5487 16.3174 14.9033L21.207 19.793C21.5976 20.1835 21.5976 20.8165 21.207 21.207C20.8165 21.5976 20.1835 21.5976 19.793 21.207L14.9033 16.3174C13.5487 17.3703 11.8486 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Alerts">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13.7227 21C14.0807 21 14.4115 21.1915 14.5898 21.502C14.7682 21.8124 14.7673 22.1946 14.5869 22.5039C14.0729 23.3852 13.1183 24 12 24C10.8824 24 9.92559 23.3859 9.41211 22.5029C9.23224 22.1936 9.23173 21.8111 9.41016 21.501C9.58862 21.191 9.91962 21 10.2773 21H13.7227ZM18 9C18 5.68629 15.3137 3 12 3C8.68629 3 6 5.68629 6 9V15C6 15.7288 5.80433 16.4116 5.46387 17H18.5361C18.1957 16.4116 18 15.7288 18 15V9ZM20 15C20 16.1047 20.8953 17 22 17C22.5523 17 23 17.4477 23 18C23 18.5523 22.5523 19 22 19H2C1.44772 19 1 18.5523 1 18C1 17.4477 1.44772 17 2 17C3.10472 17 4 16.1047 4 15V9C4 4.58172 7.58172 1 12 1C16.4183 1 20 4.58172 20 9V15Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Monitoring">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.2168 22.9766C12.0741 23.0082 11.9259 23.0082 11.7832 22.9766L12 22L12.2168 22.9766ZM20 4.9746C17.174 4.84478 14.564 4.1689 12 3.0869C9.43597 4.1689 6.82604 4.84478 4 4.9746V11C4 15.1031 6.02805 17.5782 8.08594 19.0644C9.12471 19.8146 10.169 20.3091 10.9561 20.6152C11.3482 20.7677 11.6732 20.8712 11.8955 20.9365C11.9332 20.9476 11.9684 20.956 12 20.9648C12.0316 20.956 12.0668 20.9476 12.1045 20.9365C12.3268 20.8712 12.6518 20.7677 13.0439 20.6152C13.831 20.3091 14.8753 19.8146 15.9141 19.0644C17.9719 17.5782 20 15.1031 20 11V4.9746ZM15.2637 8.07323C15.6375 7.66691 16.2703 7.64008 16.6768 8.01366C17.0831 8.38748 17.1099 9.02029 16.7363 9.42675L10.9863 15.6767C10.8019 15.8772 10.5429 15.9943 10.2705 16C9.99824 16.0056 9.73554 15.8996 9.54297 15.707L7.29297 13.457C6.90244 13.0665 6.90244 12.4335 7.29297 12.043C7.68349 11.6524 8.31651 11.6524 8.70703 12.043L10.2197 13.5557L15.2637 8.07323ZM22 11C22 15.8966 19.5279 18.9217 17.0859 20.6855C15.8748 21.5602 14.6689 22.1284 13.7686 22.4785C13.3171 22.6541 12.9388 22.7772 12.6689 22.8564C12.5339 22.8961 12.4253 22.9247 12.3486 22.9443C12.3104 22.9541 12.2799 22.9615 12.2578 22.9668C12.2467 22.9694 12.2373 22.9711 12.2305 22.9726L12.2188 22.9756H12.2178C12.2162 22.9708 12.2009 22.9042 12 22C11.7991 22.9042 11.7838 22.9708 11.7822 22.9756H11.7812L11.7695 22.9726C11.7627 22.9711 11.7533 22.9694 11.7422 22.9668C11.7201 22.9615 11.6896 22.9541 11.6514 22.9443C11.5747 22.9247 11.4661 22.8961 11.3311 22.8564C11.0612 22.7772 10.6829 22.6541 10.2314 22.4785C9.33109 22.1284 8.12517 21.5602 6.91406 20.6855C4.47206 18.9217 2 15.8966 2 11V3.99999C2 3.4477 2.44772 2.99999 3 2.99999C6.04035 2.99999 8.81021 2.30793 11.5977 1.08397L11.6953 1.04784C11.9264 0.973887 12.178 0.98548 12.4023 1.08397C15.1898 2.30793 17.9596 2.99999 21 2.99999L21.1025 3.00487C21.6067 3.0562 22 3.48231 22 3.99999V11Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Dashboards">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M1.99995 21V16C1.99995 15.4477 2.44766 15 2.99995 15C3.55223 15 3.99995 15.4477 3.99995 16V21C3.99995 21.5523 3.55223 22 2.99995 22C2.44766 22 1.99995 21.5523 1.99995 21ZM7.99995 21V11C7.99995 10.4477 8.44766 10 8.99995 10C9.55223 10 9.99995 10.4477 9.99995 11V21C9.99995 21.5523 9.55223 22 8.99995 22C8.44766 22 7.99995 21.5523 7.99995 21ZM13.9999 21V16C13.9999 15.4477 14.4477 15 14.9999 15C15.5522 15 15.9999 15.4477 15.9999 16V21C15.9999 21.5523 15.5522 22 14.9999 22C14.4477 22 13.9999 21.5523 13.9999 21ZM19.9999 21V11C19.9999 10.4477 20.4477 10 20.9999 10C21.5522 10 21.9999 10.4477 21.9999 11V21C21.9999 21.5523 21.5522 22 20.9999 22C20.4477 22 19.9999 21.5523 19.9999 21ZM21.3496 1.24122C21.7689 0.881795 22.3993 0.93029 22.7587 1.34962C23.1182 1.76894 23.0697 2.39937 22.6503 2.7588L15.6503 8.7588C15.2798 9.07637 14.7342 9.08096 14.3593 8.76856L9.00776 4.3086L2.65034 9.7588C2.23101 10.1182 1.60058 10.0697 1.24116 9.6504C0.881734 9.23107 0.930229 8.60064 1.34955 8.24122L8.34955 2.24122L8.42084 2.18458C8.78741 1.92387 9.28923 1.93866 9.64057 2.23145L14.9912 6.69044L21.3496 1.24122Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Walls">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 13C10.5523 13 11 13.4477 11 14V21C11 21.5523 10.5523 22 10 22H3C2.44772 22 2 21.5523 2 21V14C2 13.4477 2.44772 13 3 13H10ZM21 13C21.5523 13 22 13.4477 22 14V21C22 21.5523 21.5523 22 21 22H14C13.4477 22 13 21.5523 13 21V14C13 13.4477 13.4477 13 14 13H21ZM15 20H20V15H15V20ZM4 20H9V15H4V20ZM10 2C10.5523 2 11 2.44772 11 3V10C11 10.5523 10.5523 11 10 11H3C2.44772 11 2 10.5523 2 10V3C2 2.44772 2.44772 2 3 2H10ZM21 2C21.5523 2 22 2.44772 22 3V10C22 10.5523 21.5523 11 21 11H14C13.4477 11 13 10.5523 13 10V3C13 2.44772 13.4477 2 14 2H21ZM15 9H20V4H15V9ZM4 9H9V4H4V9Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Help">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 13H18V18H20C20.5527 18 21 17.5527 21 17V13ZM3 17C3 17.5527 3.44728 18 4 18H6V13H3V17ZM23 20C23 22.2093 21.2093 24 19 24H14C13.4477 24 13 23.5523 13 23C13 22.4477 13.4477 22 14 22H19C20.1047 22 21 21.1047 21 20V19.8252C20.6869 19.936 20.3512 20 20 20H17C16.4477 20 16 19.5523 16 19V12C16 11.4477 16.4477 11 17 11H21C21 6.02928 16.9707 2 12 2C7.02928 2 3 6.02928 3 11H7C7.55228 11 8 11.4477 8 12V19C8 19.5523 7.55228 20 7 20H4C2.34272 20 1 18.6573 1 17V11C1 4.92472 5.92472 0 12 0C18.0753 0 23 4.92472 23 11V20Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Archive">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 7H3V20C3 20.2652 3.10543 20.5195 3.29297 20.707C3.48051 20.8946 3.73478 21 4 21H20C20.2652 21 20.5195 20.8946 20.707 20.707C20.8946 20.5195 21 20.2652 21 20V7ZM11 9C11 8.44772 11.4477 8 12 8C12.5523 8 13 8.44772 13 9V15.5859L15.293 13.293C15.6835 12.9024 16.3165 12.9024 16.707 13.293C17.0976 13.6835 17.0976 14.3165 16.707 14.707L12.707 18.707C12.3165 19.0976 11.6835 19.0976 11.293 18.707L7.29297 14.707C6.90244 14.3165 6.90244 13.6835 7.29297 13.293C7.68349 12.9024 8.31651 12.9024 8.70703 13.293L11 15.5859V9ZM4.41406 5H19.5859L17.5859 3H6.41406L4.41406 5ZM23 20C23 20.7957 22.6837 21.5585 22.1211 22.1211C21.5585 22.6837 20.7957 23 20 23H4C3.20435 23 2.44151 22.6837 1.87891 22.1211C1.3163 21.5585 1 20.7957 1 20V6C1 5.73478 1.10543 5.4805 1.29297 5.29297L5.29297 1.29297L5.36621 1.22656C5.54417 1.08073 5.76791 1 6 1H18L18.0986 1.00488C18.3276 1.02757 18.5429 1.12883 18.707 1.29297L22.707 5.29297C22.8946 5.4805 23 5.73478 23 6V20Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Reports">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 16H10V20H19C19.5523 20 20 19.5523 20 19V16ZM10 14H20V10H10V14ZM4 14H8V10H4V14ZM4 19C4 19.5523 4.44771 20 5 20H8V16H4V19ZM20 5C20 4.44771 19.5523 4 19 4H10V8H20V5ZM4 8H8V4H5C4.44771 4 4 4.44771 4 5V8ZM22 19C22 20.6569 20.6569 22 19 22H5C3.34315 22 2 20.6569 2 19V5C2 3.34315 3.34315 2 5 2H19C20.6569 2 22 3.34315 22 5V19Z"/></svg>
-    </div>
-    <div class="sb-icon" title="Management Portal">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15C10.5523 15 11 15.4477 11 16V21C11 21.5523 10.5523 22 10 22H3C2.44772 22 2 21.5523 2 21V16C2 15.4477 2.44772 15 3 15H10ZM21 11C21.5523 11 22 11.4477 22 12V21C22 21.5523 21.5523 22 21 22H14C13.4477 22 13 21.5523 13 21V12C13 11.4477 13.4477 11 14 11H21ZM15 20H20V13H15V20ZM4 20H9V17H4V20ZM10 2C10.5523 2 11 2.44772 11 3V12C11 12.5523 10.5523 13 10 13H3C2.44772 13 2 12.5523 2 12V3C2 2.44772 2.44772 2 3 2H10ZM4 11H9V4H4V11ZM21 2C21.5523 2 22 2.44772 22 3V8C22 8.55228 21.5523 9 21 9H14C13.4477 9 13 8.55228 13 8V3C13 2.44772 13.4477 2 14 2H21ZM15 7H20V4H15V7Z"/></svg>
-    </div>
-  </div>
-  <div class="sb-bottom">
-    <div class="sb-icon" title="Help">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12ZM23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1C18.0751 1 23 5.92487 23 12Z"/><path d="M12 18.5C12.6904 18.5 13.25 17.9404 13.25 17.25C13.25 16.5596 12.6904 16 12 16C11.3096 16 10.75 16.5596 10.75 17.25C10.75 17.9404 11.3096 18.5 12 18.5Z" fill="currentColor"/><path d="M12.4969 5.00608C13.3716 5.05136 14.307 5.3173 15.0331 5.9426C15.7924 6.59656 16.2218 7.55946 16.1815 8.76096C16.1525 9.61726 15.8945 10.2852 15.4911 10.8274C15.1114 11.3374 14.6276 11.6965 14.2606 11.967C13.5256 12.5087 13.1203 12.8134 12.996 13.5002L12.9911 13.6018C12.9401 14.1063 12.5139 14.5002 11.996 14.5002H11.9852C11.6983 14.5002 11.425 14.3764 11.2352 14.1614C11.0456 13.9464 10.9575 13.6606 10.993 13.3762C11.2088 11.6526 12.3539 10.8884 13.0741 10.3576C13.4559 10.0762 13.7073 9.8747 13.8866 9.63401C14.0418 9.42546 14.1669 9.15183 14.1825 8.69358C14.2042 8.04534 13.9904 7.68404 13.7284 7.45823C13.433 7.20388 12.9687 7.0339 12.3934 7.00413C11.3728 6.95129 10.5061 7.49816 10.2108 8.62327C10.0704 9.15716 9.52412 9.47631 8.99009 9.33616C8.456 9.19594 8.13713 8.64957 8.2772 8.11545C8.82593 6.02456 10.5815 4.90692 12.4969 5.00608Z" fill="currentColor"/></svg>
-    </div>
-    <div class="sb-icon" title="User">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.1054 13.5527C17.3524 13.0588 17.9533 12.8585 18.4472 13.1055L22.4472 15.1055C22.7407 15.2522 22.9437 15.5336 22.9902 15.8584L23.664 20.5752V20.5762C23.9217 22.3832 22.5196 23.9999 20.6943 24H3.30562C1.48039 23.9997 0.0782734 22.3831 0.335893 20.5762V20.5752L1.00972 15.8584L1.03511 15.7393C1.109 15.4657 1.29587 15.2339 1.55269 15.1055L5.55269 13.1055C6.04665 12.8585 6.64748 13.0588 6.89449 13.5527C7.14148 14.0467 6.9412 14.6475 6.44722 14.8945L2.91597 16.6592L2.31636 20.8584C2.23038 21.4609 2.69747 21.9997 3.30562 22H20.6943C21.2645 21.9999 21.7114 21.5264 21.6943 20.9707L21.6845 20.8584L21.083 16.6592L17.5527 14.8945C17.0588 14.6475 16.8585 14.0467 17.1054 13.5527ZM16 6C16 3.79086 14.2091 2 12 2C9.79087 2.00006 7.99996 3.7909 7.99996 6V8C7.99996 10.2091 9.79087 11.9999 12 12C14.2091 12 16 10.2091 16 8V6ZM18 8C18 11.3137 15.3137 14 12 14C8.6863 13.9999 5.99996 11.3137 5.99996 8V6C5.99996 2.68633 8.6863 6.08168e-05 12 0C15.3137 0 18 2.68629 18 6V8Z"/></svg>
-    </div>
-    <div class="sb-separator"><div class="sb-separator-line"></div></div>
-    <div class="sb-avatar">OR</div>
-  </div>
-</nav>
+<!-- Sidebar — injected by /assets/components.js. Change data-active to flip
+     which icon shows as selected. Source: components.js → renderSidebar() -->
+<div data-mount="sidebar" data-active="cameras"></div>
 
 <!-- Main column -->
 <main class="app-main">
@@ -1033,27 +1001,27 @@
     <header class="devices-header">
       <div class="breadcrumb">
         <span class="crumb">Devices</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        <i class="lic lic-breadcrumb lic-12"></i>
         <span class="current">Devices list</span>
       </div>
 
       <div class="filter-row">
         <div class="filter-search">
-          <svg class="filter-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <i class="lic lic-search lic-14 filter-search-icon"></i>
           <input type="text" placeholder="Search for name of device or location">
         </div>
-        <button class="filter-dropdown">1 device type <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <button class="filter-dropdown">Status <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <button class="filter-dropdown">Tags <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <button class="filter-dropdown">Advanced filters <svg class="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <button class="filter-dropdown">1 device type <i class="lic lic-drop-down lic-14 caret"></i></button>
+        <button class="filter-dropdown">Status <i class="lic lic-drop-down lic-14 caret"></i></button>
+        <button class="filter-dropdown">Tags <i class="lic lic-drop-down lic-14 caret"></i></button>
+        <button class="filter-dropdown">Advanced filters <i class="lic lic-drop-down lic-14 caret"></i></button>
         <div class="filter-right">
           <button class="filter-action" id="expandAllBtn" onclick="toggleExpandAll()">Expand all</button>
           <button class="filter-action">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <i class="lic lic-reset lic-14"></i>
             Reorder
           </button>
           <button class="filter-icon-btn" title="Map view">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <i class="lic lic-location lic-16"></i>
           </button>
         </div>
       </div>
@@ -1062,11 +1030,11 @@
         <div class="filter-chip">
           Cameras
           <span class="chip-x">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <i class="lic lic-x lic-12"></i>
           </span>
         </div>
         <span class="filter-clear-all" title="Clear all filters">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <i class="lic lic-x lic-12"></i>
         </span>
       </div>
 
@@ -1084,15 +1052,21 @@
   <span class="sel-count" id="selCount">Cameras selected</span>
   <button class="sel-link" onclick="selectAll()">Select all</button>
   <span class="sel-spacer"></span>
-  <!-- Single primary action: the Review modal now contains both the
-       diagnostic Stream health tab and the per-section edit tabs, so a
-       single button covers both flows. -->
-  <button class="sel-btn primary" onclick="openReviewModal()">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-    Review and edit
+  <!-- Two paired actions over the same modal:
+       - Review opens directly into the Stream health diagnostic — no tab
+         strip because there's only one view to show.
+       - Edit   opens the five editable tabs (Streams, Live view, Analytics,
+         Storage, Tags). -->
+  <button class="sel-btn secondary" onclick="openReviewModal('health')">
+    <i class="lic lic-monitoring lic-14"></i>
+    Stream health
+  </button>
+  <button class="sel-btn primary" onclick="openReviewModal('edit')">
+    <i class="lic lic-edit lic-14"></i>
+    Edit
   </button>
   <button class="sel-close" title="Clear selection" onclick="clearSelection()">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    <i class="lic lic-x lic-16"></i>
   </button>
 </div>
 
@@ -1106,7 +1080,7 @@
     <div class="modal-header">
       <span class="modal-title" id="modalTitle">Edit selected cameras</span>
       <button class="modal-close" onclick="closeModal()" title="Close" aria-label="Close dialog">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <i class="lic lic-x lic-16"></i>
       </button>
     </div>
 
@@ -1116,7 +1090,7 @@
            know what `---` and unfilled toggles mean, and that untouched fields
            won't be modified on Save. -->
       <div class="bulk-legend" role="note">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <i class="lic lic-info lic-16"></i>
         <div>
           <strong>Selected cameras have different values for many of these settings.</strong> Fields shown as <code>---</code> and toggles left in the off (grey) position will <strong>not be changed</strong>. Only fields you edit are applied to all <span id="legendCount">selected</span> cameras.
           <a href="#" onclick="event.preventDefault(); closeModal(); openReviewModal();" style="display:inline-block;margin-top:4px;color:var(--accent-primary);font-weight:600;text-decoration:none;">See current values per camera →</a>
@@ -1387,9 +1361,9 @@
             <div class="mfield">
               <label class="mfield-label">Storage schedule</label>
               <button type="button" class="mschedule-field" onclick="openScheduleField(this)">
-                <span class="mschedule-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                <span class="mschedule-icon"><i class="lic lic-calendar lic-14"></i></span>
                 <span class="mschedule-label">---</span>
-                <span class="mschedule-edit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+                <span class="mschedule-edit"><i class="lic lic-edit lic-13"></i></span>
               </button>
             </div>
 
@@ -1441,9 +1415,9 @@
                 <div class="mfield">
                   <label class="mfield-label">Upload video that happened at</label>
                   <button type="button" class="mschedule-field" onclick="openScheduleField(this)">
-                    <span class="mschedule-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                    <span class="mschedule-icon"><i class="lic lic-calendar lic-14"></i></span>
                     <span class="mschedule-label">---</span>
-                    <span class="mschedule-edit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+                    <span class="mschedule-edit"><i class="lic lic-edit lic-13"></i></span>
                   </button>
                 </div>
               </div>
@@ -1456,9 +1430,9 @@
                 <div class="mfield">
                   <label class="mfield-label">When the upload should occur</label>
                   <button type="button" class="mschedule-field" onclick="openScheduleField(this)">
-                    <span class="mschedule-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                    <span class="mschedule-icon"><i class="lic lic-calendar lic-14"></i></span>
                     <span class="mschedule-label">---</span>
-                    <span class="mschedule-edit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+                    <span class="mschedule-edit"><i class="lic lic-edit lic-13"></i></span>
                   </button>
                 </div>
               </div>
@@ -1601,9 +1575,7 @@
       <div class="msection">
         <div class="msection-title" style="display:flex;align-items:center;gap:6px;">
           Tags
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
+          <i class="lic lic-help lic-14" style="color:var(--text-muted);"></i>
         </div>
         <div class="chip-input" onclick="this.querySelector('.chip-field').focus()">
           <input class="chip-field" placeholder="Add tag and press Enter…" onkeydown="handleTagInput(event, this)">
@@ -1630,7 +1602,7 @@
     <div class="modal-header">
       <span class="modal-title" id="reviewTitle">Current values</span>
       <button class="modal-close" onclick="closeReviewModal()" title="Close" aria-label="Close dialog">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <i class="lic lic-x lic-16"></i>
       </button>
     </div>
 
@@ -1641,14 +1613,135 @@
     <div class="review-tabs" id="reviewTabs" role="tablist"></div>
 
     <div class="modal-body" style="padding:0;">
-      <div class="review-table-wrap">
+      <!-- Table view — used by every tab except Live view. -->
+      <div class="review-table-wrap" id="reviewTableWrap">
         <table class="review-table" id="reviewTable"></table>
+      </div>
+
+      <!-- Live view form — matches the single-camera edit Live view panel.
+           Hidden unless the Live view tab is active. Values entered here
+           apply to all selected cameras when Save Live view is clicked. -->
+      <div id="reviewLvForm" style="display:none; padding:24px 28px;">
+        <div class="encoding-tabs" role="tablist" style="margin-bottom:20px;">
+          <button class="encoding-tab active" data-rlvtab="hq" onclick="selectReviewLvTab(this)">HQ</button>
+          <button class="encoding-tab" data-rlvtab="mq" onclick="selectReviewLvTab(this)">MQ</button>
+          <button class="encoding-tab" data-rlvtab="sq" onclick="selectReviewLvTab(this)">SQ</button>
+        </div>
+
+        <!-- HQ panel -->
+        <div class="enc-tabpanel active" data-rlvpanel="hq">
+          <div class="mtoggle-row">
+            <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleReviewLvEncoding(this)"></button>
+            <div>
+              <div class="mtoggle-label">Encoding</div>
+              <div class="mtoggle-help">When off, the camera stream is relayed as-is.</div>
+            </div>
+          </div>
+          <div class="enc-fields-wrap" style="display:none; margin-top:14px;">
+            <div class="mfield" style="max-width:280px;">
+              <label class="mfield-label">Codec</label>
+              <select class="mselect">
+                <option selected>---</option>
+                <option>H.264</option>
+                <option>H.265 / HEVC</option>
+                <option>MJPEG</option>
+              </select>
+            </div>
+            <div class="enc-bitrates" style="margin-top:14px;max-width:540px;">
+              <div class="mfield">
+                <label class="mfield-label">Max Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="6000"><span class="maffix">kbps</span></div>
+              </div>
+              <div class="mfield">
+                <label class="mfield-label">Min Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="2000"><span class="maffix">kbps</span></div>
+              </div>
+              <div class="mfield">
+                <label class="mfield-label">Start Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="4000"><span class="maffix">kbps</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MQ panel -->
+        <div class="enc-tabpanel" data-rlvpanel="mq">
+          <div class="mtoggle-row" style="padding-bottom:12px;border-bottom:1px solid var(--border-default);">
+            <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
+            <div>
+              <div class="mtoggle-label">Enabled</div>
+              <div class="mtoggle-help">Generate this profile alongside the others.</div>
+            </div>
+          </div>
+          <div class="mfield" style="max-width:280px;margin-top:14px;">
+            <label class="mfield-label">Codec</label>
+            <select class="mselect">
+              <option selected>---</option>
+              <option>H.264</option>
+              <option>H.265 / HEVC</option>
+            </select>
+          </div>
+          <div class="enc-bitrates" style="margin-top:14px;max-width:540px;">
+            <div class="mfield">
+              <label class="mfield-label">Max Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="2000"><span class="maffix">kbps</span></div>
+            </div>
+            <div class="mfield">
+              <label class="mfield-label">Min Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="500"><span class="maffix">kbps</span></div>
+            </div>
+            <div class="mfield">
+              <label class="mfield-label">Start Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="1200"><span class="maffix">kbps</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SQ panel -->
+        <div class="enc-tabpanel" data-rlvpanel="sq">
+          <div class="mtoggle-row" style="padding-bottom:12px;border-bottom:1px solid var(--border-default);">
+            <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
+            <div>
+              <div class="mtoggle-label">Enabled</div>
+              <div class="mtoggle-help">Generate this profile alongside the others.</div>
+            </div>
+          </div>
+          <div class="mfield" style="max-width:280px;margin-top:14px;">
+            <label class="mfield-label">Codec</label>
+            <select class="mselect">
+              <option selected>---</option>
+              <option>H.264</option>
+              <option>H.265 / HEVC</option>
+              <option>MJPEG</option>
+            </select>
+          </div>
+          <div class="enc-bitrates" style="margin-top:14px;max-width:540px;">
+            <div class="mfield">
+              <label class="mfield-label">Max Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="600"><span class="maffix">kbps</span></div>
+            </div>
+            <div class="mfield">
+              <label class="mfield-label">Min Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="200"><span class="maffix">kbps</span></div>
+            </div>
+            <div class="mfield">
+              <label class="mfield-label">Start Bitrate</label>
+              <div class="maffix-wrap"><input class="minput" type="number" placeholder="400"><span class="maffix">kbps</span></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="modal-footer">
+      <!-- Inline unsaved-changes toast — sits to the left of the Cancel
+           button. Pure notification; the user decides via Cancel / Save. -->
+      <div class="unsaved-toast" id="unsavedToast" role="status" aria-live="polite">
+        <i class="lic lic-warning lic-14"></i>
+        <span>Unsaved changes in <span id="unsavedTabLabel">this tab</span></span>
+      </div>
       <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
-      <button class="btn-save" id="reviewSaveBtn" onclick="closeReviewModal()">Save</button>
+      <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>
     </div>
   </div>
 </div>
@@ -1708,9 +1801,9 @@
 
   // Status icon SVGs reused per row + per location header.
   const STATUS_ICONS = {
-    ok:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>',
-    warn:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-    err:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    ok:    '<i class="lic lic-check-circle lic-14"></i>',
+    warn:  '<i class="lic lic-warning lic-14"></i>',
+    err:   '<i class="lic lic-x-circle lic-14"></i>',
   };
 
   function renderList() {
@@ -1739,7 +1832,7 @@
             <td><a class="dev-name" href="/camera" title="Open camera">${d.name}</a></td>
             <td class="col-status">${statusIcon}</td>
             <td><span class="dev-recorder">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" ry="2"/><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/></svg>
+              <i class="lic lic-nvr lic-13"></i>
               <span>${d.rec}</span></span></td>
             <td class="col-ip"><span class="dev-ip">${d.ip}</span></td>
             <td class="col-mac"><span class="dev-mac">${d.mac}</span></td>
@@ -1747,7 +1840,7 @@
             <td class="col-issues"><span class="dev-issues">—</span></td>
             <td class="col-local">
               <a class="dev-edit-link" href="/camera/edit" title="Edit camera settings" onclick="event.stopPropagation();">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <i class="lic lic-edit lic-14"></i>
               </a>
             </td>
           </tr>`;
@@ -1758,7 +1851,7 @@
       group.innerHTML = `
         <div class="loc-header" data-loc-index="${li}">
           <span class="loc-check ${checkClass}" data-loc-check="${li}"></span>
-          <svg class="loc-pin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <i class="lic lic-location lic-16 loc-pin"></i>
           <span class="loc-name">${loc.name} • ${loc.sub}</span>
           <span class="loc-count">${devs.length}</span>
           <span class="loc-stats">
@@ -1766,14 +1859,14 @@
             <span class="loc-stat warn">${STATUS_ICONS.warn} ${warnCount}</span>
             <span class="loc-stat err">${STATUS_ICONS.err} ${errCount}</span>
           </span>
-          <svg class="loc-tag-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          <i class="lic lic-tag lic-14 loc-tag-icon"></i>
           <span class="loc-spacer"></span>
-          <button class="loc-icon" title="Add device"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-          <button class="loc-icon" title="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
-          <button class="loc-icon" title="Location"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></button>
-          <button class="loc-icon" title="Reorder"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 11 12 6 17 11"/><polyline points="7 13 12 18 17 13"/></svg></button>
-          <button class="loc-icon" title="Settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <button class="loc-icon loc-collapse" title="Collapse"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+          <button class="loc-icon" title="Add device"><i class="lic lic-plus lic-14"></i></button>
+          <button class="loc-icon" title="Edit"><i class="lic lic-edit lic-14"></i></button>
+          <button class="loc-icon" title="Location"><i class="lic lic-location lic-14"></i></button>
+          <button class="loc-icon" title="Reorder"><i class="lic lic-expand lic-14"></i></button>
+          <button class="loc-icon" title="Settings"><i class="lic lic-settings lic-14"></i></button>
+          <button class="loc-icon loc-collapse" title="Collapse"><i class="lic lic-arrow-down lic-14" style="transform:rotate(180deg);"></i></button>
         </div>
         <div class="dev-table-wrap">
           <table class="dev-table">
@@ -1867,13 +1960,12 @@
       tcp:       (seed % 3) === 0,
       substream: sub,
       audio:     (seed % 4) !== 0,
-      // Live view (per-profile Quality preset replaces Codec + Max kbps).
-      hqEncoding: (seed % 4) !== 0,
-      hqQuality:  pick(['Low', 'Medium', 'High']),
-      mqEnabled:  (seed % 3) !== 0,
-      mqQuality:  pick(['Low', 'Medium', 'High']),
-      sqEnabled:  (seed % 5) !== 0,
-      sqQuality:  pick(['Low', 'Medium', 'High']),
+      // Live view — HQ profile only (per-camera comparison).
+      hqEncoding:     (seed % 4) !== 0,
+      hqCodec:        pick(['H.264', 'H.265 / HEVC', 'MJPEG']),
+      hqMaxBitrate:   4000 + ((seed % 7) * 500),
+      hqMinBitrate:   1000 + ((seed % 5) * 250),
+      hqStartBitrate: 2000 + ((seed % 6) * 400),
       // Analytics
       analyticsInput: (seed % 5) === 0 ? 'Standard' : 'High quality',
       analyticMode: pick(['Enabled', 'Disabled', 'Thumbnails']),
@@ -1943,22 +2035,17 @@
         { key: 'audio',     label: 'Audio',     type: 'bool' },
       ]},
     ]},
+    // Live view — per-camera comparison of the HQ profile only. The single-
+    // camera edit page has full HQ/MQ/SQ control; the Review modal stays
+    // focused on HQ because MQ/SQ are downstream derivatives Lumana Core
+    // re-encodes from HQ, and HQ is the field reviewers typically tune in bulk.
     { label: 'Live view', subsections: [
-      // Per-profile encoding compressed into a single Quality preset per tab.
-      // Codec selection removed (compatibility risk — not all cameras support
-      // every codec). Reviewers who need fine-grained bitrate tuning go to
-      // the single-camera edit page.
       { label: 'HQ', cols: [
-        { key: 'hqEncoding', label: 'Encoding', type: 'bool' },
-        { key: 'hqQuality',  label: 'Quality',  type: 'select', opts: QUALITY_OPTS },
-      ]},
-      { label: 'MQ', cols: [
-        { key: 'mqEnabled', label: 'Enabled', type: 'bool' },
-        { key: 'mqQuality', label: 'Quality', type: 'select', opts: QUALITY_OPTS },
-      ]},
-      { label: 'SQ', cols: [
-        { key: 'sqEnabled', label: 'Enabled', type: 'bool' },
-        { key: 'sqQuality', label: 'Quality', type: 'select', opts: QUALITY_OPTS },
+        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool' },
+        { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
+        { key: 'hqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
+        { key: 'hqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
+        { key: 'hqStartBitrate', label: 'Start (kbps)',   type: 'number' },
       ]},
     ]},
     { label: 'Analytics', subsections: [
@@ -1991,7 +2078,6 @@
       { label: 'Video storage', cols: [
         { key: 'storageEnabled',  label: 'Enabled',   type: 'bool' },
         { key: 'videoRetention',  label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
-        { key: 'storageSchedule', label: 'Schedule',  type: 'select', opts: ['All times', 'Business hours', 'Custom'] },
       ]},
       { label: 'Backup', cols: [
         { key: 'backupStorage', label: 'Enabled', type: 'bool' },
@@ -2005,8 +2091,9 @@
         { key: 'tags', label: 'Tags', type: 'text' },
       ]},
     ]},
-    // Stream health — read-only telemetry view, kept at the end so the
-    // editing tabs lead the modal and the diagnostic view is the last stop.
+    // Stream health — read-only diagnostic view, opened by the Review button.
+    // Not shown as a tab in the Edit flow (that's why `readonly: true` is also
+    // used as a "hide from edit tabstrip" flag in renderReviewTabs).
     { label: 'Stream health', readonly: true, subsections: [
       { label: 'Main stream', cols: [
         { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
@@ -2054,11 +2141,54 @@
   }
   function setValue(camId, key, value) {
     getEffective(camId)[key] = value;
+    markActiveTabDirty();
   }
   // Apply one value to every currently-selected camera.
   function bulkApply(key, value) {
     for (const id of selected) setValue(id, key, value);
   }
+
+  // ── Unsaved-changes notice ──────────────────────────────────────────────
+  // Tracks which tabs have unsaved edits. Switching away from a dirty tab
+  // pops a small passive toast in the modal footer — no actions of its own;
+  // the user resolves via the existing Cancel / Save buttons.
+  const dirtyTabs = new Set();
+
+  function markActiveTabDirty() {
+    if (!REVIEW_GROUPS[activeReviewTab]?.readonly) {
+      dirtyTabs.add(activeReviewTab);
+    }
+  }
+
+  // Build the toast list from every dirty tab EXCEPT the one currently on
+  // screen — the active tab's pending edits are already visible, so calling
+  // them out in the toast just adds noise.
+  function refreshUnsavedToast() {
+    const labels = [...dirtyTabs]
+      .filter(i => i !== activeReviewTab)
+      .map(i => REVIEW_GROUPS[i]?.label)
+      .filter(Boolean);
+    const toast = document.getElementById('unsavedToast');
+    const labelEl = document.getElementById('unsavedTabLabel');
+    if (!labels.length) {
+      toast?.classList.remove('open');
+      return;
+    }
+    labelEl.textContent = labels.join(', ');
+    toast?.classList.add('open');
+  }
+  function hideUnsavedToast() {
+    document.getElementById('unsavedToast')?.classList.remove('open');
+  }
+
+  // Save handler bound to the modal footer's Save button — clears every
+  // dirty flag (since the prototype's "Save" is "Save all pending edits") and
+  // closes the modal.
+  window.saveActiveReviewTab = function () {
+    dirtyTabs.clear();
+    hideUnsavedToast();
+    closeReviewModal();
+  };
 
   // Render a single editable cell. camId === '__bulk__' marks the bulk-apply
   // row, which gets placeholder text + a distinct styling hook.
@@ -2075,7 +2205,7 @@
       const isDash = value === '—' || value === '0';
       if (isDash) return `<span class="review-readonly-cell">${value}</span>`;
       return `<span class="review-readonly-cell with-check">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+        <i class="lic lic-check-circle lic-13"></i>
         ${value}
       </span>`;
     }
@@ -2102,23 +2232,109 @@
     return `<input class="review-cell-input" type="${col.type === 'number' ? 'number' : 'text'}" ${dataAttrs} value="${displayVal == null ? '' : displayVal}" placeholder="${placeholder}">`;
   }
 
-  // Which review tab is currently active. Reset to first tab each time the
-  // modal opens (see openReviewModal).
+  // Which review tab is currently active. Reset on every modal open
+  // (see openReviewModal).
   let activeReviewTab = 0;
+  // Modal mode: 'health' (Review button → Stream health only) vs 'edit'
+  // (Edit button → every editable tab; Stream health hidden).
+  let reviewMode = 'edit';
+
+  function visibleReviewIndices() {
+    return REVIEW_GROUPS
+      .map((g, i) => ({ g, i }))
+      .filter(({ g }) => reviewMode === 'health' ? g.readonly : !g.readonly)
+      .map(({ i }) => i);
+  }
 
   function renderReviewTabs() {
     const wrap = document.getElementById('reviewTabs');
-    wrap.innerHTML = REVIEW_GROUPS.map((g, i) =>
-      `<button type="button" class="review-tab${i === activeReviewTab ? ' active' : ''}" role="tab" data-tab="${i}" onclick="selectReviewTab(${i})">${g.label}</button>`
-    ).join('');
+    const visible = visibleReviewIndices();
+    // If only one tab would render, hide the strip entirely — a single-item
+    // tabbar is just visual noise.
+    if (visible.length <= 1) {
+      wrap.innerHTML = '';
+      wrap.style.display = 'none';
+      return;
+    }
+    wrap.style.display = '';
+    wrap.innerHTML = visible.map((i) => {
+      const g = REVIEW_GROUPS[i];
+      return `<button type="button" class="review-tab${i === activeReviewTab ? ' active' : ''}" role="tab" data-tab="${i}" onclick="selectReviewTab(${i})">${g.label}</button>`;
+    }).join('');
   }
 
   function selectReviewTab(i) {
     if (i === activeReviewTab) return;
+    // Switching tabs is *not* blocked — the live-settings model already keeps
+    // pending edits around. After switching we refresh the inline toast so
+    // it lists every dirty tab the user has left behind.
     activeReviewTab = i;
+    // Switching tabs clears any pending column sort — sort state is per-tab,
+    // so the new tab opens in its original Core-grouped order.
+    reviewSort = { key: null, dir: 'asc' };
     renderReviewTabs();
     renderReviewTable();
     updateReviewSaveLabel();
+    refreshUnsavedToast();
+  }
+
+  // ── Sortable review-table headers ───────────────────────────────────────
+  // Click cycle: none → asc → desc → none. Sort applies *within each Core
+  // group* in the table body so the Core-separator rows still partition the
+  // view. Special key 'name' sorts by camera name; any other key sorts by
+  // the live value of that column (live-settings overrides → bulk overrides
+  // → device default).
+  let reviewSort = { key: null, dir: 'asc' };
+
+  function cycleReviewSort(key) {
+    if (reviewSort.key !== key) reviewSort = { key, dir: 'asc' };
+    else if (reviewSort.dir === 'asc') reviewSort = { key, dir: 'desc' };
+    else reviewSort = { key: null, dir: 'asc' };
+    renderReviewTable();
+  }
+  window.cycleReviewSort = cycleReviewSort;
+
+  // Numbers-first compare: "0.6" < "10" by numeric value, not lexicographic.
+  function reviewCompareValue(v) {
+    if (v == null || v === '—') return { n: Infinity, s: '' };
+    const num = parseFloat(v);
+    if (!Number.isNaN(num) && /^[0-9.\s%]+$/.test(String(v).trim())) {
+      return { n: num, s: '' };
+    }
+    return { n: Infinity, s: String(v).toLowerCase() };
+  }
+
+  function reviewSortCams(cams) {
+    if (!reviewSort.key) return cams;
+    const dir = reviewSort.dir === 'desc' ? -1 : 1;
+    const accessor = reviewSort.key === 'name'
+      ? (cam) => ({ n: Infinity, s: (cam.name || '').toLowerCase() })
+      : (cam) => reviewCompareValue(getEffective(cam.id)[reviewSort.key]);
+    return [...cams].sort((a, b) => {
+      const va = accessor(a), vb = accessor(b);
+      if (va.n !== vb.n) return (va.n - vb.n) * dir;
+      if (va.s < vb.s) return -1 * dir;
+      if (va.s > vb.s) return  1 * dir;
+      return 0;
+    });
+  }
+
+  // Canonical Lumana sort triangles — same SVGs the lumix-cloud app uses
+  // (assets/icons/arrow_drop_up_big.svg + arrow_drop_down_big.svg), tinted
+  // via the .lic mask system.
+  function reviewSortIndHtml() {
+    return `<span class="review-th-ind" aria-hidden="true">
+      <i class="lic lic-drop-up review-th-arrow review-th-arrow-up"></i>
+      <i class="lic lic-drop-down review-th-arrow review-th-arrow-down"></i>
+    </span>`;
+  }
+
+  function reviewThBtnHtml(key, label) {
+    const isActive = reviewSort.key === key;
+    const dirClass = isActive ? (reviewSort.dir === 'asc' ? 'is-asc' : 'is-desc') : '';
+    const cls = ['review-th-btn', isActive ? 'is-active' : '', dirClass].filter(Boolean).join(' ');
+    const ariaSort = isActive ? (reviewSort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    return `<button type="button" class="${cls}" aria-sort="${ariaSort}" onclick="cycleReviewSort('${key}')">${label}${reviewSortIndHtml()}</button>`;
   }
 
   function updateReviewSaveLabel() {
@@ -2140,6 +2356,15 @@
     // Only the active tab's group renders — each tab is independent so saves
     // are scoped to one section at a time.
 
+    // Layout swap: Live view tab uses the hardcoded form (mirroring the
+    // single-edit Live view panel); every other tab uses the comparison table.
+    const _activeGroupTop = REVIEW_GROUPS[activeReviewTab];
+    const isFormLayout = _activeGroupTop?.layout === 'form';
+    const tableWrap = document.getElementById('reviewTableWrap');
+    const formWrap  = document.getElementById('reviewLvForm');
+    if (tableWrap) tableWrap.style.display = isFormLayout ? 'none' : '';
+    if (formWrap)  formWrap.style.display  = isFormLayout ? 'block' : 'none';
+
     // ── Toolbar chips (location summary, selection count, varying-fields hint).
     const locsTouched = new Set(
       cams.flatMap(c => locations.filter(l => l.devices.some(d => d.id === c.id)).map(l => l.name))
@@ -2155,29 +2380,37 @@
     tb.innerHTML = `
       <span class="review-chip">
         <span class="review-chip-icon-box">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <i class="lic lic-locations lic-16"></i>
         </span>
         <span class="review-chip-label">${locLabel}</span>
       </span>
       <span class="review-chip">
         <span class="review-chip-icon">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <i class="lic lic-camera lic-14"></i>
         </span>
         <span>Cameras: <span class="review-chip-label">${cams.length}</span></span>
       </span>
       <span class="review-chip">
         <span class="review-chip-icon ok">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+          <i class="lic lic-check-circle lic-14"></i>
         </span>
-        <span>${REVIEW_GROUPS[activeReviewTab]?.label || ''} fields: <span class="review-chip-label">${activeColsCount} × ${cams.length} values</span></span>
+        <span>${activeGroup?.layout === 'form'
+          ? 'Live view'
+          : `${REVIEW_GROUPS[activeReviewTab]?.label || ''} fields`}: <span class="review-chip-label">${activeGroup?.layout === 'form' ? `applies to ${cams.length} cameras` : `${activeColsCount} × ${cams.length} values`}</span></span>
       </span>
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
         ${activeGroup?.readonly
           ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check. Switch to another tab to edit settings.'
-          : 'Save applies just this tab — other tabs keep their own pending changes.'}
+          : activeGroup?.layout === 'form'
+            ? `Set the per-profile encoding here — values apply to all ${cams.length} selected cameras when you Save Live view.`
+            : 'Save applies just this tab — other tabs keep their own pending changes.'}
       </span>
     `;
+
+    // For form-layout tabs we don't render a table at all; the form is
+    // already in the DOM via #reviewLvForm. Return early.
+    if (isFormLayout) return;
 
     if (cams.length === 0) {
       tbl.innerHTML = '<tbody><tr><td class="review-empty" colspan="99">No cameras selected. Pick cameras from the list to compare their current values.</td></tr></tbody>';
@@ -2191,14 +2424,17 @@
     // Header: subsection label row + column label row.
     // The FIRST column of every subsection except the first one carries
     // .sub-divider so a vertical line draws between the subsections.
-    let row1 = '<tr><th class="review-cam-cell" rowspan="2">Camera</th>';
+    // The Camera cell + every per-column header is a sort affordance — click
+    // cycles none → asc → desc → none; the chevron appears on hover or when
+    // the column is the active sort.
+    let row1 = `<tr><th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
     let row2 = '<tr>';
     activeSubsections.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
       row1 += `<th colspan="${sub.cols.length}"${divider}>${sub.label}</th>`;
       sub.cols.forEach((c, ci) => {
         const cellDivider = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
-        row2 += `<th${cellDivider}>${c.label}</th>`;
+        row2 += `<th${cellDivider}>${reviewThBtnHtml(c.key, c.label)}</th>`;
       });
     });
     row1 += '</tr>';
@@ -2211,7 +2447,7 @@
     if (!isReadonly) {
       let bulkRow = `<tr class="review-bulk-row"><td class="review-cam-cell">
           <span class="review-bulk-label">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><polyline points="20 17 15 12 20 7"/></svg>
+            <i class="lic lic-breadcrumb lic-12" style="transform:rotate(180deg);"></i>
             Apply to all ${cams.length}
           </span>
         </td>`;
@@ -2236,7 +2472,10 @@
 
     const totalSpan = 1 + activeColsCount; // camera column + content columns
 
-    for (const [coreKey, coreCams] of camsByCore) {
+    for (const [coreKey, coreCamsRaw] of camsByCore) {
+      // Apply the active column sort within this Core group so Core separators
+      // still partition the table.
+      const coreCams = reviewSortCams(coreCamsRaw);
       const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
       // Core separator row — spans the full width, shows Core name + ethernet
       // status + total load. Matches the Cameras Test modal aesthetic.
@@ -2244,20 +2483,20 @@
         <span class="review-core-bar">
           <span class="review-core-name">
             <span class="review-core-name-box">
-              <svg width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" ry="2"/><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/></svg>
+              <i class="lic lic-nvr lic-14"></i>
             </span>
             ${meta.display}
           </span>
           <span class="review-core-meta ${meta.eth1 ? 'ok' : 'warn'}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="6" rx="1"/><rect x="5" y="15" width="14" height="6" rx="1"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+            <i class="lic lic-cable-on lic-14"></i>
             Ethernet 1: ${meta.eth1 || '—'}
           </span>
           <span class="review-core-meta ${meta.eth2 ? 'ok' : 'warn'}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="6" rx="1"/><rect x="5" y="15" width="14" height="6" rx="1"/><line x1="12" y1="9" x2="12" y2="15"/></svg>
+            <i class="lic lic-cable-on lic-14"></i>
             Ethernet 2: ${meta.eth2 || '—'}
           </span>
           <span class="review-core-meta ok">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 9"/></svg>
+            <i class="lic lic-check-circle lic-14"></i>
             Total load: ${meta.load}
           </span>
         </span>
@@ -2363,12 +2602,24 @@
     });
   }
 
-  function openReviewModal() {
+  function openReviewModal(intent) {
     if (selected.size === 0) return;
-    // Reset to the first tab each time the modal opens so reviewers always
-    // start on Streams. Section-scoped pending changes (live-settings + bulk
-    // state) persist across opens.
-    activeReviewTab = 0;
+    // intent picks the tab set visible in the modal:
+    //   'health' → only Stream health (read-only diagnostic, no tab strip).
+    //   'edit'   → every editable tab (Streams, Live view, Analytics, …).
+    // No arg defaults to 'edit' for back-compat with the in-modal
+    // "See current values per camera →" link.
+    reviewMode = intent === 'health' ? 'health' : 'edit';
+    reviewSort = { key: null, dir: 'asc' };
+    const visible = visibleReviewIndices();
+    activeReviewTab = visible[0] ?? 0;
+    // Reflect mode in the modal title.
+    const titleEl = document.getElementById('reviewTitle');
+    if (titleEl) {
+      titleEl.textContent = reviewMode === 'health'
+        ? 'Stream health'
+        : 'Edit selected cameras';
+    }
     renderReviewTabs();
     renderReviewTable();
     updateReviewSaveLabel();
@@ -2384,6 +2635,8 @@
     document.querySelector('.sidebar')?.removeAttribute('inert');
     document.querySelector('.app-main')?.removeAttribute('inert');
     document.querySelector('.selection-bar')?.removeAttribute('inert');
+    // Hide the inline unsaved-changes toast so a re-open starts clean.
+    hideUnsavedToast();
   }
   function handleReviewOverlayClick(e) {
     if (e.target === document.getElementById('reviewOverlay')) closeReviewModal();
@@ -2502,6 +2755,27 @@
     subsection.querySelector('[data-encpanel="' + which + '"]').classList.add('active');
   }
 
+  // Review modal — Live view form variant of the HQ/MQ/SQ tab switcher.
+  // Scoped to #reviewLvForm (uses data-rlvtab / data-rlvpanel so it doesn't
+  // collide with the main bulk-edit modal's own encoding tabs).
+  function selectReviewLvTab(tab) {
+    const which = tab.dataset.rlvtab;
+    const form  = tab.closest('#reviewLvForm');
+    form.querySelectorAll('.encoding-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    form.querySelectorAll('[data-rlvpanel]').forEach(p => p.classList.remove('active'));
+    form.querySelector('[data-rlvpanel="' + which + '"]').classList.add('active');
+  }
+
+  // Review modal — HQ panel Encoding toggle. Gates the codec + bitrate
+  // fields inside the same HQ tab panel, matching the single-edit behavior.
+  function toggleReviewLvEncoding(btn) {
+    btn.classList.toggle('off');
+    syncAriaChecked(btn);
+    const wrap = btn.closest('[data-rlvpanel]')?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = btn.classList.contains('off') ? 'none' : '';
+  }
+
   function toggleSubstreamFields(btn) {
     btn.classList.toggle('off');
     syncAriaChecked(btn);
@@ -2540,14 +2814,12 @@
   updateBar();
 </script>
 
-<!-- Reviewer comment layer — chat-bubble FAB pinned bottom-right.
-     Click to enter comments mode, then click any element to attach a thread. -->
-<button type="button" class="pcl-fab" id="reviewModeBtn" title="Comments mode" onclick="toggleReviewMode(this)">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-  <span id="reviewCountBadge" class="pcl-fab-badge" style="display:none;">0</span>
-</button>
+<!-- Reviewer-comment FAB — injected by components.js. -->
+<div data-mount="fab"></div>
 
-<!-- Shared comment-layer runtime — loads after the FAB so its onclick resolves. -->
+<!-- Shared component mounter — must load before comment-layer.js so the FAB
+     element exists when the comment-layer runtime wires its onclick. -->
+<script src="/assets/components.js"></script>
 <script src="/assets/comment-layer.js"></script>
 
 </body>
