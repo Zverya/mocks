@@ -571,6 +571,31 @@
       background-repeat: no-repeat; background-position: right 6px center;
     }
 
+    /* Password cell — lock icon + password input. Used by the Passwords tab's
+       bulk-apply row. Border only appears on hover/focus, same as text cells. */
+    .review-cell-pw {
+      display: inline-flex; align-items: center;
+      width: 100%;
+      gap: 8px;
+      padding: 0 8px;
+      height: 28px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .review-cell-pw:hover { background: var(--bg-secondary); }
+    .review-cell-pw:focus-within { border-color: var(--accent-primary); background: #fff; }
+    .review-cell-pw .lic { color: var(--text-muted); flex-shrink: 0; }
+    .review-cell-pw input {
+      flex: 1; min-width: 0;
+      height: 100%;
+      border: none; outline: none; background: none;
+      font: inherit; color: inherit;
+      padding: 0;
+    }
+    .review-cell-pw input::placeholder { color: var(--text-muted); }
+
     .review-cell-bool {
       display: inline-flex; align-items: center; gap: 6px;
       height: 24px; padding: 0 10px;
@@ -742,6 +767,225 @@
       color: #fff; cursor: pointer; transition: background 0.1s;
     }
     .btn-save:hover { background: var(--accent-primary-hover); }
+    .btn-save.secondary {
+      background: var(--bg-primary); color: var(--accent-primary);
+    }
+    .btn-save.secondary:hover { background: var(--accent-primary-subtle); }
+
+    /* ═══════════════════════════════════════════
+       PASSWORDS TAB — form + results states
+       (Figma: 06-Desktop-Dev 55046:325454 + 55048:326169)
+    ═══════════════════════════════════════════ */
+    /* Two-pane Passwords body. Left holds the original radio-card form;
+       right holds the live camera list with per-row status cells. */
+    .pw-split {
+      display: grid;
+      grid-template-columns: minmax(380px, 1fr) minmax(380px, 1fr);
+      gap: 0;
+      min-height: 420px;
+    }
+    /* Right pane = the form (radio cards + password inputs). */
+    .pw-split-left {
+      background: var(--bg-primary);
+    }
+    /* Left pane = the camera list. Uses an embedded review-table so the
+       Camera column reads exactly like the other tabs. */
+    .pw-split-right {
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border-default);
+      overflow-y: auto;
+    }
+    .pw-target-title {
+      font-size: 12px; font-weight: 500;
+      color: var(--text-tertiary);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 16px 16px 8px;
+    }
+    .pw-target-list { width: 100%; }
+    /* Scoped tweaks for the embedded review-table inside the Passwords pane —
+       it lives in a single-column pane (no sticky horizontal scroll), so the
+       sticky offsets and big min-widths from the main modal don't apply. */
+    .pw-table { width: 100%; }
+    .pw-table .review-cam-cell {
+      position: static;
+      min-width: 0;
+    }
+    .pw-table .pw-status-col {
+      width: 32px; text-align: right;
+      padding-right: 14px;
+    }
+
+    /* Form intro paragraph. */
+    .pw-form { padding: 16px 24px 24px; max-width: 560px; }
+    .pw-intro {
+      font-size: 13px; color: var(--text-tertiary); line-height: 20px;
+      margin-bottom: 16px;
+    }
+    /* Radio-card container — selected one gets the accent outline + body
+       (manual fields nested inside). */
+    .pw-radio-card {
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 16px;
+      transition: border-color 0.12s, box-shadow 0.12s;
+      cursor: pointer;
+    }
+    .pw-radio-card + .pw-radio-card { margin-top: 12px; }
+    .pw-radio-card.selected {
+      border-color: var(--accent-primary-border);
+      box-shadow: 0 0 0 1px var(--accent-primary-border) inset;
+    }
+    /* Radio row — outer circle + filled inner dot when checked. Pure CSS,
+       no JS dependency on the input's :checked state. */
+    .pw-radio-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      cursor: pointer;
+    }
+    .pw-radio-row input { display: none; }
+    .pw-radio-dot {
+      flex-shrink: 0; width: 20px; height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-primary);
+      margin-top: 2px;
+      position: relative;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .pw-radio-card.selected .pw-radio-dot {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary-border);
+    }
+    .pw-radio-card.selected .pw-radio-dot::after {
+      content: ''; position: absolute;
+      top: 6px; left: 6px;
+      width: 6px; height: 6px;
+      border-radius: 999px; background: #fff;
+    }
+    .pw-radio-label {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 13px; color: var(--text-secondary);
+      line-height: 20px;
+    }
+    .pw-radio-label .pw-help {
+      font-size: 12px; color: var(--text-tertiary);
+    }
+    /* Manual-mode fields appear only inside the manual card when selected. */
+    .pw-manual-fields {
+      display: none;
+      margin-top: 16px;
+      padding-left: 28px;   /* align inputs with the radio label */
+    }
+    .pw-radio-card.selected .pw-manual-fields { display: block; }
+    .pw-field + .pw-field { margin-top: 12px; }
+    .pw-field-label {
+      display: block;
+      font-size: 13px; color: var(--text-primary); font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .pw-input-wrap {
+      display: flex; align-items: center;
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      padding: 0 12px;
+      background: var(--bg-primary);
+      transition: border-color 0.12s;
+    }
+    .pw-input-wrap:focus-within { border-color: var(--accent-primary-border); }
+    .pw-input-wrap .lic { color: var(--text-muted); margin-right: 8px; }
+    .pw-input {
+      flex: 1;
+      border: none; outline: none; background: none;
+      padding: 8px 0;
+      font-family: inherit; font-size: 13px; color: var(--text-primary);
+    }
+    .pw-input::placeholder { color: var(--text-muted); }
+
+    /* Progress view — single camera list shared by the loading + results
+       phases. Rows mirror the .review-cam-cell layout from the other tabs:
+       thumbnail + name + location, grouped by Core via a separator row.
+       Each row's right-side status starts as a spinner; the row settles
+       into a check (ok) or x-circle (err) as the change "applies". */
+    .pw-results { padding: 16px 24px 24px; }
+
+    /* Core separator — matches .review-core-row. */
+    .pw-core-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 8px;
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      margin: 14px 0 6px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .pw-core-row:first-child { margin-top: 0; }
+    .pw-core-icon-box {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      background: #1a1e2a;
+      color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .pw-core-name { font-weight: 600; color: var(--text-primary); }
+    .pw-core-meta { color: var(--text-tertiary); }
+
+    /* Camera row — same proportions as the other tabs' sticky Camera column. */
+    .pw-result-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+    .pw-result-row + .pw-result-row { margin-top: 2px; }
+    .pw-result-thumb {
+      width: 106px; height: 60px;
+      border-radius: 4px;
+      background: #1a1e2a;
+      flex-shrink: 0;
+    }
+    .pw-result-info {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .pw-result-name {
+      font-size: 13px; font-weight: 500; color: var(--text-primary);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .pw-result-loc {
+      font-size: 12px; color: var(--text-tertiary);
+    }
+
+    /* Status: spinner (loading) → check (ok) | x (err). */
+    .pw-result-status {
+      width: 24px; height: 24px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .pw-result-status .pw-spinner-sm {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border-default);
+      border-top-color: var(--accent-primary);
+      border-radius: 999px;
+      animation: pw-spin 0.85s linear infinite;
+    }
+    .pw-result-status.ok  { color: var(--status-ok); }
+    .pw-result-status.err { color: var(--status-err); }
+    @keyframes pw-spin { to { transform: rotate(360deg); } }
+
+    /* Top-of-list summary heading (visible while still loading + after). */
+    .pw-progress-title {
+      font-size: 14px; font-weight: 500; color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .pw-progress-sub {
+      font-size: 12px; color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+
+    /* Footer summary text (left of the Done / Download buttons). */
+    .pw-results-summary {
+      flex: 1;
+      font-size: 13px; color: var(--text-tertiary); line-height: 20px;
+    }
 
     /* ═══════════════════════════════════════════
        MODAL CONTENT STYLES
@@ -1621,7 +1865,7 @@
       <!-- Live view form — matches the single-camera edit Live view panel.
            Hidden unless the Live view tab is active. Values entered here
            apply to all selected cameras when Save Live view is clicked. -->
-      <div id="reviewLvForm" style="display:none; padding:24px 28px;">
+      <div id="reviewLvForm" class="review-form-panel" style="display:none; padding:24px 28px;">
         <div class="encoding-tabs" role="tablist" style="margin-bottom:20px;">
           <button class="encoding-tab active" data-rlvtab="hq" onclick="selectReviewLvTab(this)">HQ</button>
           <button class="encoding-tab" data-rlvtab="mq" onclick="selectReviewLvTab(this)">MQ</button>
@@ -1731,17 +1975,81 @@
           </div>
         </div>
       </div>
+
+      <!-- Passwords form — manual or randomise picker. Aligns to the Figma at
+           06-Desktop-Dev 55046:325454. Hidden unless the Passwords tab is
+           active; after submit it swaps to #reviewPwResults below. -->
+      <div id="reviewPwForm" class="review-form-panel" style="display:none;">
+        <div class="pw-split">
+          <!-- LEFT — camera list (matches every other tab's sticky Camera
+               column position). -->
+          <div class="pw-split-right">
+            <div class="pw-target-title" id="pwTargetTitle">Selected cameras</div>
+            <div class="pw-target-list" id="pwTargetList"><!-- populated by renderPwTargets() --></div>
+          </div>
+
+          <!-- RIGHT — the original Manual / Randomise flow, unchanged. -->
+          <div class="pw-split-left">
+            <div class="pw-form">
+              <p class="pw-intro">Change username and password for the cameras you've selected.</p>
+
+              <!-- Manual option (selected by default) -->
+              <div class="pw-radio-card selected" data-pw-mode="manual" onclick="setPwMode('manual')">
+                <label class="pw-radio-row" onclick="event.stopPropagation();">
+                  <input type="radio" name="pwMode" value="manual" checked>
+                  <span class="pw-radio-dot" aria-hidden="true"></span>
+                  <span class="pw-radio-label">Change password for all cameras manually</span>
+                </label>
+                <div class="pw-manual-fields" onclick="event.stopPropagation();">
+                  <div class="pw-field">
+                    <label class="pw-field-label" for="pwInputNew">Change password</label>
+                    <div class="pw-input-wrap">
+                      <i class="lic lic-lock lic-14"></i>
+                      <input class="pw-input" id="pwInputNew" type="password" placeholder="Change password" autocomplete="new-password">
+                    </div>
+                  </div>
+                  <div class="pw-field">
+                    <label class="pw-field-label" for="pwInputConfirm">Confirm password</label>
+                    <div class="pw-input-wrap">
+                      <i class="lic lic-lock lic-14"></i>
+                      <input class="pw-input" id="pwInputConfirm" type="password" placeholder="Confirm password" autocomplete="new-password">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Randomise option -->
+              <div class="pw-radio-card" data-pw-mode="randomise" onclick="setPwMode('randomise')">
+                <label class="pw-radio-row" onclick="event.stopPropagation();">
+                  <input type="radio" name="pwMode" value="randomise">
+                  <span class="pw-radio-dot" aria-hidden="true"></span>
+                  <span class="pw-radio-label">
+                    Randomise
+                    <span class="pw-help">Allow Lumana to create a different password for each selected camera.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
     </div>
 
-    <div class="modal-footer">
+    <div class="modal-footer" id="reviewFooter">
       <!-- Inline unsaved-changes toast — sits to the left of the Cancel
            button. Pure notification; the user decides via Cancel / Save. -->
       <div class="unsaved-toast" id="unsavedToast" role="status" aria-live="polite">
         <i class="lic lic-warning lic-14"></i>
         <span>Unsaved changes in <span id="unsavedTabLabel">this tab</span></span>
       </div>
-      <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
-      <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>
+      <!-- Footer contents are swapped by updateReviewFooter() per tab + state.
+           Default contents (table-edit tabs): Cancel + Save. -->
+      <div id="reviewFooterContent" style="display:contents;">
+        <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+        <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2091,6 +2399,11 @@
         { key: 'tags', label: 'Tags', type: 'text' },
       ]},
     ]},
+    // Passwords — split form layout. Left pane: Manual / Randomise picker
+    // with password inputs. Right pane: list of selected cameras grouped by
+    // Core. Submitting kicks off a spinner in each row's status cell which
+    // resolves into a check (ok) or x-circle (err).
+    { label: 'Passwords', layout: 'form', formId: 'reviewPwForm', subsections: [] },
     // Stream health — read-only diagnostic view, opened by the Review button.
     // Not shown as a tab in the Edit flow (that's why `readonly: true` is also
     // used as a "hide from edit tabstrip" flag in renderReviewTabs).
@@ -2224,6 +2537,19 @@
       return `<select class="review-cell-input" ${dataAttrs}>${head}${opts}</select>`;
     }
 
+    if (col.type === 'password') {
+      // Bulk-apply row: lock-icon prefix + a password input that targets every
+      // selected camera. Per-camera rows show '—' because existing passwords
+      // are write-only and never returned by the API.
+      if (isBulk) {
+        return `<span class="review-cell-pw">
+          <i class="lic lic-lock lic-14"></i>
+          <input class="review-cell-input" type="password" ${dataAttrs} placeholder="Change password for all">
+        </span>`;
+      }
+      return `<span class="review-readonly-cell">—</span>`;
+    }
+
     // text / number
     let displayVal = value;
     if (col.key === 'tags' && Array.isArray(value)) displayVal = value.join(', ');
@@ -2270,8 +2596,13 @@
     // it lists every dirty tab the user has left behind.
     activeReviewTab = i;
     // Switching tabs clears any pending column sort — sort state is per-tab,
-    // so the new tab opens in its original Core-grouped order.
+    // so the new tab opens in its original Core-grouped order. Also reset
+    // the Passwords sub-state so the form is shown on re-entry.
     reviewSort = { key: null, dir: 'asc' };
+    pwState = 'form';
+    if (pwLoadingTimer) { clearTimeout(pwLoadingTimer); pwLoadingTimer = null; }
+    if (pwRowTimers) { pwRowTimers.forEach(t => clearTimeout(t)); pwRowTimers = []; }
+    resetPwForm();
     renderReviewTabs();
     renderReviewTable();
     updateReviewSaveLabel();
@@ -2342,10 +2673,226 @@
     if (!btn) return;
     const grp = REVIEW_GROUPS[activeReviewTab];
     if (!grp) { btn.textContent = 'Save'; return; }
+    // Form-layout tabs (e.g. Passwords) own their own footer — updateReviewFooter
+    // sets the button text, so skip here to avoid clobbering it.
+    if (grp.layout === 'form') return;
+    // Passwords uses "Change passwords" instead of the generic "Save …".
+    if (grp.label === 'Passwords') { btn.textContent = 'Change passwords'; btn.onclick = submitPasswords; return; }
     // Read-only tabs (Cameras Test) have nothing to save — switch to a single
     // "Close" affordance instead.
     btn.textContent = grp.readonly ? 'Close' : `Save ${grp.label}`;
+    btn.onclick = saveActiveReviewTab;
   }
+
+  // ── Passwords tab state ─────────────────────────────────────────────────
+  // 'form'    → manual / randomise picker is on screen
+  // 'loading' → spinner while the password change is "being applied"
+  // 'results' → per-camera success/fail list is on screen
+  let pwState = 'form';
+  // Handle to the simulated-latency timer; cleared if the user closes the
+  // modal mid-flight so we don't end up showing results on the next open.
+  let pwLoadingTimer = null;
+
+  // Swap the footer markup so the right CTAs show for the current tab + state.
+  function updateReviewFooter() {
+    const footer = document.getElementById('reviewFooterContent');
+    if (!footer) return;
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    const isPasswords = grp?.label === 'Passwords';
+
+    if (isPasswords && pwState === 'form') {
+      footer.innerHTML = `
+        <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+        <button class="btn-save" id="reviewSaveBtn" onclick="submitPasswords()">Change passwords</button>`;
+      return;
+    }
+    if (isPasswords && pwState === 'loading') {
+      // No actionable footer while the change is in flight — show a single
+      // disabled button to make the in-progress state clear.
+      footer.innerHTML = `
+        <button class="btn-save" disabled style="opacity:0.6;cursor:wait;">Changing passwords…</button>`;
+      return;
+    }
+    if (isPasswords && pwState === 'results') {
+      // Summary already lives in the progress panel header (pwProgressSub),
+      // so the footer is just the two CTAs.
+      footer.innerHTML = `
+        <button class="btn-save secondary" onclick="downloadPasswords()">
+          Download passwords
+          <i class="lic lic-download lic-14" style="margin-left:6px;vertical-align:-2px"></i>
+        </button>
+        <button class="btn-save" onclick="closeReviewModal()">Done</button>`;
+      return;
+    }
+    // Default footer for table-edit tabs.
+    footer.innerHTML = `
+      <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+      <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>`;
+    updateReviewSaveLabel();
+  }
+
+  // Switch between Manual / Randomise cards inside the Passwords form.
+  window.setPwMode = function (mode) {
+    document.querySelectorAll('#reviewPwForm .pw-radio-card').forEach(card => {
+      const isMatch = card.dataset.pwMode === mode;
+      card.classList.toggle('selected', isMatch);
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = isMatch;
+    });
+  };
+
+  // Track per-row resolution timers so close/tab-switch can cancel them all.
+  let pwRowTimers = [];
+
+  // Re-enable form controls + clear right-pane status cells so the next
+  // submission starts from a clean slate.
+  function resetPwForm() {
+    document.querySelectorAll('#reviewPwForm input').forEach(el => { el.disabled = false; });
+    document.querySelectorAll('#reviewPwForm .pw-radio-card').forEach(el => { el.style.pointerEvents = ''; });
+    document.querySelectorAll('#reviewPwForm .pw-result-status').forEach(cell => {
+      cell.dataset.status = 'idle';
+      cell.classList.remove('ok', 'err');
+      cell.innerHTML = '';
+    });
+    const pwForm = document.getElementById('reviewPwForm');
+    if (pwForm) pwForm.style.display = '';
+  }
+
+  // Build/refresh the left-pane camera list. Uses the exact same markup +
+  // .review-table / .review-cam-cell / .review-core-row classes as the other
+  // tabs so the Camera column looks identical (44×30 thumb, sticky-left,
+  // Core separator with eth1/eth2/total-load meta). Status cells are idle
+  // until submit, when each one fills with a spinner that resolves to a
+  // check / x-circle.
+  window.renderPwTargets = function () {
+    const list  = document.getElementById('pwTargetList');
+    const title = document.getElementById('pwTargetTitle');
+    if (!list) return;
+    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+    if (title) title.textContent = `Selected cameras (${cams.length})`;
+
+    if (!cams.length) {
+      list.innerHTML = `<div style="color:var(--text-tertiary);font-size:12px;">No cameras selected.</div>`;
+      return;
+    }
+
+    const locOfId = {};
+    locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
+
+    const camsByCore = new Map();
+    for (const cam of cams) {
+      const key = cam.rec || '__unknown__';
+      if (!camsByCore.has(key)) camsByCore.set(key, []);
+      camsByCore.get(key).push(cam);
+    }
+
+    let body = '';
+    for (const [coreKey, coreCams] of camsByCore) {
+      const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
+      body += `
+        <tr class="review-core-row"><td class="review-cam-cell" colspan="2">
+          <span class="review-core-bar">
+            <span class="review-core-name">
+              <span class="review-core-name-box"><i class="lic lic-nvr lic-14"></i></span>
+              ${meta.display}
+            </span>
+            <span class="review-core-meta ${meta.eth1 ? 'ok' : 'warn'}">
+              <i class="lic lic-cable-on lic-14"></i>
+              Ethernet 1: ${meta.eth1 || '—'}
+            </span>
+            <span class="review-core-meta ${meta.eth2 ? 'ok' : 'warn'}">
+              <i class="lic lic-cable-on lic-14"></i>
+              Ethernet 2: ${meta.eth2 || '—'}
+            </span>
+            <span class="review-core-meta ok">
+              <i class="lic lic-check-circle lic-14"></i>
+              Total load: ${meta.load}
+            </span>
+          </span>
+        </td></tr>`;
+      for (const cam of coreCams) {
+        body += `
+          <tr data-cam-id="${cam.id}">
+            <td class="review-cam-cell">
+              <div class="review-cam-content">
+                <div class="review-cam-thumb"></div>
+                <div class="review-cam-text">
+                  <span class="review-cam-name">${cam.name}</span>
+                  <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
+                </div>
+              </div>
+            </td>
+            <td class="pw-status-col">
+              <div class="pw-result-status" data-status="idle"></div>
+            </td>
+          </tr>`;
+      }
+    }
+
+    list.innerHTML = `<table class="review-table pw-table"><tbody>${body}</tbody></table>`;
+  };
+
+  // Submit the password change. The left form (radio cards + password
+  // inputs) stays on screen. Only the right-pane status cells mutate:
+  // each row's idle cell fills with a spinner, then settles into a check or
+  // x-circle with a 180ms stagger.
+  window.submitPasswords = function () {
+    const mode = document.querySelector('#reviewPwForm .pw-radio-card.selected')?.dataset.pwMode || 'manual';
+    if (mode === 'manual') {
+      const a = document.getElementById('pwInputNew')?.value || '';
+      const b = document.getElementById('pwInputConfirm')?.value || '';
+      if (!a || !b) { alert('Enter and confirm the new password.'); return; }
+      if (a !== b)   { alert('Passwords do not match.'); return; }
+    }
+    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+    // Deterministic outcomes — every 4th camera fails.
+    cams.forEach((c, i) => { c.__pwOk = (i % 4) !== 3; });
+
+    // Stage: form → in-flight. Insert spinners into each right-pane status
+    // cell; lock the footer; disable the form controls.
+    pwState = 'loading';
+    cams.forEach(cam => {
+      const cell = document.querySelector(`#pwTargetList tr[data-cam-id="${cam.id}"] .pw-result-status`);
+      if (cell) {
+        cell.dataset.status = 'loading';
+        cell.classList.remove('ok', 'err');
+        cell.innerHTML = `<span class="pw-spinner-sm" role="status" aria-label="Changing"></span>`;
+      }
+    });
+    document.querySelectorAll('#reviewPwForm input, #reviewPwForm .pw-radio-card').forEach(el => {
+      if (el.tagName === 'INPUT') el.disabled = true;
+      el.style.pointerEvents = 'none';
+    });
+    updateReviewFooter();
+
+    // Stagger-resolve each row. Cancellable via pwRowTimers.
+    pwRowTimers.forEach(t => clearTimeout(t));
+    pwRowTimers = [];
+    const PER_ROW = 180;
+    const KICKOFF = 400;
+    cams.forEach((cam, i) => {
+      const t = setTimeout(() => {
+        const cell = document.querySelector(`#pwTargetList tr[data-cam-id="${cam.id}"] .pw-result-status`);
+        if (cell) {
+          const ok = cam.__pwOk;
+          cell.dataset.status = ok ? 'ok' : 'err';
+          cell.classList.add(ok ? 'ok' : 'err');
+          cell.innerHTML = `<i class="lic ${ok ? 'lic-check-circle' : 'lic-x-circle'} lic-16"></i>`;
+        }
+        if (i === cams.length - 1) {
+          pwState = 'results';
+          updateReviewFooter();
+        }
+      }, KICKOFF + i * PER_ROW);
+      pwRowTimers.push(t);
+    });
+  };
+
+  window.downloadPasswords = function () {
+    // Prototype stub: real flow would generate a CSV of camera ↔ new
+    // randomised password and trigger a browser download.
+    alert('Downloading passwords.csv (stub)');
+  };
 
   function renderReviewTable() {
     const tbl = document.getElementById('reviewTable');
@@ -2356,14 +2903,22 @@
     // Only the active tab's group renders — each tab is independent so saves
     // are scoped to one section at a time.
 
-    // Layout swap: Live view tab uses the hardcoded form (mirroring the
-    // single-edit Live view panel); every other tab uses the comparison table.
+    // Layout swap: tabs with `layout: 'form'` render an embedded form
+    // (Passwords) instead of the comparison table. The right pane of the
+    // Passwords form is mutated in place by submitPasswords() — no panel swap.
     const _activeGroupTop = REVIEW_GROUPS[activeReviewTab];
     const isFormLayout = _activeGroupTop?.layout === 'form';
     const tableWrap = document.getElementById('reviewTableWrap');
-    const formWrap  = document.getElementById('reviewLvForm');
     if (tableWrap) tableWrap.style.display = isFormLayout ? 'none' : '';
-    if (formWrap)  formWrap.style.display  = isFormLayout ? 'block' : 'none';
+    document.querySelectorAll('.review-form-panel').forEach(el => { el.style.display = 'none'; });
+    if (isFormLayout && _activeGroupTop?.formId) {
+      const formWrap = document.getElementById(_activeGroupTop.formId);
+      if (formWrap) formWrap.style.display = 'block';
+      // For Passwords, populate the right-side target list from the current selection.
+      if (_activeGroupTop.label === 'Passwords') renderPwTargets();
+    }
+    // Footer also needs to swap for Passwords (Change passwords → Done/Download).
+    updateReviewFooter();
 
     // ── Toolbar chips (location summary, selection count, varying-fields hint).
     const locsTouched = new Set(
@@ -2611,6 +3166,8 @@
     // "See current values per camera →" link.
     reviewMode = intent === 'health' ? 'health' : 'edit';
     reviewSort = { key: null, dir: 'asc' };
+    // Passwords tab always opens on the form (not the results view).
+    pwState = 'form';
     const visible = visibleReviewIndices();
     activeReviewTab = visible[0] ?? 0;
     // Reflect mode in the modal title.
@@ -2637,6 +3194,9 @@
     document.querySelector('.selection-bar')?.removeAttribute('inert');
     // Hide the inline unsaved-changes toast so a re-open starts clean.
     hideUnsavedToast();
+    // Cancel any in-flight Passwords transitions.
+    if (pwLoadingTimer) { clearTimeout(pwLoadingTimer); pwLoadingTimer = null; }
+    if (pwRowTimers) { pwRowTimers.forEach(t => clearTimeout(t)); pwRowTimers = []; }
   }
   function handleReviewOverlayClick(e) {
     if (e.target === document.getElementById('reviewOverlay')) closeReviewModal();
