@@ -1,14 +1,20 @@
 /* ─────────────────────────────────────────────────────────────────────────────
  * tokens.css — design tokens shared across every prototype page.
  *
- * These are the only colors, type sizes, and spacing values you should touch
- * when matching the prototype to the real Lumana app. Each token below maps
- * 1:1 to a real lumix-cloud SCSS variable (commented inline). When eng picks
- * the prototype up, they should be able to drop in the real `--color-*`
- * tokens and have visual parity.
+ * STRATEGY FOR DEV HANDOFF
+ * ────────────────────────
+ * The :root block below mirrors the canonical token definitions from
+ *   github.com/lumanaai/lumix-cloud → frontend/projects/web/src/app/theme/colors.scss
+ * one-for-one (same variable names, same hex values). The prototype's CSS uses
+ * short aliases (--text-primary, --bg-secondary, etc.) that resolve via
+ * var() chains into these canonical tokens. Result for handoff:
  *
- * Repo source of truth (for handoff):
- *   github.com/lumanaai/lumix-cloud → frontend/projects/ui/src/lib/styles/
+ *   1. Drop the repo's colors.scss into the project and remove this :root.
+ *      Every short alias keeps working because the canonical tokens it points
+ *      at now come from the real stylesheet.
+ *   2. Or grep for the short aliases (--text-primary, --bg-primary, …) and
+ *      find-replace them with the canonical names listed beside each
+ *      definition below.
  *
  * Loaded BEFORE every other prototype stylesheet.
  * ──────────────────────────────────────────────────────────────────────────── */
@@ -16,38 +22,134 @@
 /* Typography — Satoshi matches the real app (assets/fonts/Satoshi in lumix-cloud). */
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
 
+/* ── 1. Canonical Lumana tokens ──────────────────────────────────────────────
+ * Copied verbatim from lumix-cloud/frontend/projects/web/src/app/theme/colors.scss
+ * (only the tokens the prototype actually consumes). When eng inherits the
+ * mock, this block becomes a no-op — the real stylesheet defines these. */
 :root {
-  /* ── Color: text (maps to Lumana --color-text-* tokens) ── */
-  --text-primary:   #101828;  /* --color-text-default */
-  --text-secondary: #344054;  /* --color-text-default-bolder (rough) */
-  --text-tertiary:  #667085;  /* --color-text-subtle */
-  --text-muted:     #98A2B3;  /* --color-text-subtlest */
+  /* Primary palette */
+  --color-primary-white:                       #FFFFFF;
+  --color-primary-50:                          #F4F6FE;
+  --color-primary-100:                         #E1E6FA;
+  --color-primary-500:                         #4367F6;
+  --color-primary-600:                         #3456E0;
+  --color-primary-700:                         #2748CC;
 
-  /* ── Color: surface elevation (maps to Lumana --color-elevation-surface-*) ──
-     The real app uses a 3-tier elevation system. Modal body sits on a slightly
-     darker surface than its header/footer. */
-  --bg-primary:   #FFFFFF;    /* --color-elevation-surface-default */
-  --bg-secondary: #F9FAFB;    /* --color-elevation-surface-subtle */
-  --bg-tertiary:  #F2F4F7;    /* --color-elevation-surface-subtlest */
+  /* Secondary gray palette */
+  --color-secondary-gray-50:                   #FCFCFD;
+  --color-secondary-gray-100:                  #F9FAFB;
+  --color-secondary-gray-200:                  #F2F4F7;
+  --color-secondary-gray-300:                  #EAECF0;
+  --color-secondary-gray-400:                  #D0D5DD;
+  --color-secondary-gray-500:                  #98A2B3;
+  --color-secondary-gray-600:                  #667085;
+  --color-secondary-gray-700:                  #475467;
+  --color-secondary-gray-800:                  #344054;
+  --color-secondary-gray-900:                  #101828;
 
-  /* ── Color: borders ── */
-  --border-default: #EAECF0;  /* --color-border-default */
-  --border-subtle:  #F2F4F7;  /* --color-border-subtle */
+  /* Text */
+  --color-text-default:                        #344054;
+  --color-text-bold:                           #101828;
+  --color-text-subtle:                         #667085;
+  --color-text-subtlest:                       #98A2B3;
+  --color-text-disabled:                       #D0D5DD;
+  --color-text-inverse:                        #FFFFFF;
+  --color-text-selected:                       #3456E0;
+  --color-text-accent-primary:                 #4367F6;
+  --color-text-accent-gray-700:                #475467;
+  --color-text-accent-gray800:                 #344054;
+  --color-text-accent-green:                   #15803D;
+  --color-text-accent-amber:                   #B45309;
+  --color-text-error-default:                  #EF4444;
 
-  /* ── Color: brand accent (Lumana blue) ──
-     The fill (#4367F6) and border (#3456E0) are intentionally different —
-     border is one stop darker so primary buttons get the subtle 1px outline. */
-  --accent-primary:        #4367F6;
-  --accent-primary-border: #3456E0;
-  --accent-primary-hover:  #3456E0;
-  --accent-primary-subtle: #EFF4FF;  /* --color-background-button-primary-subtle */
+  /* Elevation surfaces */
+  --color-elevation-surface-default:           #FFFFFF;
+  --color-elevation-surface-subtle:            #F9FAFB;
+  --color-elevation-surface-subtlest:          #FCFCFD;
+  --color-elevation-surface-overlay-default:   #FFFFFF;
+  --color-elevation-surface-overlay-darker:    #F9FAFB;
+  --color-elevation-surface-background-default:#FFFFFF;
 
-  /* ── Color: status (maps to real app's semantic palette) ── */
-  --status-ok:   #12B76A;
-  --status-warn: #F59E0B;
-  --status-err:  #D92D20;
+  /* Borders */
+  --color-border-default:                      #EAECF0;
+  --color-border-input-default:                #D0D5DD;
+  --color-border-input-value:                  #D0D5DD;
+  --color-border-input-typing:                 #3456E0;
+  --color-border-button-primary-deafult:       #3456E0;
+  --color-border-button-default-default:       #D0D5DD;
+  --color-border-button-secondary-default:     #4367F6;
+  --color-border-selected-default:             #3456E0;
+  --color-border-accent-primary:               #CFD8FA;
 
-  /* ── Shadow: card / popover / modal elevation ── */
+  /* Buttons / accent surfaces */
+  --color-background-button-primary-default:   #4367F6;
+  --color-background-button-default-default:   #FFFFFF;
+  --color-background-button-secondary-default: #FFFFFF;
+  --color-background-button-default-hover:     #F9FAFB;
+  --color-background-button-default-pressed:   #F9FAFB;
+  --color-background-button-video-default:     rgba(16, 24, 40, 0.40);
+  --color-background-accent-primary-subtle:    #E1E6FA;
+  --color-background-accent-primary-subtlest:  #F4F6FE;
+  --color-background-accent-green-subtle:      #BBF7D0;
+  --color-background-accent-amber-subtle:      #FEF3C7;
+  --color-background-input-default:            #FFFFFF;
+  --color-background-input-disabled:           #F2F4F7;
+
+  /* Icons */
+  --color-icon-default:                        #667085;
+  --color-icon-subtle:                         #98A2B3;
+  --color-icon-primary-default:                #4367F6;
+  --color-icon-primary-bold:                   #3456E0;
+  --color-icon-success:                        #22C55E;
+  --color-icon-warning:                        #EAB308;
+  --color-icon-alert:                          #EF4444;
+  --color-icon-info:                           #3B82F6;
+  --color-icon-inverse:                        #FFFFFF;
+
+  /* Status semantics (used by the bulk-edit modal toasts + chips) */
+  --color-secondary-green-500:                 #22C55E;   /* status-ok */
+  --color-amber-500:                           #F59E0B;   /* status-warn */
+  --color-red-500:                             #EF4444;   /* status-err */
+
+  /* Backdrop / overlay */
+  --color-backdrop-dialog:                     rgba(16, 24, 40, 0.40);
+}
+
+/* ── 2. Prototype-side short aliases ─────────────────────────────────────────
+ * Every .html / .css file in the prototype references these short names. Each
+ * one resolves into a canonical --color-* token above so the dev only has to
+ * delete this block (or rename usages) to swap onto the real design system. */
+:root {
+  /* Text */
+  --text-primary:   var(--color-text-bold);          /* #101828 */
+  --text-secondary: var(--color-text-default);       /* #344054 */
+  --text-tertiary:  var(--color-text-subtle);        /* #667085 */
+  --text-muted:     var(--color-text-subtlest);      /* #98A2B3 */
+
+  /* Surfaces (3-tier elevation — modal header/footer sit on primary,
+     body on secondary, nested cards back on primary). */
+  --bg-primary:   var(--color-elevation-surface-default);   /* #FFFFFF */
+  --bg-secondary: var(--color-elevation-surface-subtle);    /* #F9FAFB */
+  --bg-tertiary:  var(--color-secondary-gray-200);          /* #F2F4F7 */
+
+  /* Borders */
+  --border-default: var(--color-border-default);           /* #EAECF0 */
+  --border-subtle:  var(--color-secondary-gray-200);       /* #F2F4F7 */
+
+  /* Brand accent. Fill (#4367F6) and border (#3456E0) differ on purpose —
+     primary buttons get a 1px darker outline. */
+  --accent-primary:        var(--color-background-button-primary-default); /* #4367F6 */
+  --accent-primary-border: var(--color-border-button-primary-deafult);     /* #3456E0 */
+  --accent-primary-hover:  var(--color-primary-600);                       /* #3456E0 */
+  --accent-primary-subtle: var(--color-background-accent-primary-subtlest);/* #F4F6FE */
+
+  /* Status semantics */
+  --status-ok:   var(--color-secondary-green-500);  /* #22C55E */
+  --status-warn: var(--color-amber-500);            /* #F59E0B */
+  --status-err:  var(--color-red-500);              /* #EF4444 */
+
+  /* Shadows — derived from the gray-900 token so dev gets them tinted
+     consistently when they swap the palette. */
   --shadow-sm:
     0 1px 2px rgba(16, 24, 40, 0.06),
     0 1px 3px rgba(16, 24, 40, 0.10);
@@ -58,9 +160,9 @@
     0 8px 24px -4px rgba(16, 24, 40, 0.12),
     0 20px 48px -8px rgba(16, 24, 40, 0.10);
 
-  /* ── Legacy aliases used by edit.html (kept for back-compat — the canonical
-     names are --status-ok / --status-warn). New code should prefer those. ── */
+  /* Legacy aliases — edit.html uses these. Kept here so older markup keeps
+     working; new code should reach for --status-* directly. */
   --accent-green:        var(--status-ok);
-  --accent-green-subtle: #BBF7D0;
+  --accent-green-subtle: var(--color-background-accent-green-subtle); /* #BBF7D0 */
   --accent-amber:        var(--status-warn);
 }

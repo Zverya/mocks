@@ -35,21 +35,39 @@ it up. Don't re-inline these into individual pages.
 
 ### `assets/tokens.css` — design tokens
 
-`:root` custom properties for **color, type, spacing, shadow**. Every token is
-annotated inline with the real lumix-cloud SCSS variable it maps to. Examples:
+`:root` is split into **two blocks**:
 
-| Prototype token            | Real Lumana variable                            |
-| -------------------------- | ----------------------------------------------- |
-| `--text-primary`           | `--color-text-default`                          |
-| `--text-tertiary`          | `--color-text-subtle`                           |
-| `--bg-primary`             | `--color-elevation-surface-default`             |
-| `--bg-secondary`           | `--color-elevation-surface-subtle`              |
-| `--bg-tertiary`            | `--color-elevation-surface-subtlest`            |
-| `--border-default`         | `--color-border-default`                        |
-| `--accent-primary`         | `--color-background-button-primary` (`#4367F6`) |
-| `--accent-primary-border`  | one-stop-darker outline on primary CTA (`#3456E0`) |
-| `--accent-primary-subtle`  | `--color-background-button-primary-subtle`      |
-| `--status-ok / warn / err` | semantic status palette                         |
+1. **Canonical Lumana tokens** copied verbatim from
+   `lumix-cloud/frontend/projects/web/src/app/theme/colors.scss` (same
+   variable names, same hex values). On handoff this block becomes a no-op —
+   the real `colors.scss` already defines them.
+2. **Prototype short aliases** (`--text-primary`, `--bg-secondary`, …) that
+   resolve via `var()` chains into the canonical tokens above. Every HTML/CSS
+   file in the prototype references these aliases.
+
+Two paths for handoff, pick one:
+
+- **Quick path** — keep using the short aliases. Drop the repo's `colors.scss`
+  into the project, delete block 1 from `tokens.css`, and every alias keeps
+  working because the canonical tokens are now provided by the real stylesheet.
+- **Clean path** — grep + replace each short alias with the canonical name:
+
+| Prototype alias              | Canonical Lumana token                              |
+| ---------------------------- | --------------------------------------------------- |
+| `--text-primary`             | `--color-text-bold` (`#101828`)                     |
+| `--text-secondary`           | `--color-text-default` (`#344054`)                  |
+| `--text-tertiary`            | `--color-text-subtle` (`#667085`)                   |
+| `--text-muted`               | `--color-text-subtlest` (`#98A2B3`)                 |
+| `--bg-primary`               | `--color-elevation-surface-default` (`#FFFFFF`)     |
+| `--bg-secondary`             | `--color-elevation-surface-subtle` (`#F9FAFB`)      |
+| `--bg-tertiary`              | `--color-secondary-gray-200` (`#F2F4F7`)            |
+| `--border-default`           | `--color-border-default` (`#EAECF0`)                |
+| `--accent-primary`           | `--color-background-button-primary-default` (`#4367F6`) |
+| `--accent-primary-border`    | `--color-border-button-primary-deafult` (`#3456E0`) (sic — repo spelling) |
+| `--accent-primary-subtle`    | `--color-background-accent-primary-subtlest` (`#F4F6FE`) |
+| `--status-ok`                | `--color-secondary-green-500` (`#22C55E`)           |
+| `--status-warn`              | `--color-amber-500` (`#F59E0B`)                     |
+| `--status-err`               | `--color-red-500` (`#EF4444`)                       |
 
 **Note on the accent**: fill is `#4367F6`, border is `#3456E0`. They are
 intentionally different so the primary CTA gets a subtle 1px outline. Don't
