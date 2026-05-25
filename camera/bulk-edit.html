@@ -457,6 +457,27 @@
     .review-chip-icon { color: var(--text-tertiary); display: inline-flex; align-items: center; }
     .review-chip-icon.ok  { color: #12B76A; }
     .review-chip-icon.warn { color: #F59E0B; }
+
+    /* Row-disabled state for the Camera tab when a device doesn't expose an
+       API. Cells are dimmed; the explanation lives on the modal footer. */
+    .review-table tbody tr.row-disabled td {
+      color: var(--text-tertiary);
+    }
+    .review-table tbody tr.row-disabled:hover td { background: transparent; }
+    .review-table tbody tr.row-disabled:hover .review-cam-cell { background: var(--bg-secondary); }
+
+    /* Inline note sitting in the modal footer (left of Cancel) — used for
+       per-tab context, e.g. the Camera tab's API gating. Hidden by default. */
+    .footer-note {
+      display: none;
+      align-items: center; gap: 8px;
+      margin-right: auto;
+      padding: 0 4px;
+      color: var(--text-tertiary);
+      font-size: 12px; line-height: 18px;
+    }
+    .footer-note.open { display: inline-flex; }
+    .footer-note .lic { background-color: var(--status-warn); flex-shrink: 0; }
     .review-spacer { flex: 1; }
 
     .review-table-wrap {
@@ -2061,6 +2082,13 @@
     <div class="modal-footer" id="reviewFooter">
       <!-- Inline unsaved-changes toast — sits to the left of the Cancel
            button. Pure notification; the user decides via Cancel / Save. -->
+      <!-- Per-tab context note (e.g. Camera tab's API gating). Shown via
+           updateFooterNote() — sits to the left of the unsaved/saved toasts
+           so it never overlaps with them. -->
+      <div class="footer-note" id="footerNote" role="note">
+        <i class="lic lic-warning lic-14"></i>
+        <span id="footerNoteText"></span>
+      </div>
       <div class="unsaved-toast" id="unsavedToast" role="status" aria-live="polite">
         <i class="lic lic-warning lic-14"></i>
         <span>Unsaved changes in <span id="unsavedTabLabel">this tab</span></span>
@@ -2341,6 +2369,10 @@
       mainMaxKbps:    pick([2048, 3584, 4096, 6144]),
       mainBitrateType: pick(['CBR', 'VBR']),
       mainIframe:     pick([15, 30, 50]),
+      // Camera API support — not every device exposes a config API Lumana
+      // can call. The Camera tab uses this to dim unsupported rows and warn
+      // the reviewer that those cameras will be skipped on Save.
+      hasApi:         (seed % 5) !== 0,
       // Image (camapi-image) — device-side optics + enhancement controls. Only
       // the bulk-set-safe knobs are included; per-scene fields (exposure,
       // white-balance gains) stay in the single-edit page.
@@ -2581,6 +2613,22 @@
     refreshUnsavedToast();
     showSavedToast(grp?.label || 'Changes');
   };
+
+  // Show / hide the per-tab note on the modal footer. Currently used for the
+  // Camera tab's "settings are written via the configuration API" warning;
+  // other tabs hide it.
+  function updateFooterNote() {
+    const note = document.getElementById('footerNote');
+    const text = document.getElementById('footerNoteText');
+    if (!note || !text) return;
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (grp?.label === 'Camera') {
+      text.textContent = "Settings are written via the camera's configuration API. Devices without the API are dimmed and skipped on Save.";
+      note.classList.add('open');
+    } else {
+      note.classList.remove('open');
+    }
+  }
 
   function showSavedToast(label) {
     const toast = document.getElementById('savedToast');
@@ -3017,6 +3065,7 @@
     }
     // Footer also needs to swap for Passwords (Change passwords → Done/Download).
     updateReviewFooter();
+    updateFooterNote();
 
     // ── Toolbar chips (location summary, selection count, varying-fields hint).
     const locsTouched = new Set(
@@ -3029,6 +3078,21 @@
     const activeGroup = REVIEW_GROUPS[activeReviewTab];
     const activeSubsections = activeGroup?.subsections || [];
     const activeColsCount = activeSubsections.reduce((a, s) => a + s.cols.length, 0);
+
+    // Camera tab gates rows on API support. Count + surface as a warning chip
+    // so reviewers see at a glance how many cameras will be skipped on Save.
+    const isCameraTab = activeGroup?.label === 'Camera';
+    const noApiCount = isCameraTab
+      ? cams.filter(c => getEffective(c.id).hasApi === false).length
+      : 0;
+    const noApiChip = noApiCount > 0
+      ? `<span class="review-chip" title="These cameras don't expose a configuration API. Changes will be skipped for them.">
+           <span class="review-chip-icon warn">
+             <i class="lic lic-warning lic-14"></i>
+           </span>
+           <span><span class="review-chip-label">${noApiCount}</span> of ${cams.length} cameras lack the configuration API</span>
+         </span>`
+      : '';
 
     tb.innerHTML = `
       <span class="review-chip">
@@ -3051,6 +3115,7 @@
           ? 'Live view'
           : `${REVIEW_GROUPS[activeReviewTab]?.label || ''} fields`}: <span class="review-chip-label">${activeGroup?.layout === 'form' ? `applies to ${cams.length} cameras` : `${activeColsCount} × ${cams.length} values`}</span></span>
       </span>
+      ${noApiChip}
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
         ${activeGroup?.readonly
@@ -3158,7 +3223,14 @@
       // Then this Core's cameras.
       for (const cam of coreCams) {
         const s = getEffective(cam.id);
-        body += `<tr><td class="review-cam-cell">
+        // Camera tab gates editability on the device's API support. Unsupported
+        // cameras still appear in the table but their data cells are dimmed
+        // and locked to a "Not supported" placeholder so reviewers can see
+        // exactly which devices will be skipped on Save.
+        const isCameraTab = activeGroup?.label === 'Camera';
+        const camNoApi = isCameraTab && s.hasApi === false;
+        const rowCls = camNoApi ? ' class="row-disabled"' : '';
+        body += `<tr${rowCls}><td class="review-cam-cell">
             <div class="review-cam-content">
               <div class="review-cam-thumb"></div>
               <div class="review-cam-text">
@@ -3170,7 +3242,10 @@
         activeSubsections.forEach((sub, si) => {
           sub.cols.forEach((c, ci) => {
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
-            body += `<td${cls}>${renderCellInput(cam.id, c, s[c.key])}</td>`;
+            const cell = camNoApi
+              ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
+              : renderCellInput(cam.id, c, s[c.key]);
+            body += `<td${cls}>${cell}</td>`;
           });
         });
         body += '</tr>';
