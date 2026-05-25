@@ -417,6 +417,23 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
+    /* Saved-confirmation toast — same shape as the unsaved toast, but green.
+       Auto-dismisses after ~2s; shown next to the Save button after a save. */
+    .saved-toast {
+      display: none;
+      align-items: center; gap: 8px;
+      padding: 6px 12px;
+      margin-right: 4px;
+      background: #ECFDF3;
+      color: #027A48;
+      border: 1px solid #A6F4C5;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      animation: unsaved-pop 0.22s ease;
+    }
+    .saved-toast.open { display: inline-flex; }
+    .saved-toast .lic { background-color: #027A48; }
+
     /* Light grey toolbar with chip-style location/count summary. */
     .review-toolbar {
       display: flex; align-items: center; gap: 28px;
@@ -2048,6 +2065,12 @@
         <i class="lic lic-warning lic-14"></i>
         <span>Unsaved changes in <span id="unsavedTabLabel">this tab</span></span>
       </div>
+      <!-- Saved-confirmation toast — appears briefly after Save, then auto-
+           dismisses. Sits in the same footer slot as the unsaved toast. -->
+      <div class="saved-toast" id="savedToast" role="status" aria-live="polite">
+        <i class="lic lic-check-circle lic-14"></i>
+        <span><span id="savedTabLabel">Changes</span> saved</span>
+      </div>
       <!-- Footer contents are swapped by updateReviewFooter() per tab + state.
            Default contents (table-edit tabs): Cancel + Save. -->
       <div id="reviewFooterContent" style="display:contents;">
@@ -2498,14 +2521,36 @@
     document.getElementById('unsavedToast')?.classList.remove('open');
   }
 
-  // Save handler bound to the modal footer's Save button — clears every
-  // dirty flag (since the prototype's "Save" is "Save all pending edits") and
-  // closes the modal.
+  // Save handler bound to the modal footer's Save button. Scoped to the
+  // active tab — clears its dirty flag, briefly shows a green "saved" toast,
+  // and refreshes the unsaved-changes toast (which lists every still-dirty
+  // tab). The modal stays open so the reviewer can keep editing other tabs.
+  let savedToastTimer = null;
   window.saveActiveReviewTab = function () {
-    dirtyTabs.clear();
-    hideUnsavedToast();
-    closeReviewModal();
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    dirtyTabs.delete(activeReviewTab);
+    refreshUnsavedToast();
+    showSavedToast(grp?.label || 'Changes');
   };
+
+  function showSavedToast(label) {
+    const toast = document.getElementById('savedToast');
+    const lbl   = document.getElementById('savedTabLabel');
+    if (!toast) return;
+    if (lbl) lbl.textContent = label;
+    toast.classList.add('open');
+    if (savedToastTimer) clearTimeout(savedToastTimer);
+    // Auto-dismiss — short enough to feel like a confirmation, long enough
+    // that the eye has time to register it.
+    savedToastTimer = setTimeout(() => {
+      toast.classList.remove('open');
+      savedToastTimer = null;
+    }, 2500);
+  }
+  function hideSavedToast() {
+    document.getElementById('savedToast')?.classList.remove('open');
+    if (savedToastTimer) { clearTimeout(savedToastTimer); savedToastTimer = null; }
+  }
 
   // Render a single editable cell. camId === '__bulk__' marks the bulk-apply
   // row, which gets placeholder text + a distinct styling hook.
@@ -3198,6 +3243,7 @@
     document.querySelector('.selection-bar')?.removeAttribute('inert');
     // Hide the inline unsaved-changes toast so a re-open starts clean.
     hideUnsavedToast();
+    hideSavedToast();
     // Cancel any in-flight Passwords transitions.
     if (pwLoadingTimer) { clearTimeout(pwLoadingTimer); pwLoadingTimer = null; }
     if (pwRowTimers) { pwRowTimers.forEach(t => clearTimeout(t)); pwRowTimers = []; }

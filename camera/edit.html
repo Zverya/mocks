@@ -1388,7 +1388,10 @@
       <i class="lic lic-breadcrumb lic-14" style="color:#667085;"></i>
       <a class="crumb" href="/camera/index.html" style="text-decoration:none;color:inherit;cursor:pointer;">Parking lot (PTZ)</a>
       <i class="lic lic-breadcrumb lic-14" style="color:#667085;"></i>
-      <span class="current">Edit camera</span>
+      <span class="crumb" id="crumbEditCamera">Edit camera</span>
+      <i class="lic lic-breadcrumb lic-14" style="color:#667085;"></i>
+      <!-- Mirrors the left-rail's active section. Updated by selectRail(). -->
+      <span class="current" id="crumbSection">Details</span>
     </div>
     <div class="hdr-right">
       <div class="hdr-actions">
@@ -3055,6 +3058,43 @@
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.getElementById('panel-' + target).classList.add('active');
     if (target === 'monitoring') renderChart();
+    // Mirror the active rail item in the breadcrumb so users know which
+    // section they're on without scanning the rail.
+    updateBreadcrumbSection(el);
+  }
+
+  // Pull the rail item's label (e.g. "Details", "Streams", "PTZ") and write
+  // it into the breadcrumb's section crumb. If the item lives under a parent
+  // group (Configurations / Camera), prepend the parent's label too so the
+  // breadcrumb reads "… > Edit camera > Configurations > PTZ".
+  function updateBreadcrumbSection(railItem) {
+    const crumb = document.getElementById('crumbSection');
+    if (!crumb || !railItem) return;
+    // The rail item's textContent includes its icon SVG glyphs; the actual
+    // label sits as the trailing text node. Trim + collapse whitespace.
+    const label = (railItem.textContent || '').replace(/\s+/g, ' ').trim();
+    const parent = railItem.closest('.rail-children')?.previousElementSibling;
+    const parentLabel = parent && parent.classList.contains('rail-parent')
+      ? (parent.textContent || '').replace(/\s+/g, ' ').trim()
+      : null;
+    // Replace any preceding extra crumb (parent group) so the breadcrumb
+    // doesn't grow each time the user re-clicks the rail.
+    const oldParent = document.getElementById('crumbSectionParent');
+    const oldParentSep = document.getElementById('crumbSectionParentSep');
+    if (oldParent) oldParent.remove();
+    if (oldParentSep) oldParentSep.remove();
+    if (parentLabel) {
+      const sep = document.createElement('i');
+      sep.id = 'crumbSectionParentSep';
+      sep.className = 'lic lic-breadcrumb lic-14';
+      sep.style.color = '#667085';
+      const span = document.createElement('span');
+      span.id = 'crumbSectionParent';
+      span.className = 'crumb';
+      span.textContent = parentLabel;
+      crumb.before(span, sep);
+    }
+    crumb.textContent = label;
   }
 
   // ─── Rail group expand / collapse ───
