@@ -2330,16 +2330,32 @@
         ['warehouse', 'aisle'],
         ['exterior'],
       ]),
-      // Cameras Test — read-only stream telemetry mocks.
+      // Camera (camapi-streams) — what the device itself is configured to emit.
+      // These are also surfaced read-only by the Stream-health tab, so the
+      // key names are shared. Camera tab makes them editable selects/numbers.
       mainResolution: pick(['1280x720', '1920x1080', '2688x1520']),
       mainFps:        pick([15, 20, 25, 30]),
       mainCodec:      pick(['H.264', 'H.265']),
       mainBitrate:    (0.3 + ((seed % 8) * 0.1)).toFixed(1),
       mainDrop:       '0 %',
+      mainMaxKbps:    pick([2048, 3584, 4096, 6144]),
+      mainBitrateType: pick(['CBR', 'VBR']),
+      mainIframe:     pick([15, 30, 50]),
+      // Image (camapi-image) — device-side optics + enhancement controls. Only
+      // the bulk-set-safe knobs are included; per-scene fields (exposure,
+      // white-balance gains) stay in the single-edit page.
+      dayNightMode:   pick(['Auto', 'Day', 'Night', 'Schedule']),
+      irMode:         pick(['Auto', 'On', 'Off', 'Smart IR']),
+      wdr:            (seed % 3) === 0,
+      noiseReduction: pick(['Off', 'Low', 'Medium', 'High']),
+      osdTimestamp:   (seed % 4) !== 0,
       subResolution:  sub ? pick(['640x360', '720x480', '1280x720']) : '—',
       subFps:         sub ? pick([10, 15, 20]) : 0,
       subCodec:       sub ? pick(['H.264', 'H.265']) : '—',
       subBitrate:     sub ? (0.1 + ((seed % 5) * 0.05)).toFixed(1) : '—',
+      subMaxKbps:     sub ? pick([512, 1024, 1536]) : 0,
+      subBitrateType: sub ? pick(['CBR', 'VBR']) : '—',
+      subIframe:      sub ? pick([15, 30]) : 0,
       subDrop:        sub ? '0 %' : '—',
       cpuLoad:        ((seed % 5) + 2) + ' %',
     };
@@ -2419,6 +2435,39 @@
       ]},
       { label: 'Smart storage', cols: [
         { key: 'smartStorage', label: 'Enabled', type: 'bool' },
+      ]},
+    ]},
+    // Camera — mirrors the camapi-streams panel from single-edit (edit.html).
+    // These are the camera-device-side stream settings (resolution, framerate,
+    // codec, bitrate). Lumana's Core transcodes downstream so these don't
+    // affect analytics/storage/live view — but reviewers often want to align
+    // every camera's hardware output to a consistent baseline.
+    { label: 'Camera', subsections: [
+      { label: 'Main stream', cols: [
+        { key: 'mainResolution',  label: 'Resolution',  type: 'select', opts: ['640x360', '1280x720', '1920x1080', '2688x1520'] },
+        { key: 'mainFps',         label: 'Framerate',   type: 'select', opts: [10, 15, 20, 25, 30] },
+        { key: 'mainCodec',       label: 'Codec',       type: 'select', opts: ['H.264', 'H.265', 'MJPEG'] },
+        { key: 'mainBitrateType', label: 'Bitrate type', type: 'select', opts: ['CBR', 'VBR'] },
+        { key: 'mainMaxKbps',     label: 'Max (kbps)',  type: 'number' },
+        { key: 'mainIframe',      label: 'I-frame',     type: 'number' },
+      ]},
+      { label: 'Sub stream', cols: [
+        { key: 'subResolution',   label: 'Resolution',  type: 'select', opts: ['640x360', '720x480', '1280x720'] },
+        { key: 'subFps',          label: 'Framerate',   type: 'select', opts: [10, 15, 20] },
+        { key: 'subCodec',        label: 'Codec',       type: 'select', opts: ['H.264', 'H.265'] },
+        { key: 'subBitrateType',  label: 'Bitrate type', type: 'select', opts: ['CBR', 'VBR'] },
+        { key: 'subMaxKbps',      label: 'Max (kbps)',  type: 'number' },
+        { key: 'subIframe',       label: 'I-frame',     type: 'number' },
+      ]},
+      // Image — bulk-safe optics + enhancement settings only. Skipped:
+      //   Exposure (mode/shutter/gain/EV) and White-balance Red/Blue gain
+      //   because those are scene-specific and dangerous to bulk-set.
+      { label: 'Image', cols: [
+        { key: 'dayNightMode',   label: 'Day / Night',     type: 'select', opts: ['Auto', 'Day', 'Night', 'Schedule'] },
+        { key: 'irMode',         label: 'IR illuminator',  type: 'select', opts: ['Auto', 'On', 'Off', 'Smart IR'] },
+        { key: 'wdr',            label: 'WDR',             type: 'bool' },
+        { key: 'noiseReduction', label: 'Noise reduction', type: 'select', opts: ['Off', 'Low', 'Medium', 'High'] },
+        { key: 'osdTimestamp',   label: 'Show timestamp',  type: 'bool' },
       ]},
     ]},
     { label: 'Tags', subsections: [
