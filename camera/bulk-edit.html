@@ -2871,6 +2871,13 @@
       return;
     }
     // Default footer for table-edit tabs.
+    // Readonly tabs (Stream health) collapse to a single primary "Done"
+    // button — there's nothing to save, so a paired Done + Close is just
+    // duplicate affordance.
+    if (grp?.readonly) {
+      footer.innerHTML = `<button class="btn-save" onclick="closeReviewModal()">Done</button>`;
+      return;
+    }
     footer.innerHTML = `
       <button class="btn-discard" onclick="closeReviewModal()">Done</button>
       <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>`;
