@@ -1868,7 +1868,7 @@
     </div><!-- /modal-body -->
 
     <div class="modal-footer">
-      <button class="btn-discard" onclick="closeModal()">Cancel</button>
+      <button class="btn-discard" onclick="closeModal()">Done</button>
       <button class="btn-save" id="saveBtn">Apply changes</button>
     </div>
 
@@ -2100,9 +2100,9 @@
         <span><span id="savedTabLabel">Changes</span> saved</span>
       </div>
       <!-- Footer contents are swapped by updateReviewFooter() per tab + state.
-           Default contents (table-edit tabs): Cancel + Save. -->
+           Default contents (table-edit tabs): Done + Save. -->
       <div id="reviewFooterContent" style="display:contents;">
-        <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+        <button class="btn-discard" onclick="closeReviewModal()">Done</button>
         <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>
       </div>
     </div>
@@ -2848,7 +2848,7 @@
 
     if (isPasswords && pwState === 'form') {
       footer.innerHTML = `
-        <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+        <button class="btn-discard" onclick="closeReviewModal()">Done</button>
         <button class="btn-save" id="reviewSaveBtn" onclick="submitPasswords()">Change passwords</button>`;
       return;
     }
@@ -2872,7 +2872,7 @@
     }
     // Default footer for table-edit tabs.
     footer.innerHTML = `
-      <button class="btn-discard" onclick="closeReviewModal()">Cancel</button>
+      <button class="btn-discard" onclick="closeReviewModal()">Done</button>
       <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>`;
     updateReviewSaveLabel();
   }
@@ -2941,18 +2941,6 @@
             <span class="review-core-name">
               <span class="review-core-name-box"><i class="lic lic-nvr lic-14"></i></span>
               ${meta.display}
-            </span>
-            <span class="review-core-meta ${meta.eth1 ? 'ok' : 'warn'}">
-              <i class="lic lic-cable-on lic-14"></i>
-              Ethernet 1: ${meta.eth1 || '—'}
-            </span>
-            <span class="review-core-meta ${meta.eth2 ? 'ok' : 'warn'}">
-              <i class="lic lic-cable-on lic-14"></i>
-              Ethernet 2: ${meta.eth2 || '—'}
-            </span>
-            <span class="review-core-meta ok">
-              <i class="lic lic-check-circle lic-14"></i>
-              Total load: ${meta.load}
             </span>
           </span>
         </td></tr>`;
@@ -3155,6 +3143,12 @@
         row2 += `<th${cellDivider}>${reviewThBtnHtml(c.key, c.label)}</th>`;
       });
     });
+    // Readonly tabs (Stream health) get an extra Edit column on the right so
+    // reviewers can jump from a diagnostic row to the single-camera edit page.
+    const isReadonlyHead = !!activeGroup?.readonly;
+    if (isReadonlyHead) {
+      row1 += `<th class="review-edit-cell" rowspan="2"></th>`;
+    }
     row1 += '</tr>';
     row2 += '</tr>';
 
@@ -3188,7 +3182,8 @@
       camsByCore.get(key).push(cam);
     }
 
-    const totalSpan = 1 + activeColsCount; // camera column + content columns
+    // camera column + content columns + (optional) edit column on readonly tabs
+    const totalSpan = 1 + activeColsCount + (isReadonlyHead ? 1 : 0);
 
     for (const [coreKey, coreCamsRaw] of camsByCore) {
       // Apply the active column sort within this Core group so Core separators
@@ -3205,19 +3200,6 @@
             </span>
             ${meta.display}
           </span>
-          <span class="review-core-meta ${meta.eth1 ? 'ok' : 'warn'}">
-            <i class="lic lic-cable-on lic-14"></i>
-            Ethernet 1: ${meta.eth1 || '—'}
-          </span>
-          <span class="review-core-meta ${meta.eth2 ? 'ok' : 'warn'}">
-            <i class="lic lic-cable-on lic-14"></i>
-            Ethernet 2: ${meta.eth2 || '—'}
-          </span>
-          <span class="review-core-meta ok">
-            <i class="lic lic-check-circle lic-14"></i>
-            Total load: ${meta.load}
-          </span>
-        </span>
       </td></tr>`;
 
       // Then this Core's cameras.
@@ -3248,6 +3230,16 @@
             body += `<td${cls}>${cell}</td>`;
           });
         });
+        // Readonly tabs (Stream health) — pencil link to the single-camera
+        // edit page. Stops propagation so it doesn't fight any row click
+        // handler.
+        if (isReadonlyHead) {
+          body += `<td class="review-edit-cell">
+              <a class="review-edit-link" href="/camera/edit.html?id=${cam.id}" title="Edit camera settings" onclick="event.stopPropagation();">
+                <i class="lic lic-edit lic-14"></i>
+              </a>
+            </td>`;
+        }
         body += '</tr>';
       }
     }
