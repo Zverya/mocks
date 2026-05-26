@@ -23,8 +23,12 @@
   // To change active item: data-active="<name>" on the mount node.
   // Supported names match the icon set: organization, cameras, search,
   // alerts, monitoring, dashboards, walls, archive, reports, folder.
+  //
+  // The "organization" slot is special — the icon's been replaced with the
+  // app switcher button. See renderSidebar() where this row is intercepted
+  // and rendered as <button class="sb-app-switcher"> instead of an .sb-icon.
   const SIDEBAR_NAV_TOP = [
-    { name: 'organization', title: 'Organization', icon: 'lic-organization', separator: 'after' },
+    { name: 'organization', title: 'Switch apps', icon: 'lic-apps-grid',     separator: 'after', appSwitcher: true },
     { name: 'cameras',      title: 'Cameras',      icon: 'lic-camera',       href: '/camera/bulk-edit.html' },
     { name: 'search',       title: 'Search',       icon: 'lic-search' },
     { name: 'alerts',       title: 'Alerts',       icon: 'lic-alerts' },
@@ -78,7 +82,11 @@
 
   function renderSidebar(activeName) {
     const top = SIDEBAR_NAV_TOP.map((item) => {
-      const html = sidebarItem(item, activeName);
+      // The app-switcher slot replaces the old Organization icon. It's a
+      // button, not a link, because it opens a popover instead of navigating.
+      const html = item.appSwitcher
+        ? `<button type="button" class="sb-icon sb-app-switcher" id="sbAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="${item.title}"><i class="lic ${item.icon}"></i></button>`
+        : sidebarItem(item, activeName);
       return item.separator === 'after'
         ? `${html}<div class="sb-separator"><div class="sb-separator-line"></div></div>`
         : html;
@@ -88,9 +96,9 @@
 
     return `<nav class="sidebar">
       <div class="sb-top">
-        <button type="button" class="sb-app-switcher" id="sbAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="Switch apps">
-          <i class="lic lic-apps-grid"></i>
-        </button>
+        <div class="sb-logo">
+          <img src="/assets/icons/logo.svg" width="28" height="28" alt="Lumana">
+        </div>
         ${top}
       </div>
       <div class="sb-bottom">

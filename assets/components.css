@@ -25,23 +25,28 @@
   align-self: flex-start;
 }
 
-/* ── App-switcher (top-of-sidebar grid button) ──
- * Replaces the Lumana logo slot. Click opens a popover with three tiles
- * (VMS+ / Operation Center / Partner portal). Partner portal opens in a
- * new tab — it's a separate prototype on its own URL.
+/* ── App-switcher (sidebar Organization slot, replaces the old icon) ──
+ * Lives in the first nav slot (just below the Lumana logo). Click opens a
+ * popover with three tiles (VMS+ / Operation Center / Partner portal).
+ * Partner portal opens in a new tab — it's a separate prototype.
+ *
+ * Inherits .sb-icon sizing/borders so it slots into the rail cleanly;
+ * adds a button reset + "open" highlight state.
  */
-.sb-app-switcher {
-  width: 64px; height: 64px;
-  border: none; border-right: 1px solid var(--border-default);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+button.sb-app-switcher {
+  background: none;
+  font: inherit;
+  /* No right divider — the app switcher is not a nav item, so the rail's
+     vertical hair-line shouldn't crop the icon. */
+  border-right: 0;
+  outline: none;
 }
-.sb-app-switcher:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.sb-app-switcher.open  { background: #E1E6FA; color: var(--accent-primary); }
-.sb-app-switcher .lic  { width: 20px; height: 20px; }
+button.sb-app-switcher:focus,
+button.sb-app-switcher:focus-visible { outline: none; }
+.sb-app-switcher.open {
+  background: #E1E6FA;
+  color: var(--accent-primary);
+}
 
 /* Popover — absolutely positioned at the top-right of the sidebar so it
    floats over the main content. */
