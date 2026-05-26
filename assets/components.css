@@ -36,10 +36,12 @@
 button.sb-app-switcher {
   background: none;
   font: inherit;
-  /* No right divider — the app switcher is not a nav item, so the rail's
-     vertical hair-line shouldn't crop the icon. */
-  border-right: 0;
+  /* Strip every <button> default: the browser draws a black 2px outset
+     border on bare <button> elements, and .sb-icon only zeroes the right
+     edge. No focus-ring either — sidebar icons don't show one. */
+  border: 0;
   outline: none;
+  padding: 0;
 }
 button.sb-app-switcher:focus,
 button.sb-app-switcher:focus-visible { outline: none; }
