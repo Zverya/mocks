@@ -181,7 +181,126 @@ landing page; the prototype just doesn't have one yet.
 
 ---
 
-## 4. File-by-file map
+## 4. Component crosswalk — prototype → lumix-cloud
+
+What each prototype surface maps to in the real Angular app (paths relative to
+`github.com/lumanaai/lumix-cloud/tree/dev/frontend/projects/web/src`).
+
+| Prototype file / fragment                    | Target Angular component(s)                                          |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| `camera/index.html`                          | `app/cameras/camera-view-v2/camera-view-v2.component.{ts,html,scss}` |
+| `camera/edit.html`                           | `app/cameras/camera-edit-v2/camera-edit-v2.component.{ts,html,scss}` |
+| `camera/bulk-edit.html` (devices list)       | `app/cameras/devices-list/devices-list.component.{ts,html,scss}` (or successor) |
+| `camera/bulk-edit.html` (Edit / Review modal) | New `app/cameras/bulk-edit-modal/` (no current equivalent — split per tab if useful) |
+| Selection bar (floating, bottom-center)      | New `app/cameras/devices-list/selection-bar/`                        |
+| Sidebar (64px left rail)                     | `app/shared/sidebar/sidebar.component.{ts,html,scss}`                |
+| Header breadcrumb on every page              | `app/shared/breadcrumb/`                                             |
+| Camera hover toolbar (zoom / quality / snapshot / fullscreen) | `app/shared/webrtc-v2/camera-controls/camera-controls.component.{ts,html,scss}` |
+| PTZ overlay (preset pill + d-pad + cam-options) | `app/shared/ptz/ptz-overlay.component.{ts,html,scss}` (new — no current equivalent) |
+| Reviewer FAB / comment layer                 | n/a — prototype-only, strip on port                                  |
+
+---
+
+## 5. JS state shapes — what becomes component fields vs. store state
+
+All in-memory state in the prototype lives in plain `let`/`const` inside the
+IIFE of each page. Listed here in approximate order of "needs to survive a
+navigation" — anything that touches multiple components or persists across
+routes is a candidate for NgRx / signal-store; the rest can live on the
+component.
+
+| State                | Where                                  | Shape                                                       | Recommended home                          |
+| -------------------- | -------------------------------------- | ----------------------------------------------------------- | ----------------------------------------- |
+| `selected`           | `bulk-edit.html` (devices list)        | `Set<cameraId>`                                              | Devices-list feature store + URL query    |
+| `liveSettings`       | `bulk-edit.html` (review modal)         | `Map<cameraId, settings>` — pending edits, not yet saved    | Component-local                            |
+| `dirtyTabs`          | `bulk-edit.html` (review modal)         | `Set<tabIndex>`                                              | Component-local                            |
+| `activeReviewTab`    | `bulk-edit.html` (review modal)         | `number`                                                    | Component-local                            |
+| `reviewMode`         | `bulk-edit.html` (review modal)         | `'edit' \| 'health'`                                         | Component-local (driven by entry button)  |
+| `reviewSort`         | `bulk-edit.html` (review modal)         | `{ key: string \| null, dir: 'asc' \| 'desc' }`              | Component-local per tab                    |
+| `pwState`            | `bulk-edit.html` (Passwords tab)        | `'form' \| 'loading' \| 'results'`                           | Component-local; resets on modal close    |
+| `pwRowTimers`        | `bulk-edit.html` (Passwords progress)   | `setTimeout` handles                                        | Component-local; cancel on `ngOnDestroy`  |
+| `tlIsLive` / `tlPosition` / `tlPlayTimer` | `camera/index.html` (timeline) | playback head state                                          | Live-view feature store                    |
+| `ptzPresets` (if added) | `camera/index.html`                   | `Array<{ name, position }>`                                  | Per-camera resource via existing PTZ API  |
+| `comments` (review)  | `comment-layer.js`                     | `localStorage` JSON                                          | n/a — prototype-only                       |
+
+The two state machines worth designing as actual finite-state machines on the
+port: **Passwords flow** (`form → loading → results → done`) and the
+**Unsaved-changes guard** (`clean → dirty → toast-visible → save | discard`).
+
+---
+
+## 6. What's wired vs. what's mocked
+
+The prototype's job is to lock down UI + flow; the actual data + persistence
+all stub out to the nearest reasonable client-side fake. Don't trust any of
+these in production sense — when you wire the real services in, expect to
+replace this layer wholesale.
+
+**Mocked (no backend, will need real APIs):**
+
+- `bulk-edit.html` → `locations` array: 3 locations × ~8 cameras each, all
+  hard-coded. The real Devices list uses the locations + cameras resources.
+- `bulk-edit.html` → `settingsFor(cam)` seed: deterministic per-camera settings
+  derived from the camera id hash. Real values come from the per-camera
+  settings endpoint.
+- `bulk-edit.html` → `hasApi`: roughly 1 in 5 cameras pretends not to support
+  the configuration API. The real value comes from the camera's capabilities
+  manifest.
+- **Passwords change** — `submitPasswords()` stagger-resolves a fake per-row
+  spinner with every 4th camera "failing". No password actually leaves the
+  browser. Wire to the real bulk-password endpoint + per-camera POST.
+- **Patrol active** chip on `camera/index.html` — just toggles a CSS class. No
+  PTZ patrol is dispatched.
+- **Timeline scrubber** — `tlPosition` is animated by `setInterval`, not bound
+  to a real playback session.
+- **Snapshot / Fullscreen** buttons on the hover toolbar — UI only.
+
+**Wired (real behaviour you can copy):**
+
+- All hover/focus/active states + transitions.
+- Tab switch, dirty-tab tracking, unsaved-changes toast aggregation, save toast.
+- Column sorting per tab (asc / desc / clear cycle, sort-within-Core).
+- Bulk-apply row → setValue per cam → per-cell update.
+- API-support gating UI (footer note, dimmed rows, "Not supported" cells).
+- Passwords flow state machine (form / loading / results, cancellable timers).
+- Edit-camera breadcrumb that reflects the rail selection.
+
+**Prototype-only, strip on port:**
+
+- `assets/comment-layer.{css,js}` and the reviewer FAB.
+- Any `localStorage` use.
+- The `data-mount` runtime in `components.js` — replace with normal Angular
+  component imports.
+- `assets/fonts/lumix-icons/` (font-icon files we shipped for one-off icons —
+  the real app already includes these).
+
+---
+
+## 7. Live screens
+
+Latest deployed mock: `<paste the latest Cloudflare URL here before sending>`
+
+Key flows to walk:
+
+- `/camera/bulk-edit.html` — devices list, select a couple of rows, hit `Edit`
+  on the floating bar → opens the review modal on `Streams`.
+  - Cycle through every tab (Streams · Live view · Analytics · Storage ·
+    Camera · Tags · Passwords) to see the column-comparison layout per tab.
+  - On Camera tab note the API-gating footer note + dimmed rows.
+  - On Passwords tab, enter a value + hit `Change passwords` to see the
+    per-row spinner → check/error animation.
+- `/camera/bulk-edit.html` → `Stream health` button → read-only single-tab
+  modal with per-row Edit pencil deep-link.
+- `/camera/edit.html` — single-camera settings; click each left-rail item to
+  watch the breadcrumb update (`… › Edit camera › <section>` and
+  `… › Configurations › PTZ` for nested items).
+- `/camera/index.html` — single-camera view; hover the video to reveal the
+  PTZ overlay + bottom hover toolbar (both share the same dark blurred-pill
+  aesthetic from the real app's `<app-camera-controls>`).
+
+---
+
+## 8. File-by-file map
 
 ```
 camera-settings-restructure/
@@ -205,7 +324,7 @@ camera-settings-restructure/
 
 ---
 
-## 5. Local dev
+## 9. Local dev
 
 ```bash
 # from camera-settings-restructure/
@@ -218,7 +337,7 @@ Or use the Cloudflare deploy (auto-deploys on `git push` to
 
 ---
 
-## 6. Open eng questions
+## 10. Open eng questions
 
 See `CONTEXT.md` for the list of design decisions still waiting on engineering
 answers (bitrate range constraints, schedule-recording edge cases, analytics

@@ -50,6 +50,32 @@
     return `<${tag} class="${cls}" title="${item.title}"${href}${style}><i class="lic ${item.icon}"></i></${tag}>`;
   }
 
+  // ── App switcher (top-of-sidebar grid icon) ──────────────────────────────
+  // Three-tile popover that opens on click. VMS+ is the current app (we're
+  // looking at it), Operation Center stays internal, and Partner portal
+  // opens in a new tab — that's a separate prototype handled in another
+  // session and lives on a different URL.
+  const APP_SWITCHER = [
+    { key: 'vms',    label: 'VMS+',             icon: 'lic-camera',      href: '/camera/bulk-edit.html', target: '_self',  active: true },
+    { key: 'opcen',  label: 'Operation Center', icon: 'lic-shield',      href: '#operation-center',      target: '_self' },
+    { key: 'partner',label: 'Partner portal',   icon: 'lic-shield-star', href: '#partner-portal',        target: '_blank' },
+  ];
+
+  function appSwitcherTile(app) {
+    const cls = 'app-switcher-tile' + (app.active ? ' active' : '');
+    const targetAttr = app.target === '_blank' ? ' target="_blank" rel="noopener"' : '';
+    return `<a class="${cls}" href="${app.href}"${targetAttr}>
+      <span class="app-switcher-tile-icon"><i class="lic ${app.icon}"></i></span>
+      <span class="app-switcher-tile-label">${app.label}</span>
+    </a>`;
+  }
+
+  function appSwitcherPopover() {
+    return `<div class="app-switcher-popover" id="appSwitcherPopover" role="menu" aria-label="Switch apps" hidden>
+      ${APP_SWITCHER.map(appSwitcherTile).join('')}
+    </div>`;
+  }
+
   function renderSidebar(activeName) {
     const top = SIDEBAR_NAV_TOP.map((item) => {
       const html = sidebarItem(item, activeName);
@@ -62,9 +88,9 @@
 
     return `<nav class="sidebar">
       <div class="sb-top">
-        <div class="sb-logo">
-          <img src="/assets/icons/logo.svg" width="28" height="28" alt="Lumana">
-        </div>
+        <button type="button" class="sb-app-switcher" id="sbAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="Switch apps">
+          <i class="lic lic-apps-grid"></i>
+        </button>
         ${top}
       </div>
       <div class="sb-bottom">
@@ -72,7 +98,30 @@
         <div class="sb-separator"><div class="sb-separator-line"></div></div>
         <div class="sb-avatar">OR</div>
       </div>
+      ${appSwitcherPopover()}
     </nav>`;
+  }
+
+  // Toggle the app-switcher popover; close on outside click / Escape.
+  function wireAppSwitcher() {
+    const btn = document.getElementById('sbAppSwitcher');
+    const pop = document.getElementById('appSwitcherPopover');
+    if (!btn || !pop) return;
+    function open(yes) {
+      pop.hidden = !yes;
+      btn.setAttribute('aria-expanded', yes ? 'true' : 'false');
+      btn.classList.toggle('open', yes);
+    }
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      open(pop.hidden);
+    });
+    document.addEventListener('click', (e) => {
+      if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) open(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !pop.hidden) open(false);
+    });
   }
 
   // ── Reviewer-comment FAB ─────────────────────────────────────────────────
@@ -108,6 +157,8 @@
       const replacement = wrap.firstChild;
       node.parentNode.replaceChild(replacement, node);
     });
+    // Sidebar-specific wiring runs after the markup is in the DOM.
+    wireAppSwitcher();
   }
 
   if (document.readyState === 'loading') {

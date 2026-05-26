@@ -68,6 +68,9 @@
 .lic-save          { -webkit-mask-image: url('/assets/icons/save.svg');                mask-image: url('/assets/icons/save.svg'); }
 .lic-lock          { -webkit-mask-image: url('/assets/icons/lock.svg');                mask-image: url('/assets/icons/lock.svg'); }
 .lic-download      { -webkit-mask-image: url('/assets/icons/arrow-download.svg');      mask-image: url('/assets/icons/arrow-download.svg'); }
+.lic-shield        { -webkit-mask-image: url('/assets/icons/shield.svg');              mask-image: url('/assets/icons/shield.svg'); }
+.lic-shield-star   { -webkit-mask-image: url('/assets/icons/shield-star.svg');         mask-image: url('/assets/icons/shield-star.svg'); }
+.lic-apps-grid     { -webkit-mask-image: url('/assets/icons/apps-grid.svg');           mask-image: url('/assets/icons/apps-grid.svg'); }
 .lic-copy          { -webkit-mask-image: url('/assets/icons/copy.svg');                mask-image: url('/assets/icons/copy.svg'); }
 .lic-plus          { -webkit-mask-image: url('/assets/icons/plus.svg');                mask-image: url('/assets/icons/plus.svg'); }
 .lic-minus         { -webkit-mask-image: url('/assets/icons/minus.svg');               mask-image: url('/assets/icons/minus.svg'); }

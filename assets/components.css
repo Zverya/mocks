@@ -24,6 +24,66 @@
   position: sticky; top: 0; height: 100vh;
   align-self: flex-start;
 }
+
+/* ── App-switcher (top-of-sidebar grid button) ──
+ * Replaces the Lumana logo slot. Click opens a popover with three tiles
+ * (VMS+ / Operation Center / Partner portal). Partner portal opens in a
+ * new tab — it's a separate prototype on its own URL.
+ */
+.sb-app-switcher {
+  width: 64px; height: 64px;
+  border: none; border-right: 1px solid var(--border-default);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.sb-app-switcher:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.sb-app-switcher.open  { background: #E1E6FA; color: var(--accent-primary); }
+.sb-app-switcher .lic  { width: 20px; height: 20px; }
+
+/* Popover — absolutely positioned at the top-right of the sidebar so it
+   floats over the main content. */
+.app-switcher-popover {
+  position: absolute;
+  top: 12px; left: calc(64px + 8px);
+  z-index: 50;
+  display: flex; align-items: stretch; gap: 4px;
+  padding: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  animation: app-switcher-pop 0.14s ease;
+}
+.app-switcher-popover[hidden] { display: none; }
+@keyframes app-switcher-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.app-switcher-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px;
+  width: 92px; padding: 14px 10px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  transition: background 0.12s, color 0.12s;
+}
+.app-switcher-tile:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.app-switcher-tile.active {
+  background: var(--accent-primary-subtle);
+  color: var(--accent-primary);
+}
+.app-switcher-tile-icon {
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.app-switcher-tile-icon .lic { width: 22px; height: 22px; }
+.app-switcher-tile-label {
+  font-size: 12px; line-height: 16px; text-align: center; font-weight: 500;
+}
 .sb-top, .sb-bottom {
   display: flex; flex-direction: column; align-items: center;
   width: 100%;
