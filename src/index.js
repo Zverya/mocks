@@ -119,25 +119,25 @@ export default {
     }
 
     // SPA fallback for the Lumana Partner Portal (Angular) hosted under
-    // /lumana-portal/. Static files (with extensions) and the asset directory
-    // are served directly; everything else falls back to index.html so the
-    // Angular router can handle the client-side route.
+    // /lumana-portal/. Static files (with extensions) are served directly;
+    // everything else gets the directory index so the Angular Router can
+    // resolve the client-side route.
+    //
+    // Note: we rewrite to "/lumana-portal/" (the directory) rather than
+    // "/lumana-portal/index.html" because CF's default html_handling
+    // (auto-trailing-slash) would 307-redirect the latter back to the former,
+    // putting the worker in a fetch loop with `run_worker_first: true`.
     if (url.pathname.startsWith("/lumana-portal/")) {
       const sub = url.pathname.slice("/lumana-portal/".length);
-      // Static file (has an extension after the last "/") → serve as-is.
-      // The Angular Router's URLs are all extension-less, so this is a clean
-      // way to distinguish them from `chunk-XYZ.js`, `styles-ABC.css`, etc.
       const lastSegment = sub.split("/").pop() ?? "";
       if (lastSegment.includes(".")) {
         return env.ASSETS.fetch(request);
       }
-      // Otherwise — Angular route. Rewrite to index.html so the SPA shell loads
-      // and the client router resolves the path.
-      const indexReq = new Request(
-        new URL("/lumana-portal/index.html", request.url),
+      const fallback = new Request(
+        new URL("/lumana-portal/", request.url),
         request
       );
-      return env.ASSETS.fetch(indexReq);
+      return env.ASSETS.fetch(fallback);
     }
 
     return env.ASSETS.fetch(request);
