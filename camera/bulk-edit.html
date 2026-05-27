@@ -559,6 +559,27 @@
     .review-inline-edit .ie-subsection-title {
       font-size: 12px; font-weight: 600; color: var(--text-tertiary);
       letter-spacing: 0.4px; text-transform: uppercase;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    /* Subsection description — mirrors edit.html .subsection-desc. Sits below
+       the title in normal-case body color. */
+    .ie-subsection-desc {
+      font-size: 12px; font-weight: 400; color: var(--text-tertiary);
+      letter-spacing: normal; text-transform: none;
+    }
+    /* Subsection wrapper — every subsection in the inline edit form is wrapped
+       in one of these. The parent .ie-fields supplies the gap; a top border on
+       every subsection *after the first* draws a divider line between groups
+       (matches the single-edit panel rhythm). Hidden subsections (gatedBy) are
+       skipped via :not([style*="display: none"]) so the divider doesn't draw
+       above a collapsed dependent like Backup/Smart storage when the master
+       gate is off. */
+    .review-inline-edit .ie-subsection {
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .review-inline-edit .ie-subsection + .ie-subsection:not([style*="display: none"]):not([style*="display:none"]) {
+      padding-top: 20px;
+      border-top: 1px solid var(--border-default);
     }
 
     /* Dependent fields under a gating toggle. Hidden until the gate is
@@ -630,6 +651,208 @@
        inputs, selects, and toggles all align vertically. */
     .es-field { max-width: 320px; width: 100%; }
     .es-field-row { max-width: 320px; }
+    /* Stack label + help text on toggle rows; same vertical alignment as the
+       single-edit page's .toggle-row-label. */
+    .es-field-text {
+      display: flex; flex-direction: column; gap: 2px;
+      flex: 1; min-width: 0;
+    }
+    .es-field-help {
+      font-size: 12px; color: var(--text-tertiary);
+      line-height: 16px;
+    }
+    /* When .es-field-help sits directly under a non-toggle field (i.e. NOT
+       wrapped in .es-field-text), render it as a block under the input —
+       matches the single-edit page where .help text sits below the input. */
+    .es-field > .es-field-help {
+      display: block;
+      margin-top: 4px;
+    }
+    /* ── Radio-card group (Analytics input, Storage stream) ───────────────────
+     * Ports the .bw-card / .bw-radio markup from edit.html into the inline
+     * edit form. Each option is a button with a radio dot, name, description,
+     * and an optional "Requires substream" disabled hint. Active option gets
+     * the accent ring; disabled is greyed and not clickable. */
+    .es-radio-cards { display: flex; flex-direction: column; gap: 10px; max-width: 320px; }
+    .es-radio-card {
+      display: flex; align-items: flex-start; gap: 10px;
+      text-align: left; padding: 0;
+      border: none; background: none; cursor: pointer; font-family: inherit;
+    }
+    .es-radio-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid #D0D5DD; background: #fff; flex-shrink: 0;
+      margin-top: 2px;
+      transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+    }
+    .es-radio-card.active .es-radio-dot {
+      border-color: var(--accent-primary);
+      background: var(--accent-primary);
+      box-shadow: inset 0 0 0 3px #fff;
+    }
+    .es-radio-card-content { display: flex; flex-direction: column; gap: 4px; }
+    .es-radio-card-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .es-radio-card-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .es-radio-card-disabled-hint {
+      display: none;
+      font-size: 11px; font-weight: 500; color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+    .es-radio-card.disabled { opacity: 0.55; cursor: not-allowed; }
+    .es-radio-card.disabled .es-radio-card-disabled-hint { display: inline; }
+
+    /* ── Segmented control (Backup Type Cloud/External) ──────────────────── */
+    .es-segmented {
+      display: inline-flex; padding: 3px; gap: 2px;
+      background: var(--bg-secondary); border: 1px solid var(--border-default);
+      border-radius: 25px;
+    }
+    .es-segmented-btn {
+      padding: 8px 20px;
+      border: 1px solid transparent; background: none;
+      border-radius: 25px;
+      font-family: inherit; font-size: 13px; font-weight: 400;
+      color: var(--text-secondary); cursor: pointer; line-height: 20px;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .es-segmented-btn:hover:not(.active) { background: var(--bg-tertiary); }
+    .es-segmented-btn.active {
+      background: var(--accent-primary); color: #fff;
+      border-color: var(--accent-primary-border);
+    }
+
+    /* ── Schedule field (storage schedule, upload windows) ──────────────────
+     * Pill trigger styled the same as edit.html's .schedule-field. Click is
+     * a no-op in the prototype — value is the visible label. */
+    .es-schedule {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 12px;
+      background: #fff;
+      border: 1px solid var(--border-default); border-radius: 18px;
+      font-size: 14px; font-family: inherit; font-weight: 500;
+      color: var(--text-secondary); cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .es-schedule:hover { background: var(--bg-secondary); border-color: #98A2B3; color: var(--text-primary); }
+    .es-schedule .lic { color: var(--text-tertiary); flex-shrink: 0; }
+    .es-schedule-edit { color: var(--text-tertiary); }
+    .es-schedule:hover .es-schedule-edit { color: var(--accent-primary); }
+
+    /* ── Chip input (Tags) ───────────────────────────────────────────────── */
+    .es-chip-input {
+      max-width: 320px; min-height: 40px;
+      padding: 6px 8px;
+      border: 1px solid #D0D5DD; border-radius: 4px;
+      background: #fff;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      cursor: text;
+    }
+    .es-chip-input:focus-within { border-color: var(--accent-primary); }
+    .es-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 4px 2px 10px;
+      background: var(--bg-tertiary); border: 1px solid var(--border-default);
+      border-radius: 4px;
+      font-size: 13px; color: var(--text-secondary); font-weight: 500;
+    }
+    .es-chip-x {
+      width: 18px; height: 18px;
+      border: none; background: none; cursor: pointer;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px;
+    }
+    .es-chip-x:hover { color: var(--text-secondary); background: rgba(0,0,0,0.05); }
+    .es-chip-input-field {
+      border: none; outline: none;
+      flex: 1; min-width: 80px; height: 28px;
+      font-family: inherit; font-size: 14px; color: var(--text-secondary);
+      background: transparent;
+    }
+
+    /* ── Action button row (Test connection, Lumana optimized, Reset training,
+     * Camera VPN). Used for click-to-do buttons embedded in the form. */
+    .es-action-row { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+    .es-action-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      border: 1px solid var(--border-default); background: #fff;
+      border-radius: 4px;
+      color: var(--text-secondary); font-size: 13px; font-weight: 500;
+      font-family: inherit; cursor: pointer;
+      text-decoration: none;
+      transition: background 0.12s;
+    }
+    .es-action-btn:hover { background: var(--bg-secondary); }
+    .es-action-btn.danger {
+      border-color: #FECDCA; color: #B42318;
+    }
+    .es-action-btn.danger:hover { background: #FEF3F2; border-color: #FDA29B; }
+    .es-action-help {
+      font-size: 12px; color: var(--text-tertiary);
+      line-height: 16px; margin-top: 6px; max-width: 480px;
+    }
+
+    /* ── Readonly URL field with copy suffix (Camera firmware streams) ────── */
+    .es-readonly-input {
+      display: flex; align-items: stretch; max-width: 320px;
+      border: 1px solid var(--border-default); border-radius: 4px;
+      background: var(--bg-tertiary);
+    }
+    .es-readonly-input input {
+      flex: 1; border: none; outline: none; background: transparent;
+      padding: 8px 10px; font-family: inherit; font-size: 13px; color: var(--text-secondary);
+      width: 0; min-width: 0;
+    }
+    .es-readonly-input-copy {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; border-left: 1px solid var(--border-default);
+      color: var(--text-tertiary); cursor: pointer;
+      background: none; border-top: none; border-right: none; border-bottom: none;
+    }
+    .es-readonly-input-copy:hover { color: var(--text-primary); background: var(--bg-secondary); }
+
+    /* ── Nested gating wrapper — matches edit.html's #additionalStorageExtra
+     * left-rail visual that nests sub-fields under a parent toggle. Used for
+     * Backup-storage extras and Smart-storage extras. */
+    .ie-deps-nested {
+      display: flex; flex-direction: column; gap: 16px;
+      margin-left: 48px; padding-left: 16px;
+      border-left: 2px solid var(--border-default);
+    }
+    .ie-deps-nested-light {
+      margin-left: 48px; padding-left: 16px;
+      border-left: 2px solid var(--border-subtle);
+    }
+
+    /* Sub-subsection header inside the inline edit (Video to backup, White
+     * balance Mode group). Subtle inset header style. */
+    .ie-mini-header {
+      font-size: 14px; font-weight: 500;
+      color: var(--text-secondary); margin: 8px 0 0;
+    }
+    /* Risky-edit warning. Surfaces beneath the form fields whenever the user
+       touches a field flagged risky: true. Stays visible until the user
+       reverts or Applies. Matches the amber Lumana warning palette. */
+    .ie-risky-warning {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px;
+      background: #FEF3C7;
+      border: 1px solid #FCD34D;
+      border-radius: 8px;
+      max-width: 480px;
+      margin-top: 4px;
+    }
+    .ie-risky-warning .lic { background-color: #92400E; flex-shrink: 0; margin-top: 2px; }
+    .ie-risky-title {
+      font-size: 13px; font-weight: 600; color: #92400E;
+      margin-bottom: 6px;
+    }
+    .ie-risky-list {
+      margin: 0; padding-left: 16px;
+      font-size: 12px; line-height: 18px; color: #92400E;
+    }
+    .ie-risky-list li + li { margin-top: 4px; }
     .es-field-input,
     .es-field-select {
       width: 100%;
@@ -2634,6 +2857,34 @@
       subIframe:      sub ? pick([15, 30]) : 0,
       subDrop:        sub ? '0 %' : '—',
       cpuLoad:        ((seed % 5) + 2) + ' %',
+      // ── Newly-surfaced fields (parity with single-edit) ──────────────────
+      // Camera firmware streams — extra per-stream knobs from camapi-streams.
+      ipAddress:      d.ip,
+      mainVideoQuality: pick(['20', '40', '60', '80', '100']),
+      mainAudio:      (seed % 3) === 0,
+      mainUrl:        '/Streaming/Channels/101',
+      subVideoQuality:  sub ? pick(['20', '40', '60', '80']) : '—',
+      subAudio:         sub ? (seed % 4) === 0 : false,
+      subUrl:           sub ? '/Streaming/Channels/102' : '—',
+      // Image — full optics/enhancements set from camapi-image.
+      irCutSensitivity: pick(['Low', 'Medium', 'High']),
+      irIntensity:    pick([40, 60, 80, 100]),
+      shutterSpeed:   pick(['1/30', '1/60', '1/100', '1/250']),
+      gain:           pick([0, 3, 6, 9]),
+      exposureCompensation: pick([-1, 0, 0, 1]),
+      wbMode:         pick(['Auto', 'Indoor', 'Outdoor']),
+      wbRedGain:      50, wbBlueGain: 50,
+      blc:            (seed % 5) === 0,
+      hlc:            (seed % 7) === 0,
+      osdCameraName:  (seed % 3) !== 0,
+      osdTimestampFormat: 'YYYY-MM-DD HH:mm:ss',
+      osdPosition:    pick(['Top left', 'Top right', 'Bottom left', 'Bottom right']),
+      // Storage — additional fields surfaced by the bulk Backup/Smart blocks.
+      backupExternalDevice: pick(['Goldbond-3', 'Goldbond-1', 'Goldbond-2']),
+      backupSQ:        true,
+      backupSQSchedule: 'All times',
+      backupHQ:        true,
+      backupHQSchedule: 'All times',
     };
   }
 
@@ -2676,21 +2927,49 @@
     // A few bool columns are marked `gate: true` — in the inline edit form
     // they hide the fields that follow them in the same subsection when off,
     // mirroring the single-edit page's master/dependent toggle pattern.
+    //
+    // The `default` field on a column seeds the inline edit form with a
+    // sensible starting value. The form tracks initial-vs-current per field
+    // and only writes fields the user actually changed (so opening + Apply
+    // without any edits is a no-op).
     { label: 'Streams', subsections: [
+      // Mirrors single-edit's "Source" subsection — credentials block first,
+      // then per-stream paths, then policy toggles. Single-edit fields:
+      //   IP Address, RTSP Port, Username, Password, [Test connection],
+      //   Main path, Sub stream toggle + Sub path, TCP, Enable audio.
+      { label: 'Source', cols: [
+        { key: 'ipAddress', label: 'IP Address', type: 'text', default: '192.168.1.64',
+          risky: true,
+          riskyHelp: 'Each camera has its own IP. Applying one address across the selection will break every camera that doesn\'t already use that IP.' },
+        { key: 'rtspPort',  label: 'RTSP Port', type: 'number', default: 554 },
+        { key: 'username',  label: 'Username',  type: 'text', default: 'admin' },
+        { key: 'password',  label: 'Password',  type: 'password' },
+        { key: 'testConnection', label: '', type: 'action',
+          actionLabel: 'Test connection',
+          help: 'Runs against every selected camera. Failures appear in the per-camera row status.' },
+      ]},
       // Per-stream paths — Hikvision-style /Streaming/Channels/* by default.
       // Editing them in bulk implies all selected cameras share the same
       // pattern; reviewers should narrow the selection if not.
       { label: 'Main stream', cols: [
-        { key: 'mainPath', label: 'Path', type: 'text' },
+        { key: 'mainPath', label: 'Path', type: 'text', default: '/Streaming/Channels/101',
+          risky: true,
+          riskyHelp: 'Stream paths are device-specific — different makes use different URL formats. Applying one path across the selected cameras can break the connection on any camera that uses a different scheme.' },
       ]},
       { label: 'Sub stream', cols: [
-        { key: 'substream', label: 'Enabled', type: 'bool', gate: true },
-        { key: 'subPath',   label: 'Path',    type: 'text' },
+        { key: 'substream', label: 'Substream', type: 'bool', gate: true, default: true,
+          risky: true,
+          riskyHelp: 'Disabling the substream across the selected cameras will break Live view and any per-camera analytics input set to Substream.' },
+        { key: 'subPath',   label: 'Path',    type: 'text', default: '/Streaming/Channels/102',
+          risky: true,
+          riskyHelp: 'Stream paths are device-specific — different makes use different URL formats. Applying one path across the selected cameras can break the connection on any camera that uses a different scheme.' },
       ]},
-      // Behavior — policy toggles independent of the URL.
+      // Behavior — policy toggles independent of the URL. Labels match
+      // single-edit verbatim ("TCP" / "Enable audio") with the single-edit
+      // help text on TCP.
       { label: 'Behavior', cols: [
-        { key: 'tcp',   label: 'TCP',   type: 'bool' },
-        { key: 'audio', label: 'Audio', type: 'bool' },
+        { key: 'tcp',   label: 'TCP',          type: 'bool', default: false, help: 'Force TCP transport instead of UDP.' },
+        { key: 'audio', label: 'Enable audio', type: 'bool', default: true },
       ]},
     ]},
     // Live view — per-camera comparison of the HQ profile only. The single-
@@ -2699,11 +2978,14 @@
     // re-encodes from HQ, and HQ is the field reviewers typically tune in bulk.
     { label: 'Live view', subsections: [
       { label: 'HQ', cols: [
-        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true },
-        { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
-        { key: 'hqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
-        { key: 'hqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
-        { key: 'hqStartBitrate', label: 'Start (kbps)',   type: 'number' },
+        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
+          help: 'When off, the camera stream is relayed as-is.',
+          risky: true,
+          riskyHelp: 'Passthrough relies on every selected camera supporting the negotiated codec. Cameras that don\'t will fall back to a black or stuck Live view tile.' },
+        { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
+        { key: 'hqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 6000 },
+        { key: 'hqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 2000 },
+        { key: 'hqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 4000 },
       ]},
       // MQ + SQ mirror the single-edit Live view tabs so bulk-edit covers
       // the same surface. Encoding toggle gates the rest in the form view.
@@ -2711,37 +2993,57 @@
       // the master toggle is "Enabled" (matches the single-edit page), not
       // "Encoding" (which only HQ uses, since HQ can pass through unencoded).
       { label: 'MQ', cols: [
-        { key: 'mqEncoding',     label: 'Enabled',        type: 'bool', gate: true },
-        { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'] },
-        { key: 'mqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
-        { key: 'mqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
-        { key: 'mqStartBitrate', label: 'Start (kbps)',   type: 'number' },
+        { key: 'mqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
+          help: 'Generate this profile alongside the others.' },
+        { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'], default: 'H.264' },
+        { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 2000 },
+        { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 500 },
+        { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 1200 },
       ]},
       { label: 'SQ', cols: [
-        { key: 'sqEncoding',     label: 'Enabled',        type: 'bool', gate: true },
-        { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
-        { key: 'sqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
-        { key: 'sqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
-        { key: 'sqStartBitrate', label: 'Start (kbps)',   type: 'number' },
+        { key: 'sqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
+          help: 'Generate this profile alongside the others.' },
+        { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
+        { key: 'sqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 600 },
+        { key: 'sqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 200 },
+        { key: 'sqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 400 },
       ]},
     ]},
     { label: 'Analytics', subsections: [
-      { label: 'Analytics input', cols: [
-        { key: 'analyticsInput', label: 'Source', type: 'select', opts: ['Main stream', 'Substream'] },
+      // Analytics input mirrors single-edit's bw-card radio tiles, with the
+      // same per-option descriptions and the "Requires substream to be
+      // enabled" disabled hint on the Substream card.
+      { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.', cols: [
+        { key: 'analyticsInput', label: '', type: 'radio-cards', default: 'Main stream',
+          opts: [
+            { value: 'Main stream', label: 'Main stream', desc: 'Best recognition accuracy. Uses more bandwidth.' },
+            { value: 'Substream',   label: 'Substream',   desc: 'Lower bandwidth, lower recognition accuracy.',
+              disabledHint: 'Requires substream to be enabled.' },
+          ] },
       ]},
       { label: 'Behavior', cols: [
-        { key: 'analyticMode', label: 'Mode',     type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'] },
-        { key: 'trainingMode', label: 'Training', type: 'select', opts: ['Customized', 'Disabled', 'Locked'] },
+        { key: 'analyticMode', label: 'Analytic mode',          type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
+        { key: 'trainingMode', label: 'Analytic training mode', type: 'select', opts: ['Customized', 'Disabled', 'Locked'], default: 'Customized',
+          risky: true,
+          riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
+        { key: 'resetTraining', label: '', type: 'action', actionLabel: 'Reset training', danger: true,
+          help: 'Clears all customization. Irreversible. Applies to every selected camera.' },
       ]},
       // Every advanced detection feature gets its own toggle column so
       // reviewers can compare and bulk-set them individually.
       { label: 'Advanced features', cols: [
-        { key: 'protectiveGear', label: 'Protective gear',         type: 'bool' },
-        { key: 'forklift',       label: 'Forklift',                type: 'bool' },
-        { key: 'shoppingCart',   label: 'Shopping cart',           type: 'bool' },
-        { key: 'container',      label: 'Container',               type: 'bool' },
-        { key: 'zoneDwell',      label: 'Zone Dwell',              type: 'bool' },
-        { key: 'fallDetection',  label: 'Advanced fall detection', type: 'bool' },
+        { key: 'protectiveGear', label: 'Protective gear',         type: 'bool', default: false,
+          help: 'Flag people missing required PPE — hard hats, high-vis vests.' },
+        { key: 'forklift',       label: 'Forklift',                type: 'bool', default: false,
+          help: 'Track forklifts and their proximity to people for warehouse safety.' },
+        { key: 'shoppingCart',   label: 'Shopping cart',           type: 'bool', default: false,
+          help: 'Detect shopping carts entering or leaving the camera view (retail).' },
+        { key: 'container',      label: 'Container',               type: 'bool', default: false,
+          help: 'Read container serial numbers and match them against an expected list.' },
+        { key: 'zoneDwell',      label: 'Zone Dwell',              type: 'bool', default: false,
+          help: 'Alert when a person stays in a defined zone past a time threshold.' },
+        { key: 'fallDetection',  label: 'Advanced fall detection', type: 'bool', default: false,
+          help: 'Detect a person falling in a crowded scene, where other people may occlude the view.' },
       ]},
     ]},
     { label: 'Storage', subsections: [
@@ -2765,26 +3067,47 @@
       // "Video storage" is its own (gatedBy) subsection that carries just
       // the retention field.
       { label: 'Data retention', cols: [
-        { key: 'metaRetention',     label: 'Search / alerts', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
-        { key: 'snapshotRetention', label: 'Snapshots',       type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
+        { key: 'metaRetention',     label: 'Search, alerts, thumbnails, etc.', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
+        { key: 'snapshotRetention', label: 'Snapshot retention days',          type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '3 days' },
       ]},
       { label: '', cols: [
-        { key: 'storageEnabled', label: 'Storage enabled', type: 'bool',   gate: true },
-        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'] },
+        { key: 'storageEnabled', label: 'Storage enabled', type: 'bool', gate: true, default: true,
+          risky: true,
+          riskyHelp: 'Turning Storage off across the selected cameras stops new recordings on all of them. Existing recordings stay until they age out.' },
+        { key: 'storageStream',  label: 'Storage stream',  type: 'radio-cards', default: 'Main stream',
+          opts: [
+            { value: 'Main stream', label: 'Main stream', desc: 'Records the full-resolution feed. Higher quality, more disk usage.' },
+            { value: 'Substream',   label: 'Substream',   desc: 'Records the lower-resolution feed. Less disk, longer retention.',
+              disabledHint: 'Requires substream to be enabled.' },
+          ] },
       ]},
       { label: 'Video storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'videoRetention', label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+        { key: 'videoRetention',  label: 'Video retention period', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
+        { key: 'storageSchedule', label: 'Storage schedule',       type: 'schedule', default: 'All times' },
       ]},
-      // Backup + Smart storage hang off the same master gate.
-      { label: 'Backup', gatedBy: 'storageEnabled', cols: [
-        { key: 'backupStorage',   label: 'Enabled',   type: 'bool', gate: true },
-        { key: 'backupType',      label: 'Type',      type: 'select', opts: ['Cloud', 'External'] },
-        { key: 'backupRetention', label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+      // Backup storage — matches single-edit's nested layout: Enabled toggle
+      // (default ON), Type segmented (Cloud/External), External device select +
+      // Test connection, Retention period, then a "Video to backup" sub-header
+      // with the Storage (SQ) / Alerts (HQ) toggles and their schedule fields.
+      { label: 'Backup storage', gatedBy: 'storageEnabled', cols: [
+        { key: 'backupStorage',         label: 'Backup storage',     type: 'bool', gate: true, default: true },
+        { key: 'backupType',            label: 'Type',               type: 'segmented', opts: ['Cloud', 'External'], default: 'External' },
+        { key: 'backupExternalDevice',  label: 'External storage',   type: 'select', opts: ['Goldbond-3', 'Goldbond-1', 'Goldbond-2'], default: 'Goldbond-3' },
+        { key: 'backupTestConnection',  label: '', type: 'action', actionLabel: 'Test connection' },
+        { key: 'backupRetention',       label: 'Retention period',   type: 'select', opts: ['30 days', '60 days', '90 days', '180 days'], default: '60 days' },
+        // "Video to backup" mini-section — Storage SQ toggle + its schedule,
+        // Alerts HQ toggle + its schedule. Both schedules default to All times.
+        { key: 'backupVideoHeader',     label: '', type: 'mini-header', text: 'Video to backup' },
+        { key: 'backupSQ',              label: 'Storage (SQ)',        type: 'bool', default: true },
+        { key: 'backupSQSchedule',      label: 'Upload video that happened at', type: 'schedule', default: 'All times' },
+        { key: 'backupHQ',              label: 'Alerts (HQ)',         type: 'bool', default: true },
+        { key: 'backupHQSchedule',      label: 'When the upload should occur',  type: 'schedule', default: 'All times' },
       ]},
       { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'smartStorage',      label: 'Enabled',           type: 'bool', gate: true },
-        { key: 'preEventDuration',  label: 'Pre-event (s)',     type: 'number' },
-        { key: 'postEventDuration', label: 'Post-event (s)',    type: 'number' },
+        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: false,
+          help: 'Save alert videos in better quality.' },
+        { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
+        { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
       ]},
     ]},
     // Camera — mirrors the camapi-streams panel from single-edit (edit.html).
@@ -2792,38 +3115,111 @@
     // codec, bitrate). Lumana's Core transcodes downstream so these don't
     // affect analytics/storage/live view — but reviewers often want to align
     // every camera's hardware output to a consistent baseline.
+    // Camera tab — mirrors the camapi-streams + camapi-image panels from
+    // single-edit. These configure the camera firmware directly; Lumana's
+    // Core transcodes downstream so changes here don't affect analytics,
+    // storage, or Live view. Most fields here are flagged `risky` because
+    // they touch the camera firmware and behavior is vendor-specific — what
+    // works on one model may not work on another in the selected set.
     { label: 'Camera', subsections: [
+      // Action row that mirrors single-edit's "Lumana optimized" + "Camera VPN"
+      // pair at the top of the camapi-streams panel. No icons — the bulk
+      // action context already implies these are global actions.
+      { label: '', cols: [
+        { key: 'lumanaOptimized', label: '', type: 'action',      actionLabel: 'Lumana optimized' },
+        { key: 'cameraVpn',       label: '', type: 'action-link', actionLabel: 'Camera VPN',       href: '#camera-vpn',
+          help: "Lumana optimized resets stream parameters to recommended values (later edits stay). Camera VPN opens a secure tunnel to the camera's native admin UI for direct device configuration." },
+      ]},
       { label: 'Main stream', cols: [
-        { key: 'mainResolution',  label: 'Resolution',  type: 'select', opts: ['640x360', '1280x720', '1920x1080', '2688x1520'] },
-        { key: 'mainFps',         label: 'Framerate',   type: 'select', opts: [10, 15, 20, 25, 30] },
-        { key: 'mainCodec',       label: 'Codec',       type: 'select', opts: ['H.264', 'H.265', 'MJPEG'] },
-        { key: 'mainBitrateType', label: 'Bitrate type', type: 'select', opts: ['CBR', 'VBR'] },
-        { key: 'mainMaxKbps',     label: 'Max (kbps)',  type: 'number' },
-        { key: 'mainIframe',      label: 'I-frame',     type: 'number' },
+        // Resolution opts ordered descending to match single-edit's option list.
+        { key: 'mainResolution',  label: 'Resolution',     type: 'select', opts: ['2688×1520', '1920×1080', '1280×720', '640×360'], default: '2688×1520',
+          risky: true,
+          riskyHelp: 'Resolutions are vendor-specific — not every camera supports the same set. Cameras that reject this value will fall back to their previous resolution.' },
+        { key: 'mainFps',         label: 'Framerate',      type: 'select', opts: [10, 15, 20, 25, 30], default: 15,
+          risky: true,
+          riskyHelp: 'High framerates may exceed a camera\'s sensor or encoder capacity. Cameras that can\'t hit the requested rate will silently cap to their max.' },
+        { key: 'mainBitrateType', label: 'Bitrate type',   type: 'select', opts: ['CBR', 'VBR'], default: 'CBR' },
+        { key: 'mainVideoQuality', label: 'Video quality', type: 'select', opts: ['20', '40', '60', '80', '100'], default: '60' },
+        { key: 'mainMaxKbps',     label: 'Max bitrate (Kbps)', type: 'number', default: 3584 },
+        { key: 'mainIframe',      label: 'Iframe interval (frames)', type: 'number', default: 15 },
+        { key: 'mainCodec',       label: 'Codec',          type: 'select', opts: ['H.264', 'H.265', 'MJPEG'], default: 'H.265',
+          risky: true,
+          riskyHelp: 'Older cameras may not support H.265 or MJPEG. Applying an unsupported codec across the selection will break Live view on those cameras.' },
+        { key: 'mainAudio',       label: 'Audio',          type: 'bool', default: true },
+        { key: 'mainUrl',         label: 'URL',            type: 'readonly-link', default: '/Streaming/Channels/101' },
       ]},
       { label: 'Sub stream', cols: [
-        { key: 'subResolution',   label: 'Resolution',  type: 'select', opts: ['640x360', '720x480', '1280x720'] },
-        { key: 'subFps',          label: 'Framerate',   type: 'select', opts: [10, 15, 20] },
-        { key: 'subCodec',        label: 'Codec',       type: 'select', opts: ['H.264', 'H.265'] },
-        { key: 'subBitrateType',  label: 'Bitrate type', type: 'select', opts: ['CBR', 'VBR'] },
-        { key: 'subMaxKbps',      label: 'Max (kbps)',  type: 'number' },
-        { key: 'subIframe',       label: 'I-frame',     type: 'number' },
+        // Sub stream resolution opts match single-edit's main stream list
+        // (same physical sensor, just a lower default).
+        { key: 'subResolution',   label: 'Resolution',     type: 'select', opts: ['2688×1520', '1920×1080', '1280×720', '640×360'], default: '640×360',
+          risky: true,
+          riskyHelp: 'Resolutions are vendor-specific — not every camera supports the same set. Cameras that reject this value will fall back to their previous resolution.' },
+        { key: 'subFps',          label: 'Framerate',      type: 'select', opts: [10, 15, 20, 25, 30], default: 15 },
+        { key: 'subBitrateType',  label: 'Bitrate type',   type: 'select', opts: ['CBR', 'VBR'], default: 'CBR' },
+        { key: 'subVideoQuality', label: 'Video quality',  type: 'select', opts: ['20', '40', '60', '80', '100'], default: '40' },
+        { key: 'subMaxKbps',      label: 'Max bitrate (Kbps)', type: 'number', default: 1024 },
+        { key: 'subIframe',       label: 'Iframe interval (frames)', type: 'number', default: 15 },
+        { key: 'subCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265'], default: 'H.265',
+          risky: true,
+          riskyHelp: 'Older cameras may not support H.265. Applying an unsupported codec across the selection will break Live view on those cameras.' },
+        { key: 'subAudio',        label: 'Audio',          type: 'bool', default: false },
+        { key: 'subUrl',          label: 'URL',            type: 'readonly-link', default: '/Streaming/Channels/102' },
       ]},
-      // Image — bulk-safe optics + enhancement settings only. Skipped:
-      //   Shutter / Gain / EV and White-balance Red/Blue gain — too
-      //   scene-specific to bulk-set safely.
-      { label: 'Image', cols: [
-        { key: 'dayNightMode',   label: 'Day / Night',     type: 'select', opts: ['Auto', 'Day', 'Night', 'Schedule'] },
-        { key: 'irMode',         label: 'IR illuminator',  type: 'select', opts: ['Auto', 'On', 'Off', 'Smart IR'] },
-        { key: 'exposureMode',   label: 'Exposure',        type: 'select', opts: ['Auto', 'Manual', 'Shutter priority', 'Iris priority'] },
-        { key: 'wdr',            label: 'WDR',             type: 'bool' },
-        { key: 'noiseReduction', label: 'Noise reduction', type: 'select', opts: ['Off', 'Low', 'Medium', 'High'] },
-        { key: 'osdTimestamp',   label: 'Show timestamp',  type: 'bool' },
+      // Image — full parity with single-edit's camapi-image panel. Each
+      // subsection mirrors edit.html's subsection titles. Mode-style fields
+      // (Day/Night, IR, Exposure, White balance) are flagged risky because
+      // bulk-applying them overrides per-camera lighting conditions.
+      { label: 'Day / Night', help: 'When the camera switches between color and IR / monochrome.', cols: [
+        { key: 'dayNightMode',     label: 'Mode',                          type: 'select', opts: ['Auto', 'Day', 'Night', 'Schedule'], default: 'Auto',
+          risky: true,
+          riskyHelp: 'Forcing Day or Night across the selection overrides per-camera lighting conditions. Outdoor cameras locked to Day will go black at night; indoor cameras locked to Night stay monochrome at noon.' },
+        { key: 'irCutSensitivity', label: 'IR-cut transition sensitivity', type: 'select', opts: ['Low', 'Medium', 'High'], default: 'Medium' },
+      ]},
+      { label: 'IR illuminator', help: "The camera's built-in infrared LED.", cols: [
+        { key: 'irMode',           label: 'Mode',                          type: 'select', opts: ['Auto', 'On', 'Off', 'Smart IR'], default: 'Auto',
+          risky: true,
+          riskyHelp: "Not every selected camera has an IR illuminator, and those that do vary in range. Forcing On wastes power on cameras that don't need it; forcing Off blinds the rest at night." },
+        { key: 'irIntensity',      label: 'Intensity (%)',                 type: 'number', default: 80 },
+      ]},
+      { label: 'Exposure', help: 'How the camera meters scene brightness.', cols: [
+        { key: 'exposureMode',     label: 'Mode',                          type: 'select', opts: ['Auto', 'Manual', 'Shutter priority', 'Iris priority'], default: 'Auto',
+          risky: true,
+          riskyHelp: 'Manual / priority modes use per-camera shutter, gain, and iris values that aren\'t bulk-set here. Switching off Auto across cameras with different scenes will over- or under-expose the rest.' },
+        { key: 'shutterSpeed',     label: 'Shutter speed',                 type: 'select', opts: ['1/30', '1/60', '1/100', '1/250', '1/500', '1/1000'], default: '1/100' },
+        { key: 'gain',             label: 'Gain (dB)',                     type: 'number', default: 0,
+          risky: true,
+          riskyHelp: 'Gain compensates for low light per-camera. Forcing one value across mixed-lighting scenes will overexpose well-lit cameras and underexpose dark ones.' },
+        { key: 'exposureCompensation', label: 'Exposure compensation (EV)', type: 'number', default: 0 },
+      ]},
+      { label: 'White balance', help: "Color temperature compensation for the scene's light source.", cols: [
+        { key: 'wbMode',           label: 'Mode',                          type: 'select', opts: ['Auto', 'Indoor', 'Outdoor', 'Sodium lamp', 'Manual'], default: 'Auto',
+          risky: true,
+          riskyHelp: 'White balance depends on the scene\'s light source. Forcing one preset across indoor + outdoor cameras will tint half the selection.' },
+        { key: 'wbRedGain',        label: 'Red gain (%)',                  type: 'number', default: 50 },
+        { key: 'wbBlueGain',       label: 'Blue gain (%)',                 type: 'number', default: 50 },
+      ]},
+      { label: 'Enhancements', help: 'Dynamic-range and noise-reduction filters applied by the camera before the stream is encoded.', cols: [
+        { key: 'wdr',              label: 'WDR (Wide Dynamic Range)',      type: 'bool', default: false,
+          help: 'Compensates for scenes with both very bright and very dark areas.',
+          risky: true,
+          riskyHelp: 'WDR is only helpful on backlit scenes. Enabling it on cameras with flat lighting flattens contrast and can introduce ghosting.' },
+        { key: 'blc',              label: 'BLC (Backlight Compensation)',  type: 'bool', default: false,
+          help: 'Brightens subjects in front of a bright background.' },
+        { key: 'hlc',              label: 'HLC (Highlight Compensation)',  type: 'bool', default: false,
+          help: 'Dampens overexposed light sources like headlights.' },
+        { key: 'noiseReduction',   label: 'Noise reduction (3D-DNR)',      type: 'select', opts: ['Off', 'Low', 'Medium', 'High'], default: 'Medium' },
+      ]},
+      { label: 'OSD overlay', help: 'Text burned into the camera stream by the device firmware.', cols: [
+        { key: 'osdTimestamp',     label: 'Show timestamp',                type: 'bool', default: true },
+        { key: 'osdCameraName',    label: 'Show camera name',              type: 'bool', default: true },
+        { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY hh:mm:ss A', 'DD/MM/YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss' },
+        { key: 'osdPosition',      label: 'Position',                      type: 'select', opts: ['Top left', 'Top right', 'Bottom left', 'Bottom right'], default: 'Top left' },
       ]},
     ]},
     { label: 'Tags', subsections: [
       { label: 'Tags', cols: [
-        { key: 'tags', label: 'Tags', type: 'text' },
+        { key: 'tags', label: 'Tags', type: 'chip-input', default: ['kitchen', 'indoor', 'zoom'],
+          help: 'Applied additively — chips listed here are added to every selected camera. Existing tags stay.' },
       ]},
     ]},
     // Passwords — split form layout. Left pane: Manual / Randomise picker
@@ -2914,15 +3310,27 @@
   // ── Inline edit mode ──────────────────────────────────────────────────
   // No secondary modal — the active tab swaps from the read-only table to
   // an editable form inside the same popup body.
+  // Helper — scroll the review modal back to the top. Called every time we
+  // swap between read-only / inline-edit views or between tabs, since the
+  // modal-body is the scroll container and its scrollTop is sticky across
+  // re-renders. Without this, going from a tall tab to a short one parks the
+  // new content above the visible viewport.
+  function resetReviewScroll() {
+    const mb = document.querySelector('#reviewModal .modal-body, #reviewOverlay .modal-body');
+    if (mb) mb.scrollTop = 0;
+  }
+
   window.enterInlineEdit = function () {
     const grp = REVIEW_GROUPS[activeReviewTab];
     if (!grp || grp.readonly) return;
     inlineEdit = true;
     renderReviewTable();
+    resetReviewScroll();
   };
   window.cancelInlineEdit = function () {
     inlineEdit = false;
     renderReviewTable();
+    resetReviewScroll();
   };
   window.applyInlineEdit = function () {
     const grp = REVIEW_GROUPS[activeReviewTab];
@@ -2935,14 +3343,32 @@
       // Skip dependent fields whose gate is currently off — the .ie-deps
       // wrapper is display:none, so we can detect via offsetParent.
       if (!c.gate && el.offsetParent === null) return;
+      // Action / link fields don't carry a value; they're for click-feedback only.
+      if (c.type === 'action' || c.type === 'action-link') return;
+      // Readonly URL fields are display-only — never write back.
+      if (c.type === 'readonly-link') return;
+      // Diff-only-apply: only write a field whose CURRENT value differs from
+      // its INITIAL (seeded-from-default) value. Touching a field flips
+      // data-touched='1', but the real gate is "did the value actually
+      // change?" — that way a user who toggles a switch on, then off again,
+      // ends up with no diff and no write.
+      const initial = ieInitial.has(c.key) ? ieInitial.get(c.key) : null;
       if (c.type === 'bool') {
-        if (el.dataset.touched === '1') updates[c.key] = !el.classList.contains('off');
+        const current = !el.classList.contains('off');
+        if (el.dataset.touched === '1' && current !== initial) updates[c.key] = current;
       } else if (c.type === 'select') {
-        if (el.value) updates[c.key] = el.value;
+        if (el.value !== '' && el.value !== initial) updates[c.key] = el.value;
+      } else if (c.type === 'radio-cards' || c.type === 'segmented' || c.type === 'schedule') {
+        const current = el.dataset.value || '';
+        if (current !== '' && current !== initial) updates[c.key] = current;
+      } else if (c.type === 'chip-input') {
+        const chips = [...el.querySelectorAll('.es-chip')].map(ch => ch.dataset.chip);
+        const current = chips.join(',');
+        if (current !== initial) updates[c.key] = chips; // store as array
       } else if (c.type === 'password') {
         // Stub — real passwords go via a separate flow.
       } else {
-        if (el.value !== '') {
+        if (el.value !== '' && el.value !== initial) {
           updates[c.key] = c.type === 'number' ? Number(el.value) : el.value;
         }
       }
@@ -2961,23 +3387,30 @@
     if (!grp) return;
     const wrap = document.getElementById('reviewInlineEdit');
     if (!wrap) return;
+    // Reset the initial-values snapshot. ieFieldHtml repopulates this Map as
+    // it renders each field's default into the DOM.
+    ieInitial.clear();
     const locOfId = {};
     locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
     const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
 
+    // Each subsection gets its own wrapper so the `+` divider-between-siblings
+    // CSS selector can draw a separator between consecutive subsections. The
+    // wrapper also makes subsection-level gating (gatedBy) a pure
+    // display:none on the wrapper.
     const fieldsHtml = grp.subsections.map(sub => {
-      // Skip the title for unlabeled subsections — they're structural-only
-      // (e.g. Storage's master-gate row that intentionally has no header
-      // above it, so the "Video storage" label can sit below Storage stream).
-      const titleHtml = sub.label ? `<div class="ie-subsection-title">${sub.label}</div>` : '';
+      // Subsection-level help text — mirrors single-edit's .subsection-desc
+      // line that sits under the subsection title in panels like Image and
+      // Analytics. Unlabeled subsections still get a wrapper (so the divider
+      // sits above them too) but skip the header row.
+      const titleHtml = sub.label
+        ? `<div class="ie-subsection-title">${sub.label}${sub.help ? `<span class="ie-subsection-desc">${sub.help}</span>` : ''}</div>`
+        : '';
       const inner = `${titleHtml}${ieSubsectionFieldsHtml(sub)}`;
-      // Subsection-level gating — the whole subsection (title + fields)
-      // hides when the named gate is off. Used by Storage's Backup + Smart
-      // storage which both hang off the master `storageEnabled` gate.
-      if (sub.gatedBy) {
-        return `<div class="ie-deps" data-gate="${sub.gatedBy}" style="display:none;">${inner}</div>`;
-      }
-      return inner;
+      const gateAttr = sub.gatedBy ? ` data-gate="${sub.gatedBy}"` : '';
+      const gateStyle = sub.gatedBy ? ' style="display:none;"' : '';
+      const gateCls = sub.gatedBy ? ' ie-deps' : '';
+      return `<div class="ie-subsection${gateCls}"${gateAttr}${gateStyle}>${inner}</div>`;
     }).join('');
 
     const targetRows = cams.map(cam => `
@@ -2994,13 +3427,33 @@
 
     wrap.innerHTML = `
       <div class="review-inline-edit">
-        <div class="ie-fields">${fieldsHtml}</div>
+        <div class="ie-fields">
+          ${fieldsHtml}
+          <div class="ie-risky-warning" id="ieRiskyWarning" style="display:none;">
+            <i class="lic lic-warning lic-14"></i>
+            <div>
+              <div class="ie-risky-title" id="ieRiskyTitle">Heads up — applying these changes in bulk can disrupt service</div>
+              <ul id="ieRiskyList" class="ie-risky-list"></ul>
+            </div>
+          </div>
+        </div>
         <div class="ie-targets">
           <div class="ie-targets-title">Apply to (${editTargets.size} of ${cams.length})</div>
           <div id="ieTargetList">${targetRows}</div>
         </div>
       </div>
     `;
+    // Reveal .ie-deps wrappers whose gate column defaults to ON. Without this,
+    // a tab whose master gate (e.g. storageEnabled) starts on would still show
+    // its dependents collapsed at first paint.
+    const allCols = grp.subsections.flatMap(s => s.cols);
+    allCols.forEach(c => {
+      if (c.gate && c.default === true) {
+        wrap.querySelectorAll(`.ie-deps[data-gate="${c.key}"]`).forEach(d => { d.style.display = ''; });
+      }
+    });
+    // Re-evaluate the risky-warning banner against the seeded values.
+    ieRefreshRiskyWarning();
     // Apply / Cancel live in the modal footer; refresh it so the right
     // buttons show + the Apply label tracks the target count.
     updateReviewFooter();
@@ -3024,6 +3477,9 @@
     }
     const titleEl = document.querySelector('#reviewInlineEdit .ie-targets-title');
     if (titleEl) titleEl.textContent = `Apply to (${editTargets.size} of ${cams.length})`;
+    // The risky-warning banner names the target count — refresh it so the
+    // copy ("apply to all N cameras") tracks the selection.
+    ieRefreshRiskyWarning();
     // Apply / Cancel are in the modal footer now — refresh so the Apply label
     // and disabled state track the target-count change.
     updateReviewFooter();
@@ -3074,40 +3530,317 @@
     });
   };
 
+  // Initial-values snapshot. We seed each form field from col.default when the
+  // inline edit form renders, then stash the rendered value here. On Apply we
+  // compare each field's current value to its initial — fields that match are
+  // skipped (no-op), so opening + applying without touching anything writes
+  // nothing per-camera. Touching a field marks it touched (data-touched='1'),
+  // which is an additional gate before write — both must be true for the
+  // field to actually go into the per-camera updates map.
+  const ieInitial = new Map();
+
   function ieFieldHtml(col) {
     const id = `ieField-${col.key}`;
+    const onInput = `ieMarkTouched(this, '${col.key}')`;
+    const def = col.default;
+    // Mini-header row — used inside a subsection to introduce a nested group
+    // (e.g. "Video to backup" inside Backup storage). Doesn't carry a value
+    // and never goes into the updates map; applyInlineEdit/ieRefreshRiskyWarning
+    // both early-out on missing DOM ids for these.
+    if (col.type === 'mini-header') {
+      return `<div class="ie-mini-header">${col.text || col.label || ''}</div>`;
+    }
     if (col.type === 'bool') {
+      const isOn = def === true;
+      ieInitial.set(col.key, !!isOn);
+      const cls = 'toggle' + (isOn ? '' : ' off');
       const handler = col.gate
-        ? `ieGateToggle(this, '${col.key}')`
-        : `this.classList.toggle('off'); this.dataset.touched='1';`;
+        ? `ieGateToggle(this, '${col.key}'); ieRefreshRiskyWarning();`
+        : `this.classList.toggle('off'); this.dataset.touched='1'; ieRefreshRiskyWarning();`;
+      const help = col.help ? `<span class="es-field-help">${col.help}</span>` : '';
       return `
         <div class="es-field es-field-row">
-          <span class="es-field-label es-field-label-inline">${col.label}</span>
-          <button type="button" id="${id}" class="toggle off"
+          <div class="es-field-text">
+            <span class="es-field-label es-field-label-inline">${col.label}</span>
+            ${help}
+          </div>
+          <button type="button" id="${id}" class="${cls}" data-key="${col.key}"
                   onclick="${handler}"></button>
         </div>`;
     }
+    // For input-style fields we render the help text as a small block
+    // *below* the input — mirrors the single-edit panel layout where help
+    // sits under the field label/value pair.
+    const helpBelow = col.help ? `<span class="es-field-help">${col.help}</span>` : '';
     if (col.type === 'select') {
-      const opts = col.opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      ieInitial.set(col.key, def != null ? String(def) : '');
+      const opts = col.opts.map(o => {
+        const sel = (def != null && String(def) === String(o)) ? ' selected' : '';
+        return `<option value="${o}"${sel}>${o}</option>`;
+      }).join('');
+      const placeholderSel = def == null ? ' selected' : '';
       return `
         <div class="es-field">
           <label class="es-field-label" for="${id}">${col.label}</label>
-          <select id="${id}" class="es-field-select"><option value="" selected disabled hidden>— Choose —</option>${opts}</select>
+          <select id="${id}" class="es-field-select" data-key="${col.key}" oninput="${onInput}"><option value="" disabled hidden${placeholderSel}>— Choose —</option>${opts}</select>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── radio-cards ─────────────────────────────────────────────────────────
+    // Mirrors single-edit's .bw-card pattern. Each option is { value, label,
+    // desc, disabledIf } — disabledIf is a key whose `false` value disables
+    // the option (e.g. Substream cards disable when substream toggle is off).
+    if (col.type === 'radio-cards') {
+      ieInitial.set(col.key, def != null ? String(def) : '');
+      const cards = (col.opts || []).map(opt => {
+        const value = typeof opt === 'string' ? opt : opt.value;
+        const label = typeof opt === 'string' ? opt : (opt.label || opt.value);
+        const desc  = typeof opt === 'string' ? '' : (opt.desc || '');
+        const isActive = String(def) === String(value);
+        return `<button type="button" class="es-radio-card${isActive ? ' active' : ''}" data-value="${value}" onclick="ieRadioCardSelect(this, '${col.key}')">
+          <span class="es-radio-dot"></span>
+          <span class="es-radio-card-content">
+            <span class="es-radio-card-name">${label}</span>
+            ${desc ? `<span class="es-radio-card-desc">${desc}</span>` : ''}
+            ${opt.disabledHint ? `<span class="es-radio-card-disabled-hint">${opt.disabledHint}</span>` : ''}
+          </span>
+        </button>`;
+      }).join('');
+      return `
+        <div class="es-field">
+          <label class="es-field-label">${col.label}</label>
+          <div class="es-radio-cards" id="${id}" data-key="${col.key}" data-value="${def || ''}">${cards}</div>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── segmented ──────────────────────────────────────────────────────────
+    if (col.type === 'segmented') {
+      ieInitial.set(col.key, def != null ? String(def) : '');
+      const btns = (col.opts || []).map(o => {
+        const isActive = String(def) === String(o);
+        return `<button type="button" class="es-segmented-btn${isActive ? ' active' : ''}" data-value="${o}" onclick="ieSegmentedSelect(this, '${col.key}')">${o}</button>`;
+      }).join('');
+      return `
+        <div class="es-field">
+          <label class="es-field-label">${col.label}</label>
+          <div class="es-segmented" id="${id}" data-key="${col.key}" data-value="${def || ''}">${btns}</div>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── schedule ───────────────────────────────────────────────────────────
+    // Pill button; click toggles between a couple of canned options in the
+    // prototype. Real app would open a schedule picker modal.
+    if (col.type === 'schedule') {
+      ieInitial.set(col.key, def != null ? String(def) : 'All times');
+      return `
+        <div class="es-field">
+          <label class="es-field-label">${col.label}</label>
+          <button type="button" class="es-schedule" id="${id}" data-key="${col.key}" data-value="${def || 'All times'}" onclick="ieScheduleClick(this, '${col.key}')">
+            <i class="lic lic-calendar lic-14"></i>
+            <span class="es-schedule-label">${def || 'All times'}</span>
+            <i class="lic lic-edit lic-13 es-schedule-edit"></i>
+          </button>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── chip-input ──────────────────────────────────────────────────────────
+    // Tag chips with X-removable pre-seeded values. `default` is a string of
+    // comma-separated chips ("kitchen, indoor, zoom") or array.
+    if (col.type === 'chip-input') {
+      const chips = Array.isArray(def) ? def : String(def || '').split(',').map(s => s.trim()).filter(Boolean);
+      ieInitial.set(col.key, chips.join(','));
+      const chipHtml = chips.map(c => `<span class="es-chip" data-chip="${c}">${c}<button type="button" class="es-chip-x" onclick="ieChipRemove(this, '${col.key}')" aria-label="Remove ${c}">×</button></span>`).join('');
+      return `
+        <div class="es-field">
+          <label class="es-field-label">${col.label}</label>
+          <div class="es-chip-input" id="${id}" data-key="${col.key}" onclick="this.querySelector('.es-chip-input-field')?.focus()">
+            ${chipHtml}
+            <input type="text" class="es-chip-input-field" placeholder="Add tag…" onkeydown="ieChipKey(event, '${col.key}')">
+          </div>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── action / action-link ───────────────────────────────────────────────
+    // Button or link with optional helpAbove + helpBelow. Doesn't write a value
+    // on Apply — purely interactive (Test connection, Lumana optimized, etc.)
+    if (col.type === 'action' || col.type === 'action-link') {
+      const isLink = col.type === 'action-link';
+      const danger = col.danger ? ' danger' : '';
+      const target = isLink ? ' target="_blank" rel="noopener"' : '';
+      const href = isLink ? ` href="${col.href || '#'}"` : '';
+      const tag = isLink ? 'a' : 'button';
+      const onclick = !isLink ? ` onclick="ieActionClick(this, '${col.key}')"` : '';
+      const iconHtml = col.icon ? `<i class="lic ${col.icon} lic-14"></i>` : '';
+      return `
+        <div class="es-field">
+          ${col.label ? `<label class="es-field-label">${col.label}</label>` : ''}
+          <div class="es-action-row">
+            <${tag} type="button" class="es-action-btn${danger}" id="${id}" data-key="${col.key}"${href}${target}${onclick}>${iconHtml}<span>${col.actionLabel || col.label || 'Run'}</span></${tag}>
+          </div>
+          ${helpBelow}
+        </div>`;
+    }
+    // ── readonly-link ──────────────────────────────────────────────────────
+    // Readonly text input with a copy button on the right (for the URL field).
+    if (col.type === 'readonly-link') {
+      const v = def != null ? def : '';
+      ieInitial.set(col.key, String(v));
+      return `
+        <div class="es-field">
+          <label class="es-field-label">${col.label}</label>
+          <div class="es-readonly-input">
+            <input id="${id}" type="text" value="${String(v).replace(/"/g, '&quot;')}" readonly>
+            <button type="button" class="es-readonly-input-copy" title="Copy" onclick="ieCopyValue('${col.key}')"><i class="lic lic-copy lic-13"></i></button>
+          </div>
+          ${helpBelow}
         </div>`;
     }
     if (col.type === 'password') {
+      // Don't seed a default into password inputs — leave blank.
+      ieInitial.set(col.key, '');
       return `
         <div class="es-field">
           <label class="es-field-label" for="${id}">${col.label}</label>
-          <input id="${id}" class="es-field-input" type="password" placeholder="${col.label}">
+          <input id="${id}" class="es-field-input" type="password" placeholder="${col.label}" data-key="${col.key}" oninput="${onInput}">
+          ${helpBelow}
         </div>`;
     }
+    const valAttr = def != null ? ` value="${String(def).replace(/"/g, '&quot;')}"` : '';
+    ieInitial.set(col.key, def != null ? String(def) : '');
+    const affixHtml = col.affix ? `<span class="es-field-affix">${col.affix}</span>` : '';
     return `
       <div class="es-field">
         <label class="es-field-label" for="${id}">${col.label}</label>
-        <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.label}">
+        <div class="es-input-with-affix">
+          <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.label}" data-key="${col.key}"${valAttr} oninput="${onInput}">
+          ${affixHtml}
+        </div>
+        ${helpBelow}
       </div>`;
   }
+
+  // ── Handlers for the new control types ────────────────────────────────────
+  window.ieRadioCardSelect = function (btn, key) {
+    if (btn.classList.contains('disabled')) return;
+    const wrap = btn.closest('.es-radio-cards');
+    if (!wrap) return;
+    wrap.querySelectorAll('.es-radio-card').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wrap.dataset.value = btn.dataset.value;
+    wrap.dataset.touched = '1';
+    ieRefreshRiskyWarning();
+  };
+  window.ieSegmentedSelect = function (btn, key) {
+    const wrap = btn.parentElement;
+    if (!wrap) return;
+    wrap.querySelectorAll('.es-segmented-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wrap.dataset.value = btn.dataset.value;
+    wrap.dataset.touched = '1';
+    ieRefreshRiskyWarning();
+  };
+  // Schedule click — cycles through canned options (prototype only).
+  window.ieScheduleClick = function (btn, key) {
+    const opts = ['All times', 'Business hours', 'Weeknights', 'Weekends'];
+    const cur = btn.dataset.value || 'All times';
+    const next = opts[(opts.indexOf(cur) + 1) % opts.length];
+    btn.dataset.value = next;
+    btn.dataset.touched = '1';
+    const lbl = btn.querySelector('.es-schedule-label');
+    if (lbl) lbl.textContent = next;
+    ieRefreshRiskyWarning();
+  };
+  window.ieChipRemove = function (xBtn, key) {
+    const chip = xBtn.closest('.es-chip');
+    const wrap = xBtn.closest('.es-chip-input');
+    if (!chip || !wrap) return;
+    chip.remove();
+    wrap.dataset.touched = '1';
+    ieRefreshRiskyWarning();
+  };
+  window.ieChipKey = function (ev, key) {
+    if (ev.key !== 'Enter' && ev.key !== ',') return;
+    ev.preventDefault();
+    const input = ev.target;
+    const v = input.value.trim().replace(/,$/, '');
+    if (!v) return;
+    const wrap = input.closest('.es-chip-input');
+    const chip = document.createElement('span');
+    chip.className = 'es-chip';
+    chip.dataset.chip = v;
+    chip.innerHTML = `${v}<button type="button" class="es-chip-x" onclick="ieChipRemove(this, '${key}')" aria-label="Remove ${v}">×</button>`;
+    wrap.insertBefore(chip, input);
+    input.value = '';
+    wrap.dataset.touched = '1';
+    ieRefreshRiskyWarning();
+  };
+  window.ieActionClick = function (btn, key) {
+    // Prototype-only feedback — flash the button briefly.
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 600);
+  };
+  window.ieCopyValue = function (key) {
+    const inp = document.getElementById(`ieField-${key}`);
+    if (!inp || !navigator.clipboard) return;
+    navigator.clipboard.writeText(inp.value).catch(() => {});
+  };
+
+  // Refresh the risky-warning banner — scans every column on the active tab
+  // and collects per-field warnings for any that the user has touched.
+  window.ieMarkTouched = function (el, key) {
+    el.dataset.touched = '1';
+    ieRefreshRiskyWarning();
+  };
+  window.ieRefreshRiskyWarning = function () {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp) return;
+    const warn = document.getElementById('ieRiskyWarning');
+    const list = document.getElementById('ieRiskyList');
+    const titleEl = document.getElementById('ieRiskyTitle');
+    if (!warn || !list) return;
+    // Reframe the title around how many cameras the diff will hit. The whole
+    // point of the warning is "this is a BULK change" — make that explicit.
+    if (titleEl) {
+      const n = editTargets.size;
+      const camLabel = n === 1 ? '1 camera' : `${n} cameras`;
+      titleEl.textContent = n > 0
+        ? `Heads up — these changes will apply to all ${camLabel} you selected`
+        : 'Heads up — applying these changes in bulk can disrupt service';
+    }
+    const cols = grp.subsections.flatMap(s => s.cols);
+    const hits = [];
+    cols.forEach(c => {
+      if (!c.risky) return;
+      const el = document.getElementById(`ieField-${c.key}`);
+      if (!el) return;
+      // Skip hidden dependents.
+      if (!c.gate && el.offsetParent === null) return;
+      // The warning fires for risky fields whose current value diverges from
+      // the seeded initial. Touched-but-unchanged (e.g. toggled off → on → off)
+      // shouldn't warn, since the eventual write is a no-op.
+      const initial = ieInitial.has(c.key) ? ieInitial.get(c.key) : null;
+      let changed = false;
+      if (c.type === 'bool') {
+        changed = (!el.classList.contains('off')) !== !!initial;
+      } else if (c.type === 'select' || c.type === 'text' || c.type === 'number') {
+        changed = el.value !== '' && el.value !== initial;
+      } else if (c.type === 'radio-cards' || c.type === 'segmented' || c.type === 'schedule') {
+        changed = (el.dataset.value || '') !== '' && el.dataset.value !== initial;
+      } else if (c.type === 'chip-input') {
+        const chips = [...el.querySelectorAll('.es-chip')].map(ch => ch.dataset.chip).join(',');
+        changed = chips !== initial;
+      }
+      if (!changed) return;
+      hits.push(c.riskyHelp || `${c.label}: changing this can disrupt service.`);
+    });
+    if (hits.length === 0) {
+      warn.style.display = 'none';
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = hits.map(h => `<li>${h}</li>`).join('');
+    warn.style.display = 'flex';
+  };
 
   // ── Legacy edit-section modal (kept as dead anchor — superseded by inline) ─
   let esActiveTab = null;
@@ -3445,6 +4178,12 @@
     resetPwForm();
     renderReviewTabs();
     renderReviewTable();
+    // Reset the modal scroll. Without this, a taller tab's scroll position
+    // carries over to the next tab, hiding the top of the new tab's content
+    // behind the sticky toolbar/tab-bar. (Most visible failure mode: switching
+    // from Storage to Analytics, where Storage's scroll-down position parked
+    // the Analytics input subsection above the modal viewport.)
+    resetReviewScroll();
     updateReviewSaveLabel();
     refreshUnsavedToast();
   }
