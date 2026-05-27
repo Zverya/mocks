@@ -4591,9 +4591,11 @@
       ${noApiChip}
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
-        ${activeGroup?.readonly
-          ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check.'
-          : `Read-only view. Click "Edit ${activeGroup?.label}" to change values for selected cameras.`}
+        ${inlineEdit && !activeGroup?.readonly
+          ? `Editing ${activeGroup?.label}. Cancel to return to the comparison view.`
+          : activeGroup?.readonly
+            ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check.'
+            : `Read-only view. Click "Edit ${activeGroup?.label}" to change values for selected cameras.`}
       </span>
       ${activeGroup && !activeGroup.readonly && !activeGroup.layout && !inlineEdit ? `
         <button type="button" class="review-edit-section-btn" onclick="enterInlineEdit()">
@@ -4601,6 +4603,12 @@
           Edit ${activeGroup.label}
         </button>` : ''}
     `;
+
+    // While inline edit is active, hide the cross-tab strip — the form
+    // belongs to one tab and switching tabs mid-edit would lose pending
+    // changes. The Cancel button in the footer is the way back out.
+    const tabsEl = document.getElementById('reviewTabs');
+    if (tabsEl) tabsEl.style.display = inlineEdit ? 'none' : '';
 
     // Inline edit swap — only relevant for table-layout tabs. Form-layout
     // tabs (Passwords) already own their full body so we must NOT touch the
