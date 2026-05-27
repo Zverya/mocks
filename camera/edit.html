@@ -2285,16 +2285,30 @@
               </div>
             </div>
             <div id="storageEnabledFields" class="storage-gated">
-            <!-- Storage stream — gated by Storage enabled, but rendered
-                 OUTSIDE the Video storage subsection header so it reads as
-                 a top-level "which stream is recorded" choice rather than a
-                 Video-storage sub-property. -->
-            <div class="field">
-              <label class="field-label">Storage stream</label>
-              <select class="select">
-                <option selected>Sub stream</option>
-                <option>Main stream</option>
-              </select>
+            <!-- Storage stream — same radio-card UI as the Analytics input.
+                 Gated by Storage enabled, but rendered OUTSIDE the Video
+                 storage subsection header so it reads as a top-level
+                 "which stream is recorded" choice rather than a Video-
+                 storage sub-property. -->
+            <div class="field" style="margin:0;">
+              <label class="field-label" style="margin-bottom:8px;display:block;">Storage stream</label>
+              <div class="bw-mode-options">
+                <button type="button" class="bw-card active" data-mode="mainstream" onclick="selectBandwidthMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="bw-card-content">
+                    <span class="bw-card-name">Main stream</span>
+                    <span class="bw-card-desc">Records the full-resolution feed. Higher quality, more disk usage.</span>
+                  </span>
+                </button>
+                <button type="button" class="bw-card" data-mode="substream" data-requires-substream="true" onclick="selectBandwidthMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="bw-card-content">
+                    <span class="bw-card-name">Substream</span>
+                    <span class="bw-card-desc">Records the lower-resolution feed. Less disk, longer retention.</span>
+                    <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
+                  </span>
+                </button>
+              </div>
             </div>
             <!-- Divider between Storage stream and the Video storage subsection.
                  Matches the divider above the Storage-enabled toggle. -->
@@ -3167,14 +3181,18 @@
     syncAnalyticsStreamSource();
   }
   function syncBandwidthModeWithSubstream(substreamOff) {
-    const subCard  = document.querySelector('.bw-card[data-mode="substream"]');
-    const mainCard = document.querySelector('.bw-card[data-mode="mainstream"]');
-    if (!subCard || !mainCard) return;
-    subCard.classList.toggle('disabled', substreamOff);
-    if (substreamOff && subCard.classList.contains('active')) {
-      subCard.classList.remove('active');
-      mainCard.classList.add('active');
-    }
+    // There can be more than one .bw-mode-options group on the page (one for
+    // Analytics input, one for Storage stream). Sync each group independently.
+    document.querySelectorAll('.bw-mode-options').forEach(group => {
+      const subCard  = group.querySelector('.bw-card[data-mode="substream"]');
+      const mainCard = group.querySelector('.bw-card[data-mode="mainstream"]');
+      if (!subCard || !mainCard) return;
+      subCard.classList.toggle('disabled', substreamOff);
+      if (substreamOff && subCard.classList.contains('active')) {
+        subCard.classList.remove('active');
+        mainCard.classList.add('active');
+      }
+    });
     syncAnalyticsStreamSource();
   }
   function syncAnalyticsStreamSource() {
