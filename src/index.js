@@ -117,6 +117,29 @@ export default {
     if (url.pathname === "/") {
       return Response.redirect(new URL("/camera", request.url).toString(), 302);
     }
+
+    // SPA fallback for the Lumana Partner Portal (Angular) hosted under
+    // /lumana-portal/. Static files (with extensions) and the asset directory
+    // are served directly; everything else falls back to index.html so the
+    // Angular router can handle the client-side route.
+    if (url.pathname.startsWith("/lumana-portal/")) {
+      const sub = url.pathname.slice("/lumana-portal/".length);
+      // Static file (has an extension after the last "/") → serve as-is.
+      // The Angular Router's URLs are all extension-less, so this is a clean
+      // way to distinguish them from `chunk-XYZ.js`, `styles-ABC.css`, etc.
+      const lastSegment = sub.split("/").pop() ?? "";
+      if (lastSegment.includes(".")) {
+        return env.ASSETS.fetch(request);
+      }
+      // Otherwise — Angular route. Rewrite to index.html so the SPA shell loads
+      // and the client router resolves the path.
+      const indexReq = new Request(
+        new URL("/lumana-portal/index.html", request.url),
+        request
+      );
+      return env.ASSETS.fetch(indexReq);
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
