@@ -8,7 +8,11 @@
   },
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Let the Worker decide how each request is routed (SPA fallback for
+    // /lumana-portal/ depends on this — otherwise Cloudflare's default asset
+    // handler 307-redirects unknown paths to the closest directory's index).
+    "run_worker_first": true
   },
   "compatibility_flags": [
     "nodejs_compat"
