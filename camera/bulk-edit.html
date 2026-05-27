@@ -393,25 +393,8 @@
       position: relative;     /* anchor for the unsaved-changes toast */
     }
 
-    /* Inline unsaved-changes toast — pure notification (no actions of its
-       own); user resolves via the existing Cancel / Save buttons. Lives in
-       the modal footer to the LEFT of the Cancel button. When inactive the
-       toast is `display: none` so Cancel + Save sit in their original right-
-       aligned positions. */
-    .unsaved-toast {
-      display: none;
-      align-items: center; gap: 8px;
-      padding: 6px 12px;
-      margin-right: 4px;
-      background: #FEF3C7;
-      color: #92400E;
-      border: 1px solid #FCD34D;
-      border-radius: 999px;
-      font-size: 12px; font-weight: 500;
-      animation: unsaved-pop 0.22s ease;
-    }
-    .unsaved-toast.open { display: inline-flex; }
-    .unsaved-toast .lic { background-color: #92400E; }
+    /* Saved-toast still uses the unsaved-pop keyframes for its entry
+       animation — keep them around. */
     @keyframes unsaved-pop {
       from { opacity: 0; transform: translateY(4px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -479,6 +462,244 @@
     .footer-note.open { display: inline-flex; }
     .footer-note .lic { background-color: var(--status-warn); flex-shrink: 0; }
     .review-spacer { flex: 1; }
+
+    /* Per-section Edit button — sits at the right edge of the review
+       toolbar on every non-readonly tab. Opens the section's edit modal. */
+    .review-edit-section-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; height: 32px;
+      border: 1px solid var(--accent-primary-border);
+      background: var(--accent-primary);
+      color: #fff;
+      border-radius: 6px;
+      font: inherit; font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .review-edit-section-btn:hover { background: var(--accent-primary-hover); }
+    .review-edit-section-btn .lic { background-color: #fff; }
+
+    /* Read-only bool styling — matches the green/grey of the existing
+       editable bool buttons so the value semantics still read at a glance. */
+    .review-readonly-cell.is-on  { color: #027A48; font-weight: 500; }
+    .review-readonly-cell.is-off { color: var(--text-muted); }
+
+    /* Per-row checkbox column (target picker). Sticky at the very left,
+       matches the .dev-check styling used by the main devices list so the
+       two checkboxes feel like the same control. */
+    .review-table thead th.review-check-cell,
+    .review-table tbody td.review-check-cell {
+      width: 36px;
+      padding-left: 14px; padding-right: 4px;
+      text-align: left; vertical-align: middle;
+      position: sticky; left: 0; z-index: 2;
+      background: var(--bg-primary);
+    }
+    .review-table thead th.review-check-cell { z-index: 4; }
+    .review-row-check {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--text-muted); border-radius: 3px;
+      background: var(--bg-primary);
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+      vertical-align: middle; position: relative;
+    }
+    .review-row-check.checked,
+    .review-row-check.indeterminate {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary-border);
+    }
+    .review-row-check.checked::after {
+      content: ''; position: absolute;
+      top: 2px; left: 3px;
+      width: 8px; height: 4px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+      transform: rotate(-45deg);
+    }
+    .review-row-check.indeterminate::after {
+      content: ''; position: absolute;
+      top: 6px; left: 3px;
+      width: 8px; height: 2px;
+      background: #fff;
+    }
+
+    /* Inline edit form — replaces the table while the user is editing. */
+    .review-inline-edit { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(260px, 320px); gap: 0; min-height: 320px; }
+    .review-inline-edit .ie-fields {
+      padding: 4px 8px 0 0;
+      display: flex; flex-direction: column; gap: 16px;
+      border-right: 1px solid var(--border-default);
+      padding-right: 24px;
+    }
+    .review-inline-edit .ie-targets {
+      padding-left: 24px;
+      max-height: 420px; overflow-y: auto;
+    }
+    .review-inline-edit .ie-targets-title {
+      font-size: 12px; font-weight: 500; color: var(--text-tertiary);
+      letter-spacing: 0.4px; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .review-inline-edit .ie-target-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .review-inline-edit .ie-target-row:first-of-type { border-top: 0; }
+    .review-inline-edit .ie-target-name { font-size: 13px; color: var(--text-primary); flex: 1; }
+    .review-inline-edit .ie-target-loc  { font-size: 12px; color: var(--text-tertiary); }
+    .review-inline-edit .ie-actions {
+      grid-column: 1 / -1;
+      display: flex; gap: 8px; justify-content: flex-end;
+      padding-top: 16px; margin-top: 4px;
+      border-top: 1px solid var(--border-default);
+    }
+    .review-inline-edit .ie-subsection-title {
+      font-size: 12px; font-weight: 600; color: var(--text-tertiary);
+      letter-spacing: 0.4px; text-transform: uppercase;
+    }
+
+    /* Dependent fields under a gating toggle. Hidden until the gate is
+       turned on (matches the single-edit page's "encoding off → hide codec
+       + bitrate fields" pattern). Indented + sub-bordered so the visual
+       parent/child relationship is obvious. */
+    .review-inline-edit .ie-deps {
+      display: flex; flex-direction: column; gap: 16px;
+      padding: 12px 0 0 16px;
+      border-left: 2px solid var(--border-default);
+      margin-left: 4px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       EDIT-SECTION MODAL — secondary popup launched from the review modal's
+       "Edit <section>" button. Two columns: section form on the left, camera
+       checkbox list on the right.
+       ═══════════════════════════════════════════════════════════════════════ */
+    .modal.modal-edit-section {
+      width: 760px; max-width: calc(100vw - 80px);
+      position: relative; z-index: 60;  /* sits above the underlying review modal */
+    }
+    #editSectionOverlay { z-index: 60; }
+    .es-split {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(260px, 1fr);
+      gap: 0;
+      min-height: 360px;
+    }
+    .es-fields {
+      padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 16px;
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border-default);
+    }
+    .es-field-label {
+      font-size: 13px; font-weight: 500; color: var(--text-primary);
+      margin-bottom: 6px; display: block;
+    }
+    .es-field-row {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .es-field-label-inline {
+      margin: 0;
+      flex: 1;
+    }
+    /* Canonical .toggle (same values as in camera/edit.html). The edit-
+       section modal uses these for its bool fields. */
+    .toggle {
+      width: 36px; height: 20px;
+      border-radius: 999px;
+      background: var(--status-ok);
+      border: none; padding: 0;
+      cursor: pointer; position: relative;
+      transition: background 0.18s;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: ''; position: absolute;
+      top: 2px; left: 18px;
+      width: 16px; height: 16px;
+      border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 2px rgba(16,24,40,0.2);
+      transition: left 0.18s;
+    }
+    .toggle.off { background: #D0D5DD; }
+    .toggle.off::after { left: 2px; }
+    /* Inline edit form — every field row shares the same column width so
+       inputs, selects, and toggles all align vertically. */
+    .es-field { max-width: 320px; width: 100%; }
+    .es-field-row { max-width: 320px; }
+    .es-field-input,
+    .es-field-select {
+      width: 100%;
+      padding: 8px 12px; height: 36px;
+      border: 1px solid var(--border-default); border-radius: 6px;
+      background: var(--bg-primary);
+      font: inherit; font-size: 13px; color: var(--text-primary);
+      outline: none;
+    }
+    .es-field-input:focus,
+    .es-field-select:focus { border-color: var(--accent-primary-border); }
+    .es-field-bool {
+      display: inline-flex; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+    .es-field-bool .toggle { /* reuse the global .toggle */ }
+    .es-subsection-title {
+      font-size: 13px; font-weight: 600; color: var(--text-tertiary);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+    .es-subsection-title:first-child { margin-top: 0; }
+
+    /* Right pane — camera checkboxes. */
+    .es-cams {
+      padding: 20px 24px;
+      background: var(--bg-secondary);
+      overflow-y: auto;
+      max-height: 480px;
+    }
+    .es-cams-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .es-cams-title {
+      font-size: 12px; font-weight: 500; color: var(--text-tertiary);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .es-cams-toggle-all {
+      font-size: 12px; color: var(--accent-primary); cursor: pointer;
+      background: none; border: none; padding: 0;
+      font-family: inherit;
+    }
+    .es-cam-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 0;
+      cursor: pointer;
+    }
+    .es-cam-row + .es-cam-row { border-top: 1px solid var(--border-default); }
+    .es-cam-check {
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--text-muted); border-radius: 3px;
+      background: var(--bg-primary);
+      flex-shrink: 0;
+      transition: background 0.1s, border-color 0.1s;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .es-cam-row.checked .es-cam-check {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary-border);
+    }
+    .es-cam-row.checked .es-cam-check::after {
+      content: ''; width: 9px; height: 5px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+      transform: rotate(-45deg) translate(1px,-1px);
+    }
+    .es-cam-name { font-size: 13px; color: var(--text-primary); flex: 1; }
+    .es-cam-loc  { font-size: 12px; color: var(--text-tertiary); }
 
     .review-table-wrap {
       overflow: auto;
@@ -1334,18 +1555,13 @@
   <span class="sel-count" id="selCount">Cameras selected</span>
   <button class="sel-link" onclick="selectAll()">Select all</button>
   <span class="sel-spacer"></span>
-  <!-- Two paired actions over the same modal:
-       - Review opens directly into the Stream health diagnostic — no tab
-         strip because there's only one view to show.
-       - Edit   opens the five editable tabs (Streams, Live view, Analytics,
-         Storage, Tags). -->
-  <button class="sel-btn secondary" onclick="openReviewModal('health')">
-    <i class="lic lic-monitoring lic-14"></i>
-    Stream health
-  </button>
-  <button class="sel-btn primary" onclick="openReviewModal('edit')">
-    <i class="lic lic-edit lic-14"></i>
-    Edit
+  <!-- Single Review action — opens the unified popup with every tab
+       (Stream health + all editable sections). The popup itself is
+       read-only; per-section Edit buttons open a secondary modal that
+       handles the actual writes. -->
+  <button class="sel-btn primary" onclick="openReviewModal()">
+    <i class="lic lic-eye lic-14"></i>
+    Review &amp; edit
   </button>
   <button class="sel-close" title="Clear selection" onclick="clearSelection()">
     <i class="lic lic-x lic-16"></i>
@@ -1900,6 +2116,11 @@
         <table class="review-table" id="reviewTable"></table>
       </div>
 
+      <!-- Inline edit form — swapped in when the user clicks the toolbar's
+           "Edit <Tab>" button. Hidden by default; renderInlineEditForm()
+           populates it on demand. -->
+      <div id="reviewInlineEdit" style="display:none; padding:24px 28px;"></div>
+
       <!-- Live view form — matches the single-camera edit Live view panel.
            Hidden unless the Live view tab is active. Values entered here
            apply to all selected cameras when Save Live view is clicked. -->
@@ -2088,10 +2309,6 @@
       <div class="footer-note" id="footerNote" role="note">
         <i class="lic lic-warning lic-14"></i>
         <span id="footerNoteText"></span>
-      </div>
-      <div class="unsaved-toast" id="unsavedToast" role="status" aria-live="polite">
-        <i class="lic lic-warning lic-14"></i>
-        <span>Unsaved changes in <span id="unsavedTabLabel">this tab</span></span>
       </div>
       <!-- Saved-confirmation toast — appears briefly after Save, then auto-
            dismisses. Sits in the same footer slot as the unsaved toast. -->
@@ -2318,19 +2535,39 @@
     const pick = arr => arr[seed % arr.length];
     const sub = (seed % 2) === 0;
     return {
-      // Streams (policy-level only — paths/port/codecs are device-specific
-      // and live in the single-camera edit page).
+      // Streams — connection + per-stream config. Paths and ports are
+      // technically vendor-specific (different makes use different RTSP URI
+      // patterns), but admins routinely standardize them across a fleet of
+      // the same model, so bulk-editing is genuinely useful.
       tcp:       (seed % 3) === 0,
       substream: sub,
       audio:     (seed % 4) !== 0,
-      // Live view — HQ profile only (per-camera comparison).
+      rtspPort:  554,
+      username:  'admin',
+      mainPath:  '/Streaming/Channels/101',
+      subPath:   '/Streaming/Channels/102',
+      // Live view — HQ / MQ / SQ profiles. Each profile mirrors the
+      // single-edit Live view tabs so bulk-edit covers the same surface.
       hqEncoding:     (seed % 4) !== 0,
       hqCodec:        pick(['H.264', 'H.265 / HEVC', 'MJPEG']),
       hqMaxBitrate:   4000 + ((seed % 7) * 500),
       hqMinBitrate:   1000 + ((seed % 5) * 250),
       hqStartBitrate: 2000 + ((seed % 6) * 400),
+      mqEncoding:     (seed % 3) !== 0,
+      mqCodec:        pick(['H.264', 'H.265 / HEVC']),
+      mqMaxBitrate:   1200 + ((seed % 6) * 300),
+      mqMinBitrate:    400 + ((seed % 4) * 100),
+      mqStartBitrate:  800 + ((seed % 5) * 200),
+      sqEncoding:     (seed % 2) === 0,
+      sqCodec:        pick(['H.264', 'H.265 / HEVC', 'MJPEG']),
+      sqMaxBitrate:    400 + ((seed % 5) * 100),
+      sqMinBitrate:    150 + ((seed % 4) * 50),
+      sqStartBitrate:  300 + ((seed % 5) * 80),
       // Analytics
-      analyticsInput: (seed % 5) === 0 ? 'Standard' : 'High quality',
+      // Analytics input — same labels the single-edit page uses now
+      // ('Main stream' / 'Substream', one word). Renamed from the old
+      // 'High quality' / 'Standard' pair.
+      analyticsInput: (seed % 5) === 0 ? 'Substream' : 'Main stream',
       analyticMode: pick(['Enabled', 'Disabled', 'Thumbnails']),
       trainingMode: pick(['Customized', 'Disabled', 'Locked']),
       // Each advanced feature gets its own boolean — seeded with different
@@ -2342,14 +2579,20 @@
       zoneDwell:      (seed % 3) === 1,
       fallDetection:  (seed % 4) === 1,
       // Storage
-      storageStream:   sub ? 'Sub stream' : 'Main stream',
+      // Storage stream — same naming as the single-edit Storage panel
+      // ('Main stream' / 'Substream', one word).
+      storageStream:   sub ? 'Substream' : 'Main stream',
       metaRetention:   pick(['7 days', '14 days', '30 days', '60 days']),
       snapshotRetention: pick(['3 days', '7 days', '14 days']),
       storageEnabled:  (seed % 6) !== 0,
       videoRetention:  pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
       storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
       backupStorage:   (seed % 3) === 0,
+      backupType:      (seed % 2) === 0 ? 'Cloud' : 'External',
+      backupRetention: pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
       smartStorage:    (seed % 2) === 0,
+      preEventDuration:  pick([2, 5, 10]),
+      postEventDuration: pick([5, 10, 20]),
       // Tags
       tags: pick([
         ['entrance', 'indoor'],
@@ -2381,6 +2624,7 @@
       wdr:            (seed % 3) === 0,
       noiseReduction: pick(['Off', 'Low', 'Medium', 'High']),
       osdTimestamp:   (seed % 4) !== 0,
+      exposureMode:   pick(['Auto', 'Manual', 'Shutter priority', 'Iris priority']),
       subResolution:  sub ? pick(['640x360', '720x480', '1280x720']) : '—',
       subFps:         sub ? pick([10, 15, 20]) : 0,
       subCodec:       sub ? pick(['H.264', 'H.265']) : '—',
@@ -2408,14 +2652,45 @@
   const QUALITY_OPTS = ['Low', 'Medium', 'High', 'Custom'];
 
   const REVIEW_GROUPS = [
+    // Stream health — read-only diagnostic view, lives first so the modal
+    // opens on the most operationally-useful tab.
+    { label: 'Stream health', readonly: true, subsections: [
+      { label: 'Main stream', cols: [
+        { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
+        { key: 'mainFps',        label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'mainCodec',      label: 'Codec',          type: 'readonly' },
+        { key: 'mainBitrate',    label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'mainDrop',       label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: 'Sub stream', cols: [
+        { key: 'subResolution',  label: 'Resolution',     type: 'readonly' },
+        { key: 'subFps',         label: 'FPS (Hz)',       type: 'readonly' },
+        { key: 'subCodec',       label: 'Codec',          type: 'readonly' },
+        { key: 'subBitrate',     label: 'Bitrate (Mbps)', type: 'readonly-check' },
+        { key: 'subDrop',        label: 'Drop',           type: 'readonly-check' },
+      ]},
+      { label: ' ', cols: [
+        { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
+      ]},
+    ]},
+    // A few bool columns are marked `gate: true` — in the inline edit form
+    // they hide the fields that follow them in the same subsection when off,
+    // mirroring the single-edit page's master/dependent toggle pattern.
     { label: 'Streams', subsections: [
-      // Source: just policy-level toggles. RTSP paths and ports were removed
-      // because they're vendor- and device-specific; bulk-setting them risks
-      // breaking cameras of a different make than the one whose path you typed.
-      { label: 'Source', cols: [
-        { key: 'substream', label: 'Substream', type: 'bool' },
-        { key: 'tcp',       label: 'TCP',       type: 'bool' },
-        { key: 'audio',     label: 'Audio',     type: 'bool' },
+      // Per-stream paths — Hikvision-style /Streaming/Channels/* by default.
+      // Editing them in bulk implies all selected cameras share the same
+      // pattern; reviewers should narrow the selection if not.
+      { label: 'Main stream', cols: [
+        { key: 'mainPath', label: 'Path', type: 'text' },
+      ]},
+      { label: 'Sub stream', cols: [
+        { key: 'substream', label: 'Enabled', type: 'bool', gate: true },
+        { key: 'subPath',   label: 'Path',    type: 'text' },
+      ]},
+      // Behavior — policy toggles independent of the URL.
+      { label: 'Behavior', cols: [
+        { key: 'tcp',   label: 'TCP',   type: 'bool' },
+        { key: 'audio', label: 'Audio', type: 'bool' },
       ]},
     ]},
     // Live view — per-camera comparison of the HQ profile only. The single-
@@ -2424,16 +2699,35 @@
     // re-encodes from HQ, and HQ is the field reviewers typically tune in bulk.
     { label: 'Live view', subsections: [
       { label: 'HQ', cols: [
-        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool' },
+        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true },
         { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
         { key: 'hqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
         { key: 'hqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
         { key: 'hqStartBitrate', label: 'Start (kbps)',   type: 'number' },
       ]},
+      // MQ + SQ mirror the single-edit Live view tabs so bulk-edit covers
+      // the same surface. Encoding toggle gates the rest in the form view.
+      // MQ + SQ are optional profiles the camera generates *alongside* HQ —
+      // the master toggle is "Enabled" (matches the single-edit page), not
+      // "Encoding" (which only HQ uses, since HQ can pass through unencoded).
+      { label: 'MQ', cols: [
+        { key: 'mqEncoding',     label: 'Enabled',        type: 'bool', gate: true },
+        { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'] },
+        { key: 'mqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
+        { key: 'mqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
+        { key: 'mqStartBitrate', label: 'Start (kbps)',   type: 'number' },
+      ]},
+      { label: 'SQ', cols: [
+        { key: 'sqEncoding',     label: 'Enabled',        type: 'bool', gate: true },
+        { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'] },
+        { key: 'sqMaxBitrate',   label: 'Max (kbps)',     type: 'number' },
+        { key: 'sqMinBitrate',   label: 'Min (kbps)',     type: 'number' },
+        { key: 'sqStartBitrate', label: 'Start (kbps)',   type: 'number' },
+      ]},
     ]},
     { label: 'Analytics', subsections: [
       { label: 'Analytics input', cols: [
-        { key: 'analyticsInput', label: 'Source', type: 'select', opts: ['High quality', 'Standard'] },
+        { key: 'analyticsInput', label: 'Source', type: 'select', opts: ['Main stream', 'Substream'] },
       ]},
       { label: 'Behavior', cols: [
         { key: 'analyticMode', label: 'Mode',     type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'] },
@@ -2451,22 +2745,46 @@
       ]},
     ]},
     { label: 'Storage', subsections: [
-      { label: 'Storage input', cols: [
-        { key: 'storageStream', label: 'Stream', type: 'select', opts: ['Sub stream', 'Main stream'] },
-      ]},
+      // Layout mirrors the single-edit Storage panel exactly:
+      //
+      //   Data retention (always editable)
+      //     ├ Search / alerts
+      //     └ Snapshots
+      //   ──── divider ────
+      //   Storage enabled (master toggle, no header above it)
+      //     ▾ (gated by storageEnabled — hidden when off)
+      //         Storage stream
+      //         ── divider ──
+      //         Video storage (header here, after Storage stream)
+      //             └ Retention
+      //         Backup           (own sub-gate)
+      //         Smart storage    (own sub-gate)
+      //
+      // To achieve "Video storage" sitting AFTER Storage stream, the master
+      // toggle + Storage stream share an unlabeled subsection while
+      // "Video storage" is its own (gatedBy) subsection that carries just
+      // the retention field.
       { label: 'Data retention', cols: [
         { key: 'metaRetention',     label: 'Search / alerts', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
         { key: 'snapshotRetention', label: 'Snapshots',       type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'] },
       ]},
-      { label: 'Video storage', cols: [
-        { key: 'storageEnabled',  label: 'Enabled',   type: 'bool' },
-        { key: 'videoRetention',  label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+      { label: '', cols: [
+        { key: 'storageEnabled', label: 'Storage enabled', type: 'bool',   gate: true },
+        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'] },
       ]},
-      { label: 'Backup', cols: [
-        { key: 'backupStorage', label: 'Enabled', type: 'bool' },
+      { label: 'Video storage', gatedBy: 'storageEnabled', cols: [
+        { key: 'videoRetention', label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
       ]},
-      { label: 'Smart storage', cols: [
-        { key: 'smartStorage', label: 'Enabled', type: 'bool' },
+      // Backup + Smart storage hang off the same master gate.
+      { label: 'Backup', gatedBy: 'storageEnabled', cols: [
+        { key: 'backupStorage',   label: 'Enabled',   type: 'bool', gate: true },
+        { key: 'backupType',      label: 'Type',      type: 'select', opts: ['Cloud', 'External'] },
+        { key: 'backupRetention', label: 'Retention', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'] },
+      ]},
+      { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
+        { key: 'smartStorage',      label: 'Enabled',           type: 'bool', gate: true },
+        { key: 'preEventDuration',  label: 'Pre-event (s)',     type: 'number' },
+        { key: 'postEventDuration', label: 'Post-event (s)',    type: 'number' },
       ]},
     ]},
     // Camera — mirrors the camapi-streams panel from single-edit (edit.html).
@@ -2492,11 +2810,12 @@
         { key: 'subIframe',       label: 'I-frame',     type: 'number' },
       ]},
       // Image — bulk-safe optics + enhancement settings only. Skipped:
-      //   Exposure (mode/shutter/gain/EV) and White-balance Red/Blue gain
-      //   because those are scene-specific and dangerous to bulk-set.
+      //   Shutter / Gain / EV and White-balance Red/Blue gain — too
+      //   scene-specific to bulk-set safely.
       { label: 'Image', cols: [
         { key: 'dayNightMode',   label: 'Day / Night',     type: 'select', opts: ['Auto', 'Day', 'Night', 'Schedule'] },
         { key: 'irMode',         label: 'IR illuminator',  type: 'select', opts: ['Auto', 'On', 'Off', 'Smart IR'] },
+        { key: 'exposureMode',   label: 'Exposure',        type: 'select', opts: ['Auto', 'Manual', 'Shutter priority', 'Iris priority'] },
         { key: 'wdr',            label: 'WDR',             type: 'bool' },
         { key: 'noiseReduction', label: 'Noise reduction', type: 'select', opts: ['Off', 'Low', 'Medium', 'High'] },
         { key: 'osdTimestamp',   label: 'Show timestamp',  type: 'bool' },
@@ -2512,28 +2831,6 @@
     // Core. Submitting kicks off a spinner in each row's status cell which
     // resolves into a check (ok) or x-circle (err).
     { label: 'Passwords', layout: 'form', formId: 'reviewPwForm', subsections: [] },
-    // Stream health — read-only diagnostic view, opened by the Review button.
-    // Not shown as a tab in the Edit flow (that's why `readonly: true` is also
-    // used as a "hide from edit tabstrip" flag in renderReviewTabs).
-    { label: 'Stream health', readonly: true, subsections: [
-      { label: 'Main stream', cols: [
-        { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
-        { key: 'mainFps',        label: 'FPS (Hz)',       type: 'readonly' },
-        { key: 'mainCodec',      label: 'Codec',          type: 'readonly' },
-        { key: 'mainBitrate',    label: 'Bitrate (Mbps)', type: 'readonly-check' },
-        { key: 'mainDrop',       label: 'Drop',           type: 'readonly-check' },
-      ]},
-      { label: 'Sub stream', cols: [
-        { key: 'subResolution',  label: 'Resolution',     type: 'readonly' },
-        { key: 'subFps',         label: 'FPS (Hz)',       type: 'readonly' },
-        { key: 'subCodec',       label: 'Codec',          type: 'readonly' },
-        { key: 'subBitrate',     label: 'Bitrate (Mbps)', type: 'readonly-check' },
-        { key: 'subDrop',        label: 'Drop',           type: 'readonly-check' },
-      ]},
-      { label: ' ', cols: [
-        { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
-      ]},
-    ]},
   ];
 
   // Per-recorder display metadata for the Core separator rows. In a real app
@@ -2571,36 +2868,19 @@
 
   // ── Unsaved-changes notice ──────────────────────────────────────────────
   // Tracks which tabs have unsaved edits. Switching away from a dirty tab
-  // pops a small passive toast in the modal footer — no actions of its own;
-  // the user resolves via the existing Cancel / Save buttons.
+  // Unsaved-changes toast is gone — the inline edit flow already forces an
+  // explicit Apply / Cancel before the user can navigate away, so the
+  // "you have unsaved edits in tab X" reminder is redundant. The kept
+  // dirtyTabs Set is just bookkeeping (powers the green saved-toast); the
+  // helpers below are no-ops to keep existing call sites compiling.
   const dirtyTabs = new Set();
-
   function markActiveTabDirty() {
     if (!REVIEW_GROUPS[activeReviewTab]?.readonly) {
       dirtyTabs.add(activeReviewTab);
     }
   }
-
-  // Build the toast list from every dirty tab EXCEPT the one currently on
-  // screen — the active tab's pending edits are already visible, so calling
-  // them out in the toast just adds noise.
-  function refreshUnsavedToast() {
-    const labels = [...dirtyTabs]
-      .filter(i => i !== activeReviewTab)
-      .map(i => REVIEW_GROUPS[i]?.label)
-      .filter(Boolean);
-    const toast = document.getElementById('unsavedToast');
-    const labelEl = document.getElementById('unsavedTabLabel');
-    if (!labels.length) {
-      toast?.classList.remove('open');
-      return;
-    }
-    labelEl.textContent = labels.join(', ');
-    toast?.classList.add('open');
-  }
-  function hideUnsavedToast() {
-    document.getElementById('unsavedToast')?.classList.remove('open');
-  }
+  function refreshUnsavedToast() { /* no-op */ }
+  function hideUnsavedToast()    { /* no-op */ }
 
   // Save handler bound to the modal footer's Save button. Scoped to the
   // active tab — clears its dirty flag, briefly shows a green "saved" toast,
@@ -2613,6 +2893,394 @@
     refreshUnsavedToast();
     showSavedToast(grp?.label || 'Changes');
   };
+
+  // ── Per-row target picker ─────────────────────────────────────────────
+  // editTargets is the set of camera ids the inline edit form will write to.
+  // Defaults to every selected camera; the checkboxes in the main popup's
+  // first column let the user untick / re-tick rows.
+  window.toggleReviewTarget = function (camId) {
+    if (editTargets.has(camId)) editTargets.delete(camId);
+    else editTargets.add(camId);
+    renderReviewTable();
+  };
+
+  window.toggleAllReviewTargets = function () {
+    const cams = [...selected];
+    const allOn = cams.every(id => editTargets.has(id));
+    editTargets = allOn ? new Set() : new Set(cams);
+    renderReviewTable();
+  };
+
+  // ── Inline edit mode ──────────────────────────────────────────────────
+  // No secondary modal — the active tab swaps from the read-only table to
+  // an editable form inside the same popup body.
+  window.enterInlineEdit = function () {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp || grp.readonly) return;
+    inlineEdit = true;
+    renderReviewTable();
+  };
+  window.cancelInlineEdit = function () {
+    inlineEdit = false;
+    renderReviewTable();
+  };
+  window.applyInlineEdit = function () {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp || editTargets.size === 0) { inlineEdit = false; renderReviewTable(); return; }
+    const cols = grp.subsections.flatMap(s => s.cols);
+    const updates = {};
+    cols.forEach(c => {
+      const el = document.getElementById(`ieField-${c.key}`);
+      if (!el) return;
+      // Skip dependent fields whose gate is currently off — the .ie-deps
+      // wrapper is display:none, so we can detect via offsetParent.
+      if (!c.gate && el.offsetParent === null) return;
+      if (c.type === 'bool') {
+        if (el.dataset.touched === '1') updates[c.key] = !el.classList.contains('off');
+      } else if (c.type === 'select') {
+        if (el.value) updates[c.key] = el.value;
+      } else if (c.type === 'password') {
+        // Stub — real passwords go via a separate flow.
+      } else {
+        if (el.value !== '') {
+          updates[c.key] = c.type === 'number' ? Number(el.value) : el.value;
+        }
+      }
+    });
+    for (const camId of editTargets) {
+      Object.assign(getEffective(camId), updates);
+    }
+    dirtyTabs.add(activeReviewTab);
+    inlineEdit = false;
+    renderReviewTable();
+    showSavedToast(grp.label);
+  };
+
+  function renderInlineEditForm() {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp) return;
+    const wrap = document.getElementById('reviewInlineEdit');
+    if (!wrap) return;
+    const locOfId = {};
+    locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
+    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+
+    const fieldsHtml = grp.subsections.map(sub => {
+      // Skip the title for unlabeled subsections — they're structural-only
+      // (e.g. Storage's master-gate row that intentionally has no header
+      // above it, so the "Video storage" label can sit below Storage stream).
+      const titleHtml = sub.label ? `<div class="ie-subsection-title">${sub.label}</div>` : '';
+      const inner = `${titleHtml}${ieSubsectionFieldsHtml(sub)}`;
+      // Subsection-level gating — the whole subsection (title + fields)
+      // hides when the named gate is off. Used by Storage's Backup + Smart
+      // storage which both hang off the master `storageEnabled` gate.
+      if (sub.gatedBy) {
+        return `<div class="ie-deps" data-gate="${sub.gatedBy}" style="display:none;">${inner}</div>`;
+      }
+      return inner;
+    }).join('');
+
+    const targetRows = cams.map(cam => `
+      <div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
+        <span class="review-row-check ${editTargets.has(cam.id) ? 'checked' : ''}"></span>
+        <span class="ie-target-name">${cam.name}</span>
+        <span class="ie-target-loc">${locOfId[cam.id] || ''}</span>
+      </div>
+    `).join('');
+
+    const applyLabel = editTargets.size === 0
+      ? 'Apply'
+      : editTargets.size === 1 ? 'Apply to 1 camera' : `Apply to ${editTargets.size} cameras`;
+
+    wrap.innerHTML = `
+      <div class="review-inline-edit">
+        <div class="ie-fields">${fieldsHtml}</div>
+        <div class="ie-targets">
+          <div class="ie-targets-title">Apply to (${editTargets.size} of ${cams.length})</div>
+          <div id="ieTargetList">${targetRows}</div>
+        </div>
+      </div>
+    `;
+    // Apply / Cancel live in the modal footer; refresh it so the right
+    // buttons show + the Apply label tracks the target count.
+    updateReviewFooter();
+  }
+
+  // Re-render only the target list (used by the row click in the inline form
+  // so we don't lose focus on the field inputs).
+  window.renderInlineEditTargets = function () {
+    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+    const locOfId = {};
+    locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
+    const list = document.getElementById('ieTargetList');
+    if (list) {
+      list.innerHTML = cams.map(cam => `
+        <div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
+          <span class="review-row-check ${editTargets.has(cam.id) ? 'checked' : ''}"></span>
+          <span class="ie-target-name">${cam.name}</span>
+          <span class="ie-target-loc">${locOfId[cam.id] || ''}</span>
+        </div>
+      `).join('');
+    }
+    const titleEl = document.querySelector('#reviewInlineEdit .ie-targets-title');
+    if (titleEl) titleEl.textContent = `Apply to (${editTargets.size} of ${cams.length})`;
+    // Apply / Cancel are in the modal footer now — refresh so the Apply label
+    // and disabled state track the target-count change.
+    updateReviewFooter();
+  };
+
+  // Render a subsection's fields. If a column is marked { gate: true } it
+  // gates the columns that follow it in the same subsection — wrap them in
+  // a .ie-deps div whose display flips with the gate toggle (mirrors the
+  // single-edit "master toggle hides dependent fields" pattern).
+  function ieSubsectionFieldsHtml(sub) {
+    const parts = [];
+    let gateKey = null;
+    let buffer = [];
+    const flushBuffer = () => {
+      if (gateKey && buffer.length) {
+        // ie-deps starts hidden because all gate toggles start in the .off
+        // state. The user has to actively turn the gate on before the
+        // dependents become editable.
+        parts.push(`<div class="ie-deps" data-gate="${gateKey}" style="display:none;">${buffer.join('')}</div>`);
+      }
+      buffer = [];
+    };
+    for (const c of sub.cols) {
+      if (c.gate) {
+        flushBuffer();
+        gateKey = c.key;
+        parts.push(ieFieldHtml(c));
+      } else if (gateKey) {
+        buffer.push(ieFieldHtml(c));
+      } else {
+        parts.push(ieFieldHtml(c));
+      }
+    }
+    flushBuffer();
+    return parts.join('');
+  }
+
+  // Gate-toggle handler — flips the bool's class, marks it touched, and
+  // hides/shows every dependent .ie-deps wrapper bound to this gate. One
+  // gate can control multiple wrappers (e.g. `storageEnabled` hides Video
+  // storage's deps AND the Backup + Smart storage subsections).
+  window.ieGateToggle = function (btn, gateKey) {
+    btn.classList.toggle('off');
+    btn.dataset.touched = '1';
+    const isOff = btn.classList.contains('off');
+    document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${gateKey}"]`).forEach(d => {
+      d.style.display = isOff ? 'none' : '';
+    });
+  };
+
+  function ieFieldHtml(col) {
+    const id = `ieField-${col.key}`;
+    if (col.type === 'bool') {
+      const handler = col.gate
+        ? `ieGateToggle(this, '${col.key}')`
+        : `this.classList.toggle('off'); this.dataset.touched='1';`;
+      return `
+        <div class="es-field es-field-row">
+          <span class="es-field-label es-field-label-inline">${col.label}</span>
+          <button type="button" id="${id}" class="toggle off"
+                  onclick="${handler}"></button>
+        </div>`;
+    }
+    if (col.type === 'select') {
+      const opts = col.opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      return `
+        <div class="es-field">
+          <label class="es-field-label" for="${id}">${col.label}</label>
+          <select id="${id}" class="es-field-select"><option value="" selected disabled hidden>— Choose —</option>${opts}</select>
+        </div>`;
+    }
+    if (col.type === 'password') {
+      return `
+        <div class="es-field">
+          <label class="es-field-label" for="${id}">${col.label}</label>
+          <input id="${id}" class="es-field-input" type="password" placeholder="${col.label}">
+        </div>`;
+    }
+    return `
+      <div class="es-field">
+        <label class="es-field-label" for="${id}">${col.label}</label>
+        <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.label}">
+      </div>`;
+  }
+
+  // ── Legacy edit-section modal (kept as dead anchor — superseded by inline) ─
+  let esActiveTab = null;
+  let esCheckedCams = new Set();
+
+  window.openEditSection = function (tabIdx) {
+    const grp = REVIEW_GROUPS[tabIdx];
+    if (!grp || grp.readonly) return;
+    esActiveTab = tabIdx;
+    document.getElementById('editSectionTitle').textContent = `Edit ${grp.label}`;
+    // Default: every selected camera is targeted by the edit.
+    esCheckedCams = new Set(selected);
+    renderEditSection();
+    document.getElementById('editSectionOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeEditSection = function () {
+    document.getElementById('editSectionOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+    esActiveTab = null;
+  };
+
+  window.handleEditSectionOverlayClick = function (e) {
+    if (e.target === document.getElementById('editSectionOverlay')) closeEditSection();
+  };
+
+  function renderEditSection() {
+    const grp = REVIEW_GROUPS[esActiveTab];
+    if (!grp) return;
+    const body = document.getElementById('editSectionBody');
+
+    // Left pane — fields. Group by subsection so the form mirrors the
+    // single-edit page layout.
+    const fields = grp.subsections.map(sub => {
+      const inputs = sub.cols.map(c => esFieldHtml(c)).join('');
+      return `<div class="es-subsection-title">${sub.label}</div>${inputs}`;
+    }).join('');
+
+    // Right pane — checkbox list, grouped by Core.
+    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+    const locOfId = {};
+    locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
+    const allChecked = cams.every(c => esCheckedCams.has(c.id));
+    const camRows = cams.map(cam => `
+      <div class="es-cam-row${esCheckedCams.has(cam.id) ? ' checked' : ''}" data-cam-id="${cam.id}" onclick="toggleEditSectionCam('${cam.id}')">
+        <span class="es-cam-check" aria-hidden="true"></span>
+        <span class="es-cam-name">${cam.name}</span>
+        <span class="es-cam-loc">${locOfId[cam.id] || ''}</span>
+      </div>
+    `).join('');
+
+    body.innerHTML = `
+      <div class="es-split">
+        <div class="es-fields">${fields}</div>
+        <div class="es-cams">
+          <div class="es-cams-header">
+            <span class="es-cams-title">Apply to (<span id="esCheckCount">${esCheckedCams.size}</span> of ${cams.length})</span>
+            <button type="button" class="es-cams-toggle-all" onclick="toggleAllEditSectionCams()">
+              ${allChecked ? 'Clear all' : 'Select all'}
+            </button>
+          </div>
+          ${camRows}
+        </div>
+      </div>
+    `;
+    updateEditSectionApplyLabel();
+  }
+
+  // Render a single field control. Reuses cell types from REVIEW_GROUPS.
+  function esFieldHtml(col) {
+    const id = `esField-${col.key}`;
+    if (col.type === 'bool') {
+      // Bool: label + the canonical sidebar-style toggle. Starts in "off"
+      // (matches the .toggle.off convention used elsewhere). The wrapping
+      // .es-field is a row so label sits to the left of the toggle.
+      return `
+        <div class="es-field es-field-row">
+          <span class="es-field-label es-field-label-inline">${col.label}</span>
+          <button type="button" id="${id}" class="toggle off"
+                  onclick="this.classList.toggle('off'); this.dataset.touched='1';"></button>
+        </div>`;
+    }
+    if (col.type === 'select') {
+      const opts = col.opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      return `
+        <div class="es-field">
+          <label class="es-field-label" for="${id}">${col.label}</label>
+          <select id="${id}" class="es-field-select"><option value="" selected disabled hidden>— Choose —</option>${opts}</select>
+        </div>`;
+    }
+    if (col.type === 'password') {
+      return `
+        <div class="es-field">
+          <label class="es-field-label" for="${id}">${col.label}</label>
+          <input id="${id}" class="es-field-input" type="password" placeholder="${col.label}">
+        </div>`;
+    }
+    // text / number
+    return `
+      <div class="es-field">
+        <label class="es-field-label" for="${id}">${col.label}</label>
+        <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.label}">
+      </div>`;
+  }
+
+  window.toggleEditSectionCam = function (camId) {
+    if (esCheckedCams.has(camId)) esCheckedCams.delete(camId);
+    else esCheckedCams.add(camId);
+    const row = document.querySelector(`.es-cam-row[data-cam-id="${camId}"]`);
+    if (row) row.classList.toggle('checked', esCheckedCams.has(camId));
+    document.getElementById('esCheckCount').textContent = esCheckedCams.size;
+    updateEditSectionApplyLabel();
+  };
+
+  window.toggleAllEditSectionCams = function () {
+    const cams = [...selected];
+    const allChecked = cams.every(id => esCheckedCams.has(id));
+    esCheckedCams = allChecked ? new Set() : new Set(cams);
+    renderEditSection();
+  };
+
+  function updateEditSectionApplyLabel() {
+    const btn = document.getElementById('editSectionApply');
+    if (!btn) return;
+    const n = esCheckedCams.size;
+    btn.textContent = n === 0 ? 'Apply' : (n === 1 ? 'Apply to 1 camera' : `Apply to ${n} cameras`);
+    btn.disabled = n === 0;
+    btn.style.opacity = n === 0 ? '0.5' : '';
+    btn.style.cursor = n === 0 ? 'not-allowed' : '';
+  }
+
+  window.applyEditSection = function () {
+    const grp = REVIEW_GROUPS[esActiveTab];
+    if (!grp || esCheckedCams.size === 0) return;
+    const cols = grp.subsections.flatMap(s => s.cols);
+    // Read each field; only push non-empty values so untouched fields don't
+    // overwrite per-camera settings with blanks.
+    const updates = {};
+    cols.forEach(c => {
+      const el = document.getElementById(`esField-${c.key}`);
+      if (!el) return;
+      if (c.type === 'bool') {
+        // We only push the bool if the user actively toggled it.
+        if (el.dataset.touched === '1') updates[c.key] = !el.classList.contains('off');
+      } else if (c.type === 'select') {
+        if (el.value) updates[c.key] = el.value;
+      } else if (c.type === 'password') {
+        // Passwords don't merge into live settings — they'd go through a
+        // dedicated endpoint. Stubbed for now.
+      } else {
+        if (el.value !== '') {
+          updates[c.key] = c.type === 'number' ? Number(el.value) : el.value;
+        }
+      }
+    });
+    // Write to each checked camera.
+    for (const camId of esCheckedCams) {
+      const eff = getEffective(camId);
+      Object.assign(eff, updates);
+    }
+    dirtyTabs.add(esActiveTab);
+    closeEditSection();
+    renderReviewTable();   // refresh the read-only view with new values
+    showSavedToast(grp.label);
+  };
+
+  // Mark bool toggles as "touched" the first time they're clicked so applyEditSection
+  // knows the user intends to set them (and ignores untouched ones).
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('.es-fields .toggle');
+    if (t) t.dataset.touched = '1';
+  });
 
   // Show / hide the per-tab note on the modal footer. Currently used for the
   // Camera tab's "settings are written via the configuration API" warning;
@@ -2704,18 +3372,41 @@
     return `<input class="review-cell-input" type="${col.type === 'number' ? 'number' : 'text'}" ${dataAttrs} value="${displayVal == null ? '' : displayVal}" placeholder="${placeholder}">`;
   }
 
+  // Read-only cell renderer for the unified popup. Same data, no inputs —
+  // displays the current value as plain text. Used everywhere except inside
+  // the per-section Edit modal.
+  function renderCellReadOnly(col, value) {
+    if (col.type === 'readonly-check') {
+      const isDash = value === '—' || value === '0';
+      if (isDash) return `<span class="review-readonly-cell">${value}</span>`;
+      return `<span class="review-readonly-cell with-check">
+        <i class="lic lic-check-circle lic-13"></i>
+        ${value}
+      </span>`;
+    }
+    if (col.type === 'bool') {
+      const v = value ? 'on' : 'off';
+      return `<span class="review-readonly-cell is-${v}">${value ? 'On' : 'Off'}</span>`;
+    }
+    if (col.type === 'password') {
+      // Passwords are write-only — never displayed.
+      return `<span class="review-readonly-cell">••••••••</span>`;
+    }
+    let displayVal = value;
+    if (col.key === 'tags' && Array.isArray(value)) displayVal = value.join(', ');
+    if (displayVal == null || displayVal === '') displayVal = '—';
+    return `<span class="review-readonly-cell">${displayVal}</span>`;
+  }
+
   // Which review tab is currently active. Reset on every modal open
   // (see openReviewModal).
   let activeReviewTab = 0;
-  // Modal mode: 'health' (Review button → Stream health only) vs 'edit'
-  // (Edit button → every editable tab; Stream health hidden).
-  let reviewMode = 'edit';
-
+  // Unified popup — every tab is visible (Streams, Live view, Analytics,
+  // Storage, Camera, Tags, Passwords, Stream health). The popup itself is
+  // read-only; non-readonly tabs surface an "Edit …" button that opens a
+  // secondary modal.
   function visibleReviewIndices() {
-    return REVIEW_GROUPS
-      .map((g, i) => ({ g, i }))
-      .filter(({ g }) => reviewMode === 'health' ? g.readonly : !g.readonly)
-      .map(({ i }) => i);
+    return REVIEW_GROUPS.map((_, i) => i);
   }
 
   function renderReviewTabs() {
@@ -2743,9 +3434,12 @@
     activeReviewTab = i;
     // Switching tabs clears any pending column sort — sort state is per-tab,
     // so the new tab opens in its original Core-grouped order. Also reset
-    // the Passwords sub-state so the form is shown on re-entry.
+    // the Passwords sub-state + the inline-edit form so the new tab opens
+    // in its read-only state with the full target list.
     reviewSort = { key: null, dir: 'asc' };
     pwState = 'form';
+    inlineEdit = false;
+    editTargets = new Set(selected);
     if (pwLoadingTimer) { clearTimeout(pwLoadingTimer); pwLoadingTimer = null; }
     if (pwRowTimers) { pwRowTimers.forEach(t => clearTimeout(t)); pwRowTimers = []; }
     resetPwForm();
@@ -2762,6 +3456,13 @@
   // the live value of that column (live-settings overrides → bulk overrides
   // → device default).
   let reviewSort = { key: null, dir: 'asc' };
+
+  // Per-camera target set for inline edits. Defaults to every selected
+  // camera; the user can untick rows to scope a write to a subset.
+  let editTargets = new Set();
+  // Inline edit mode — when true the active tab swaps from the read-only
+  // comparison table to an editable form within the same popup body.
+  let inlineEdit = false;
 
   function cycleReviewSort(key) {
     if (reviewSort.key !== key) reviewSort = { key, dir: 'asc' };
@@ -2870,18 +3571,23 @@
         <button class="btn-save" onclick="closeReviewModal()">Done</button>`;
       return;
     }
-    // Default footer for table-edit tabs.
-    // Readonly tabs (Stream health) collapse to a single primary "Done"
-    // button — there's nothing to save, so a paired Done + Close is just
-    // duplicate affordance.
-    if (grp?.readonly) {
-      footer.innerHTML = `<button class="btn-save" onclick="closeReviewModal()">Done</button>`;
+    // Inline edit mode — Apply / Cancel live here on the modal footer so the
+    // user has a single, consistent action area. Both buttons return to the
+    // read-only main popup view via renderReviewTable().
+    if (inlineEdit && !grp?.readonly) {
+      const applyLabel = editTargets.size === 0
+        ? 'Apply'
+        : editTargets.size === 1 ? 'Apply to 1 camera'
+        : `Apply to ${editTargets.size} cameras`;
+      const disabled = editTargets.size === 0;
+      footer.innerHTML = `
+        <button class="btn-discard" onclick="cancelInlineEdit()">Cancel</button>
+        <button class="btn-save" onclick="applyInlineEdit()"
+          ${disabled ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>${applyLabel}</button>`;
       return;
     }
-    footer.innerHTML = `
-      <button class="btn-discard" onclick="closeReviewModal()">Done</button>
-      <button class="btn-save" id="reviewSaveBtn" onclick="saveActiveReviewTab()">Save</button>`;
-    updateReviewSaveLabel();
+    // Read-only main popup — single primary Done button.
+    footer.innerHTML = `<button class="btn-save" onclick="closeReviewModal()">Done</button>`;
   }
 
   // Switch between Manual / Randomise cards inside the Passwords form.
@@ -2922,7 +3628,8 @@
     const title = document.getElementById('pwTargetTitle');
     if (!list) return;
     const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
-    if (title) title.textContent = `Selected cameras (${cams.length})`;
+    const targeted = cams.filter(c => editTargets.has(c.id)).length;
+    if (title) title.textContent = `Selected cameras (${targeted} of ${cams.length})`;
 
     if (!cams.length) {
       list.innerHTML = `<div style="color:var(--text-tertiary);font-size:12px;">No cameras selected.</div>`;
@@ -2939,11 +3646,23 @@
       camsByCore.get(key).push(cam);
     }
 
-    let body = '';
+    // Header row — select-all checkbox.
+    const allChecked = cams.length > 0 && cams.every(c => editTargets.has(c.id));
+    const anyChecked = cams.some(c => editTargets.has(c.id));
+    const headerCheckCls = allChecked ? 'checked' : (anyChecked ? 'indeterminate' : '');
+    let body = `
+      <tr class="pw-header-row">
+        <td class="review-check-cell">
+          <span class="review-row-check ${headerCheckCls}" onclick="togglePwAllTargets()" title="Select all"></span>
+        </td>
+        <td class="review-cam-cell" style="color:var(--text-tertiary);font-size:11px;font-weight:500;letter-spacing:0.4px;text-transform:uppercase;">Apply to</td>
+        <td class="pw-status-col"></td>
+      </tr>`;
+
     for (const [coreKey, coreCams] of camsByCore) {
       const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
       body += `
-        <tr class="review-core-row"><td class="review-cam-cell" colspan="2">
+        <tr class="review-core-row"><td class="review-cam-cell" colspan="3">
           <span class="review-core-bar">
             <span class="review-core-name">
               <span class="review-core-name-box"><i class="lic lic-nvr lic-14"></i></span>
@@ -2952,8 +3671,12 @@
           </span>
         </td></tr>`;
       for (const cam of coreCams) {
+        const isChecked = editTargets.has(cam.id);
         body += `
           <tr data-cam-id="${cam.id}">
+            <td class="review-check-cell">
+              <span class="review-row-check ${isChecked ? 'checked' : ''}" onclick="togglePwTarget('${cam.id}')"></span>
+            </td>
             <td class="review-cam-cell">
               <div class="review-cam-content">
                 <div class="review-cam-thumb"></div>
@@ -2973,6 +3696,19 @@
     list.innerHTML = `<table class="review-table pw-table"><tbody>${body}</tbody></table>`;
   };
 
+  window.togglePwTarget = function (camId) {
+    if (editTargets.has(camId)) editTargets.delete(camId);
+    else editTargets.add(camId);
+    renderPwTargets();
+  };
+
+  window.togglePwAllTargets = function () {
+    const cams = [...selected];
+    const allOn = cams.every(id => editTargets.has(id));
+    editTargets = allOn ? new Set() : new Set(cams);
+    renderPwTargets();
+  };
+
   // Submit the password change. The left form (radio cards + password
   // inputs) stays on screen. Only the right-pane status cells mutate:
   // each row's idle cell fills with a spinner, then settles into a check or
@@ -2985,7 +3721,10 @@
       if (!a || !b) { alert('Enter and confirm the new password.'); return; }
       if (a !== b)   { alert('Passwords do not match.'); return; }
     }
-    const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+    if (editTargets.size === 0) { alert('Tick at least one camera under "Apply to" before changing passwords.'); return; }
+    // Only the checked cameras get the password change. Cameras that the
+    // user unticked in the left-pane list are skipped.
+    const cams = [...editTargets].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
     // Deterministic outcomes — every 4th camera fails.
     cams.forEach((c, i) => { c.__pwOk = (i % 4) !== 3; });
 
@@ -3114,12 +3853,32 @@
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
         ${activeGroup?.readonly
-          ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check. Switch to another tab to edit settings.'
-          : activeGroup?.layout === 'form'
-            ? `Set the per-profile encoding here — values apply to all ${cams.length} selected cameras when you Save Live view.`
-            : 'Save applies just this tab — other tabs keep their own pending changes.'}
+          ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check.'
+          : `Read-only view. Click "Edit ${activeGroup?.label}" to change values for selected cameras.`}
       </span>
+      ${activeGroup && !activeGroup.readonly && !activeGroup.layout && !inlineEdit ? `
+        <button type="button" class="review-edit-section-btn" onclick="enterInlineEdit()">
+          <i class="lic lic-edit lic-14"></i>
+          Edit ${activeGroup.label}
+        </button>` : ''}
     `;
+
+    // Inline edit swap — only relevant for table-layout tabs. Form-layout
+    // tabs (Passwords) already own their full body so we must NOT touch the
+    // table wrap here (doing so re-shows the stale previous-tab table).
+    if (!isFormLayout) {
+      const tableWrapEl = document.getElementById('reviewTableWrap');
+      const inlineEl    = document.getElementById('reviewInlineEdit');
+      if (inlineEdit && !activeGroup?.readonly) {
+        if (tableWrapEl) tableWrapEl.style.display = 'none';
+        if (inlineEl)    inlineEl.style.display    = 'block';
+        renderInlineEditForm();
+        return;
+      } else {
+        if (tableWrapEl) tableWrapEl.style.display = '';
+        if (inlineEl)    inlineEl.style.display    = 'none';
+      }
+    }
 
     // For form-layout tabs we don't render a table at all; the form is
     // already in the DOM via #reviewLvForm. Return early.
@@ -3140,7 +3899,17 @@
     // The Camera cell + every per-column header is a sort affordance — click
     // cycles none → asc → desc → none; the chevron appears on hover or when
     // the column is the active sort.
-    let row1 = `<tr><th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
+    // Checkbox column header. Stream-health (readonly) tabs skip it because
+    // editing isn't possible there.
+    const allTargeted = cams.length > 0 && cams.every(c => editTargets.has(c.id));
+    const anyTargeted = cams.some(c => editTargets.has(c.id));
+    const headerCheckCls = allTargeted ? 'checked' : (anyTargeted ? 'indeterminate' : '');
+    const checkHeader = activeGroup?.readonly ? '' :
+      `<th class="review-check-cell" rowspan="2">
+         <span class="review-row-check ${headerCheckCls}" onclick="toggleAllReviewTargets()" title="Select all"></span>
+       </th>`;
+
+    let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
     let row2 = '<tr>';
     activeSubsections.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
@@ -3159,26 +3928,10 @@
     row1 += '</tr>';
     row2 += '</tr>';
 
-    // Bulk-apply row — values set here propagate to every selected camera in
-    // the column below. Skipped for read-only tabs (Cameras Test).
+    // Bulk-apply row is gone — the unified popup is fully read-only.
+    // Per-section edits happen in the secondary modal (openEditSection).
     let body = '';
     const isReadonly = !!activeGroup?.readonly;
-    if (!isReadonly) {
-      let bulkRow = `<tr class="review-bulk-row"><td class="review-cam-cell">
-          <span class="review-bulk-label">
-            <i class="lic lic-breadcrumb lic-12" style="transform:rotate(180deg);"></i>
-            Apply to all ${cams.length}
-          </span>
-        </td>`;
-      activeSubsections.forEach((sub, si) => {
-        sub.cols.forEach((c, ci) => {
-          const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
-          bulkRow += `<td${cls}>${renderCellInput('__bulk__', c, null)}</td>`;
-        });
-      });
-      bulkRow += '</tr>';
-      body += bulkRow;
-    }
 
     // Group cameras by Core (recorder) so we can emit a Core separator row
     // between each group. Preserves selection order within each Core.
@@ -3189,8 +3942,8 @@
       camsByCore.get(key).push(cam);
     }
 
-    // camera column + content columns + (optional) edit column on readonly tabs
-    const totalSpan = 1 + activeColsCount + (isReadonlyHead ? 1 : 0);
+    // checkbox column (non-readonly) + camera + content columns + readonly-only Edit pencil
+    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 + activeColsCount + (isReadonlyHead ? 1 : 0);
 
     for (const [coreKey, coreCamsRaw] of camsByCore) {
       // Apply the active column sort within this Core group so Core separators
@@ -3219,7 +3972,14 @@
         const isCameraTab = activeGroup?.label === 'Camera';
         const camNoApi = isCameraTab && s.hasApi === false;
         const rowCls = camNoApi ? ' class="row-disabled"' : '';
-        body += `<tr${rowCls}><td class="review-cam-cell">
+        // Per-row checkbox cell — picks whether this camera receives edits.
+        // Hidden on readonly tabs (Stream health).
+        const isChecked = editTargets.has(cam.id);
+        const checkCell = activeGroup?.readonly ? '' :
+          `<td class="review-check-cell">
+             <span class="review-row-check ${isChecked ? 'checked' : ''}" onclick="toggleReviewTarget('${cam.id}')"></span>
+           </td>`;
+        body += `<tr${rowCls}>${checkCell}<td class="review-cam-cell">
             <div class="review-cam-content">
               <div class="review-cam-thumb"></div>
               <div class="review-cam-text">
@@ -3233,7 +3993,7 @@
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
             const cell = camNoApi
               ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
-              : renderCellInput(cam.id, c, s[c.key]);
+              : renderCellReadOnly(c, s[c.key]);
             body += `<td${cls}>${cell}</td>`;
           });
         });
@@ -3331,24 +4091,16 @@
 
   function openReviewModal(intent) {
     if (selected.size === 0) return;
-    // intent picks the tab set visible in the modal:
-    //   'health' → only Stream health (read-only diagnostic, no tab strip).
-    //   'edit'   → every editable tab (Streams, Live view, Analytics, …).
-    // No arg defaults to 'edit' for back-compat with the in-modal
-    // "See current values per camera →" link.
-    reviewMode = intent === 'health' ? 'health' : 'edit';
+    // Unified popup: every tab visible. Stream health (index 0) opens first.
+    // Per-section edits happen inline — see toggleInlineEdit / applyInlineEdit.
     reviewSort = { key: null, dir: 'asc' };
-    // Passwords tab always opens on the form (not the results view).
     pwState = 'form';
+    inlineEdit = false;
+    editTargets = new Set(selected);
     const visible = visibleReviewIndices();
     activeReviewTab = visible[0] ?? 0;
-    // Reflect mode in the modal title.
     const titleEl = document.getElementById('reviewTitle');
-    if (titleEl) {
-      titleEl.textContent = reviewMode === 'health'
-        ? 'Stream health'
-        : 'Edit selected cameras';
-    }
+    if (titleEl) titleEl.textContent = 'Review selected cameras';
     renderReviewTabs();
     renderReviewTable();
     updateReviewSaveLabel();
@@ -3546,6 +4298,30 @@
     `${locations.length} locations, ${totalDevices} devices`;
   updateBar();
 </script>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     EDIT-SECTION MODAL
+     Secondary modal launched from the review popup's per-section "Edit"
+     button. Contains the section's editable fields + a checkbox column of
+     selected cameras to scope the change to.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="editSectionOverlay" onclick="handleEditSectionOverlayClick(event)">
+  <div class="modal modal-edit-section" role="dialog" aria-modal="true" aria-labelledby="editSectionTitle">
+    <div class="modal-header">
+      <span class="modal-title" id="editSectionTitle">Edit section</span>
+      <button class="modal-close" onclick="closeEditSection()" title="Close" aria-label="Close dialog">
+        <i class="lic lic-x lic-16"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="editSectionBody">
+      <!-- populated by openEditSection() -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn-discard" onclick="closeEditSection()">Cancel</button>
+      <button class="btn-save" id="editSectionApply" onclick="applyEditSection()">Apply</button>
+    </div>
+  </div>
+</div>
 
 <!-- Reviewer-comment FAB — injected by components.js. -->
 <div data-mount="fab"></div>
