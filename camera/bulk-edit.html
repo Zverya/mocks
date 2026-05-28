@@ -1237,6 +1237,58 @@
       display: flex; align-items: center; justify-content: flex-end; gap: 8px;
       padding: 14px 24px; border-top: 1px solid var(--border-default); flex-shrink: 0;
     }
+    /* Edit-mode context label — sits on the left of the modal footer when the
+       toolbar is hidden, naming what's being edited + the selection scope.
+       margin-right:auto pushes the action buttons back to the right edge. */
+    .review-footer-ctx {
+      margin-right: auto;
+      font-size: 13px; color: var(--text-tertiary);
+      line-height: 18px;
+    }
+    .review-footer-ctx b {
+      color: var(--text-primary); font-weight: 600;
+    }
+    /* Camera-tab per-row Hardware info button. Compact ghost button that fits
+       the trailing column without making the row too tall. */
+    .review-hw-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-default); background: #fff;
+      border-radius: 4px;
+      font-family: inherit; font-size: 12px; font-weight: 500;
+      color: var(--text-secondary); cursor: pointer; white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .review-hw-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--accent-primary);
+      border-color: var(--accent-primary-border);
+    }
+    /* Hardware info popover — floats over the table. Plain-spec layout
+       (label/value rows) at a fixed 280px width. */
+    .review-hw-popover {
+      position: fixed;
+      width: 280px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      padding: 14px 16px;
+      z-index: 60;
+      font-size: 13px; line-height: 1.45;
+    }
+    .review-hw-popover[hidden] { display: none; }
+    .review-hw-title {
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+    .review-hw-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 4px 0;
+    }
+    .review-hw-row + .review-hw-row { border-top: 1px solid var(--border-subtle); }
+    .review-hw-label { color: var(--text-tertiary); flex-shrink: 0; }
+    .review-hw-value { color: var(--text-primary); text-align: right; word-break: break-word; }
     .btn-discard {
       padding: 7px 16px; border: 1px solid var(--border-default); background: var(--bg-primary);
       border-radius: 4px; font-family: inherit; font-size: 13px; font-weight: 500;
@@ -2942,11 +2994,10 @@
           risky: true,
           riskyHelp: 'Each camera has its own IP. Applying one address across the selection will break every camera that doesn\'t already use that IP.' },
         { key: 'rtspPort',  label: 'RTSP Port', type: 'number', default: 554 },
-        { key: 'username',  label: 'Username',  type: 'text', default: 'admin' },
-        { key: 'password',  label: 'Password',  type: 'password' },
-        { key: 'testConnection', label: '', type: 'action',
-          actionLabel: 'Test connection',
-          help: 'Runs against every selected camera. Failures appear in the per-camera row status.' },
+        // Username + Password + Test connection live in the dedicated
+        // Passwords tab (which has its own per-camera target list + bulk
+        // rotate flow). We keep IP / Port here as the bulk-editable
+        // identity bits — same hostname target across the selection.
       ]},
       // Per-stream paths — Hikvision-style /Streaming/Channels/* by default.
       // Editing them in bulk implies all selected cameras share the same
@@ -2992,7 +3043,11 @@
       // MQ + SQ are optional profiles the camera generates *alongside* HQ —
       // the master toggle is "Enabled" (matches the single-edit page), not
       // "Encoding" (which only HQ uses, since HQ can pass through unencoded).
-      { label: 'MQ', cols: [
+      //
+      // Whole-subsection gating: when HQ Encoding is off the stream is
+      // pass-through, so the Core can't derive MQ/SQ from it. Both profiles
+      // disappear from the form in that case (gatedBy: 'hqEncoding').
+      { label: 'MQ', gatedBy: 'hqEncoding', cols: [
         { key: 'mqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
           help: 'Generate this profile alongside the others.' },
         { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'], default: 'H.264' },
@@ -3000,7 +3055,7 @@
         { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 500 },
         { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 1200 },
       ]},
-      { label: 'SQ', cols: [
+      { label: 'SQ', gatedBy: 'hqEncoding', cols: [
         { key: 'sqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
           help: 'Generate this profile alongside the others.' },
         { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
@@ -3010,10 +3065,17 @@
       ]},
     ]},
     { label: 'Analytics', subsections: [
-      // Analytics input mirrors single-edit's bw-card radio tiles, with the
-      // same per-option descriptions and the "Requires substream to be
-      // enabled" disabled hint on the Substream card.
-      { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.', cols: [
+      // Analytic mode is the entry point — set it to Disabled and the whole
+      // rest of the tab collapses (no analytics = no input, no training, no
+      // detection features). Order matches the single-edit page.
+      { label: 'Mode', cols: [
+        { key: 'analyticMode', label: 'Analytic mode', type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
+      ]},
+      // Every subsection below has hideWhen — when analyticMode is "Disabled",
+      // they collapse out of view. The wired-up ieRefreshHideWhen() function
+      // re-evaluates these whenever any field changes.
+      { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.',
+        hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
         { key: 'analyticsInput', label: '', type: 'radio-cards', default: 'Main stream',
           opts: [
             { value: 'Main stream', label: 'Main stream', desc: 'Best recognition accuracy. Uses more bandwidth.' },
@@ -3021,8 +3083,7 @@
               disabledHint: 'Requires substream to be enabled.' },
           ] },
       ]},
-      { label: 'Behavior', cols: [
-        { key: 'analyticMode', label: 'Analytic mode',          type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
+      { label: 'Training', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
         { key: 'trainingMode', label: 'Analytic training mode', type: 'select', opts: ['Customized', 'Disabled', 'Locked'], default: 'Customized',
           risky: true,
           riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
@@ -3031,7 +3092,7 @@
       ]},
       // Every advanced detection feature gets its own toggle column so
       // reviewers can compare and bulk-set them individually.
-      { label: 'Advanced features', cols: [
+      { label: 'Advanced features', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
         { key: 'protectiveGear', label: 'Protective gear',         type: 'bool', default: false,
           help: 'Flag people missing required PPE — hard hats, high-vis vests.' },
         { key: 'forklift',       label: 'Forklift',                type: 'bool', default: false,
@@ -3085,6 +3146,15 @@
         { key: 'videoRetention',  label: 'Video retention period', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
         { key: 'storageSchedule', label: 'Storage schedule',       type: 'schedule', default: 'All times' },
       ]},
+      // Order: Smart storage above Backup storage — matches the single-edit
+      // Storage panel rhythm (smart-storage event padding is a Lumana feature
+      // tweak; backup is the heavier, less-commonly-toggled block).
+      { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
+        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: false,
+          help: 'Save alert videos in better quality.' },
+        { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
+        { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
+      ]},
       // Backup storage — matches single-edit's nested layout: Enabled toggle
       // (default ON), Type segmented (Cloud/External), External device select +
       // Test connection, Retention period, then a "Video to backup" sub-header
@@ -3102,12 +3172,6 @@
         { key: 'backupSQSchedule',      label: 'Upload video that happened at', type: 'schedule', default: 'All times' },
         { key: 'backupHQ',              label: 'Alerts (HQ)',         type: 'bool', default: true },
         { key: 'backupHQSchedule',      label: 'When the upload should occur',  type: 'schedule', default: 'All times' },
-      ]},
-      { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: false,
-          help: 'Save alert videos in better quality.' },
-        { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
-        { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
       ]},
     ]},
     // Camera — mirrors the camapi-streams panel from single-edit (edit.html).
@@ -3410,7 +3474,14 @@
       const gateAttr = sub.gatedBy ? ` data-gate="${sub.gatedBy}"` : '';
       const gateStyle = sub.gatedBy ? ' style="display:none;"' : '';
       const gateCls = sub.gatedBy ? ' ie-deps' : '';
-      return `<div class="ie-subsection${gateCls}"${gateAttr}${gateStyle}>${inner}</div>`;
+      // hideWhen — hide this subsection whenever another field has a given
+      // value (e.g. Analytics tab subsections collapse when Analytic mode is
+      // "Disabled"). Tracked via data-hide-when-key + data-hide-when-value
+      // and reconciled by ieRefreshHideWhen() on every field change.
+      const hwAttrs = sub.hideWhen
+        ? ` data-hide-when-key="${sub.hideWhen.key}" data-hide-when-value="${sub.hideWhen.value}"`
+        : '';
+      return `<div class="ie-subsection${gateCls}"${gateAttr}${gateStyle}${hwAttrs}>${inner}</div>`;
     }).join('');
 
     const targetRows = cams.map(cam => `
@@ -3454,6 +3525,10 @@
     });
     // Re-evaluate the risky-warning banner against the seeded values.
     ieRefreshRiskyWarning();
+    // Reconcile hideWhen visibility against the seeded values too — e.g. if
+    // a subsection's hideWhen target defaulted to its trigger value, it
+    // should start collapsed.
+    ieRefreshHideWhen();
     // Apply / Cancel live in the modal footer; refresh it so the right
     // buttons show + the Apply label tracks the target count.
     updateReviewFooter();
@@ -3528,6 +3603,7 @@
     document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${gateKey}"]`).forEach(d => {
       d.style.display = isOff ? 'none' : '';
     });
+    ieRefreshHideWhen();
   };
 
   // Initial-values snapshot. We seed each form field from col.default when the
@@ -3556,7 +3632,7 @@
       const cls = 'toggle' + (isOn ? '' : ' off');
       const handler = col.gate
         ? `ieGateToggle(this, '${col.key}'); ieRefreshRiskyWarning();`
-        : `this.classList.toggle('off'); this.dataset.touched='1'; ieRefreshRiskyWarning();`;
+        : `this.classList.toggle('off'); this.dataset.touched='1'; ieRefreshRiskyWarning(); ieRefreshHideWhen();`;
       const help = col.help ? `<span class="es-field-help">${col.help}</span>` : '';
       return `
         <div class="es-field es-field-row">
@@ -3729,6 +3805,7 @@
     wrap.dataset.value = btn.dataset.value;
     wrap.dataset.touched = '1';
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
   };
   window.ieSegmentedSelect = function (btn, key) {
     const wrap = btn.parentElement;
@@ -3738,6 +3815,7 @@
     wrap.dataset.value = btn.dataset.value;
     wrap.dataset.touched = '1';
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
   };
   // Schedule click — cycles through canned options (prototype only).
   window.ieScheduleClick = function (btn, key) {
@@ -3749,6 +3827,7 @@
     const lbl = btn.querySelector('.es-schedule-label');
     if (lbl) lbl.textContent = next;
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
   };
   window.ieChipRemove = function (xBtn, key) {
     const chip = xBtn.closest('.es-chip');
@@ -3757,6 +3836,7 @@
     chip.remove();
     wrap.dataset.touched = '1';
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
   };
   window.ieChipKey = function (ev, key) {
     if (ev.key !== 'Enter' && ev.key !== ',') return;
@@ -3773,6 +3853,7 @@
     input.value = '';
     wrap.dataset.touched = '1';
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
   };
   window.ieActionClick = function (btn, key) {
     // Prototype-only feedback — flash the button briefly.
@@ -3785,11 +3866,96 @@
     navigator.clipboard.writeText(inp.value).catch(() => {});
   };
 
+  // ── Hardware info popover ────────────────────────────────────────────────
+  // Per-camera firmware / model / serial / MAC sheet, opened from the Camera
+  // tab's trailing "Hardware info" button. The popover anchors to the
+  // clicked button and dismisses on outside click / Escape. Real app would
+  // fetch this from the device API; here we derive it deterministically from
+  // the device id so values stay stable across renders.
+  function hardwareSpecsFor(cam) {
+    const seed = cam.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
+    const pick = arr => arr[seed % arr.length];
+    return {
+      Model:       pick(['Hikvision DS-2CD2387G2', 'Axis P3245-LV', 'Hanwha XNV-6080', 'Bosch FLEXIDOME 3000i']),
+      Firmware:    `v${(seed % 5) + 5}.${(seed % 9)}.${(seed % 7)}-rel`,
+      Serial:      `LU-${(seed * 7919).toString(36).toUpperCase().slice(0, 8)}`,
+      MAC:         cam.mac || '—',
+      'IP address': cam.ip || '—',
+      Recorder:    cam.rec || '—',
+      'Sensor': pick(['1/2.8" CMOS', '1/1.8" CMOS', '1/2" CMOS']),
+      'Lens (mm)': pick(['2.8', '4.0', '2.8–12 motorized']),
+      'PoE class': pick(['Class 3 (12.95 W)', 'Class 4 (25.5 W)']),
+    };
+  }
+  window.showHardwareInfo = function (camId, anchorEl) {
+    closeHardwareInfo(); // close any existing popover first
+    const cam = allDevices.find(d => d.id === camId);
+    if (!cam) return;
+    const specs = hardwareSpecsFor(cam);
+    const pop = document.createElement('div');
+    pop.className = 'review-hw-popover';
+    pop.id = 'reviewHwPopover';
+    pop.innerHTML = `
+      <div class="review-hw-title">${cam.name}</div>
+      ${Object.entries(specs).map(([k, v]) =>
+        `<div class="review-hw-row"><span class="review-hw-label">${k}</span><span class="review-hw-value">${v}</span></div>`
+      ).join('')}
+    `;
+    document.body.appendChild(pop);
+    // Anchor: place to the left of the button so it doesn't fall off-screen
+    // on the right edge of the modal.
+    const r = anchorEl.getBoundingClientRect();
+    const popW = 280;
+    let left = r.left - popW - 8;
+    if (left < 8) left = r.right + 8; // not enough room on the left → pop right
+    let top = r.top - 4;
+    if (top + 320 > window.innerHeight) top = window.innerHeight - 320;
+    pop.style.left = `${left}px`;
+    pop.style.top  = `${Math.max(8, top)}px`;
+    // Outside-click + Escape dismiss.
+    setTimeout(() => {
+      document.addEventListener('click', _hwOutsideClick, { once: false });
+      document.addEventListener('keydown', _hwEscClose);
+    }, 0);
+  };
+  function _hwOutsideClick(e) {
+    const pop = document.getElementById('reviewHwPopover');
+    if (!pop) return;
+    if (!pop.contains(e.target) && !e.target.closest('.review-hw-btn')) closeHardwareInfo();
+  }
+  function _hwEscClose(e) { if (e.key === 'Escape') closeHardwareInfo(); }
+  function closeHardwareInfo() {
+    const pop = document.getElementById('reviewHwPopover');
+    if (pop) pop.remove();
+    document.removeEventListener('click', _hwOutsideClick);
+    document.removeEventListener('keydown', _hwEscClose);
+  }
+
   // Refresh the risky-warning banner — scans every column on the active tab
   // and collects per-field warnings for any that the user has touched.
   window.ieMarkTouched = function (el, key) {
     el.dataset.touched = '1';
     ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
+  };
+  // Reconcile every .ie-subsection[data-hide-when-key] against the current
+  // value of the referenced field. Hides the subsection when the value
+  // matches the configured trigger (e.g. analyticMode === 'Disabled' hides
+  // every subsection in the Analytics tab except Mode itself).
+  window.ieRefreshHideWhen = function () {
+    const subs = document.querySelectorAll('#reviewInlineEdit .ie-subsection[data-hide-when-key]');
+    subs.forEach(sub => {
+      const key = sub.dataset.hideWhenKey;
+      const triggerValue = sub.dataset.hideWhenValue;
+      const el = document.getElementById(`ieField-${key}`);
+      if (!el) return;
+      // Read current value depending on control type.
+      let v = '';
+      if (el.tagName === 'SELECT' || el.tagName === 'INPUT') v = el.value;
+      else if (el.classList.contains('toggle')) v = el.classList.contains('off') ? 'off' : 'on';
+      else if (el.dataset.value != null) v = el.dataset.value; // radio-cards / segmented / schedule
+      sub.style.display = (v === triggerValue) ? 'none' : '';
+    });
   };
   window.ieRefreshRiskyWarning = function () {
     const grp = REVIEW_GROUPS[activeReviewTab];
@@ -4313,13 +4479,25 @@
     // Inline edit mode — Apply / Cancel live here on the modal footer so the
     // user has a single, consistent action area. Both buttons return to the
     // read-only main popup view via renderReviewTable().
+    //
+    // The selection-summary chips that used to live in the toolbar
+    // (location / camera count / fields × values) move into a compact label
+    // on the left of the footer in edit mode — the toolbar itself is hidden
+    // to keep the form area visually focused.
     if (inlineEdit && !grp?.readonly) {
+      const camCount = [...selected].length;
+      const fieldsCount = (grp?.subsections || []).reduce((n, s) => n + s.cols.filter(c =>
+        c.type !== 'mini-header' && c.type !== 'action' && c.type !== 'action-link' && c.type !== 'readonly-link'
+      ).length, 0);
+      const camLabel = camCount === 1 ? '1 camera' : `${camCount} cameras`;
+      const ctxLabel = `<span class="review-footer-ctx">Editing <b>${grp.label}</b> · ${camLabel} · ${fieldsCount} fields</span>`;
       const applyLabel = editTargets.size === 0
         ? 'Apply'
         : editTargets.size === 1 ? 'Apply to 1 camera'
         : `Apply to ${editTargets.size} cameras`;
       const disabled = editTargets.size === 0;
       footer.innerHTML = `
+        ${ctxLabel}
         <button class="btn-discard" onclick="cancelInlineEdit()">Cancel</button>
         <button class="btn-save" onclick="applyInlineEdit()"
           ${disabled ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>${applyLabel}</button>`;
@@ -4604,11 +4782,15 @@
         </button>` : ''}
     `;
 
-    // While inline edit is active, hide the cross-tab strip — the form
-    // belongs to one tab and switching tabs mid-edit would lose pending
-    // changes. The Cancel button in the footer is the way back out.
+    // While inline edit is active, hide the cross-tab strip AND the
+    // selection-summary toolbar — the form belongs to one tab and switching
+    // tabs mid-edit would lose pending changes. The toolbar's chips
+    // (location / camera count / fields-times-values) get re-surfaced as a
+    // compact label on the left of the modal footer instead.
     const tabsEl = document.getElementById('reviewTabs');
     if (tabsEl) tabsEl.style.display = inlineEdit ? 'none' : '';
+    const toolbarEl = document.getElementById('reviewToolbar');
+    if (toolbarEl) toolbarEl.style.display = inlineEdit ? 'none' : '';
 
     // Inline edit swap — only relevant for table-layout tabs. Form-layout
     // tabs (Passwords) already own their full body so we must NOT touch the
@@ -4672,6 +4854,14 @@
     if (isReadonlyHead) {
       row1 += `<th class="review-edit-cell" rowspan="2"></th>`;
     }
+    // Camera tab gets a trailing "Hardware info" column — a per-row button
+    // that surfaces the device specs popover (firmware, model, MAC, etc.).
+    // Lives outside the field columns so reviewers can call up the spec
+    // sheet without leaving the bulk comparison view.
+    const isCameraHead = activeGroup?.label === 'Camera';
+    if (isCameraHead) {
+      row1 += `<th class="review-edit-cell" rowspan="2">Hardware</th>`;
+    }
     row1 += '</tr>';
     row2 += '</tr>';
 
@@ -4689,8 +4879,10 @@
       camsByCore.get(key).push(cam);
     }
 
-    // checkbox column (non-readonly) + camera + content columns + readonly-only Edit pencil
-    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 + activeColsCount + (isReadonlyHead ? 1 : 0);
+    // checkbox column (non-readonly) + camera + content columns + readonly-only
+    // Edit pencil + Camera-tab Hardware-info button.
+    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 + activeColsCount
+      + (isReadonlyHead ? 1 : 0) + (isCameraHead ? 1 : 0);
 
     for (const [coreKey, coreCamsRaw] of camsByCore) {
       // Apply the active column sort within this Core group so Core separators
@@ -4752,6 +4944,17 @@
               <a class="review-edit-link" href="/camera/edit.html?id=${cam.id}" title="Edit camera settings" onclick="event.stopPropagation();">
                 <i class="lic lic-edit lic-14"></i>
               </a>
+            </td>`;
+        }
+        // Camera tab — Hardware info button. Opens the per-camera spec popover
+        // (model / firmware / MAC / serial). Stops propagation so it doesn't
+        // fight the row-toggle handler.
+        if (isCameraHead) {
+          body += `<td class="review-edit-cell">
+              <button type="button" class="review-hw-btn" onclick="event.stopPropagation(); showHardwareInfo('${cam.id}', this);" title="Hardware info">
+                <i class="lic lic-info lic-14"></i>
+                <span>Hardware info</span>
+              </button>
             </td>`;
         }
         body += '</tr>';

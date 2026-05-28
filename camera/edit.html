@@ -2120,9 +2120,29 @@
         <h2 class="panel-title">Analytics</h2>
         <p class="panel-subtitle">How analytics run on this camera and what's detected.</p>
 
-        <!-- Subsection: Analytics input — bandwidth/quality choice for the AI pipeline.
-             Moved here from Streams: it's an analytics-side decision (which stream
-             feeds AI), not a streams-side encoding setting. -->
+        <!-- Subsection: Analytic mode — the entry point. Setting this to
+             Disabled hides every other Analytics subsection (no analytics
+             pipeline = nothing else applies). The change handler runs
+             syncAnalyticsVisibility() to collapse the rest. -->
+        <div class="subsection static">
+          <div class="subsection-body">
+            <div class="field">
+              <label class="field-label">Analytic mode</label>
+              <select class="select" id="analyticModeSelect" onchange="syncAnalyticsVisibility(); syncAnalyticTrainingMode();">
+                <option selected>Enabled</option>
+                <option>Disabled</option>
+                <option>Thumbnails</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Everything below is gated by Analytic mode ≠ Disabled. Wrapped in
+             a single block so we toggle one display:none on the parent
+             rather than chasing every subsection individually. -->
+        <div id="analyticsGated" style="display:contents;">
+
+        <!-- Subsection: Analytics input — bandwidth/quality choice for the AI pipeline. -->
         <div class="subsection static">
           <div class="subsection-header">
             <div class="subsection-header-left">
@@ -2153,17 +2173,11 @@
           </div>
         </div>
 
-        <!-- Subsection: Behavior -->
+        <!-- Subsection: Training (was part of the old Behavior subsection;
+             Analytic mode is hoisted up, training stays here so it falls
+             under the same Disabled-gate as Analytics input + Advanced). -->
         <div class="subsection static">
           <div class="subsection-body">
-            <div class="field">
-              <label class="field-label">Analytic mode</label>
-              <select class="select" id="analyticModeSelect" onchange="syncAnalyticTrainingMode()">
-                <option selected>Enabled</option>
-                <option>Disabled</option>
-                <option>Thumbnails</option>
-              </select>
-            </div>
             <div class="field">
               <label class="field-label">Analytic training mode</label>
               <select class="select" id="analyticTrainingMode" onchange="syncTrainingResetButton()">
@@ -2234,6 +2248,8 @@
             </div>
           </div>
         </div>
+
+        </div><!-- /#analyticsGated -->
       </section>
 
       <!-- ═════════════════════════════════════════════════
@@ -2335,7 +2351,33 @@
                 <span class="schedule-field-edit"><i class="lic lic-edit lic-13"></i></span>
               </button>
             </div>
-            <!-- Backup storage (moved above Smart storage) -->
+            <!-- Smart storage — moved above Backup storage. Event-pre/post
+                 padding is the lighter, more frequently tweaked block, so it
+                 sits first under the divider. -->
+            <div class="toggle-row">
+              <button class="toggle" id="smartStorageToggle" onclick="toggleSmartStorage(this)"></button>
+              <div class="toggle-row-label">
+                <span class="lbl">Smart storage</span>
+                <span class="help">Save alert videos in better quality.</span>
+              </div>
+            </div>
+            <div class="smart-extra show" id="smartExtra">
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label">Pre-Event Duration</label>
+                  <div class="input-with-affix" style="width:140px"><input type="text" value="20"><div class="input-affix">Sec</div></div>
+                </div>
+                <div class="field">
+                  <label class="field-label">Post-Event Duration</label>
+                  <div class="input-with-affix" style="width:140px"><input type="text" value="20"><div class="input-affix">Sec</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border-default);width:100%;max-width:600px;margin:12px 0;"></div>
+
+            <!-- Backup storage — heavier block (Type, external device, retention,
+                 and per-stream upload schedules) sits below Smart storage. -->
             <div class="toggle-row">
               <button class="toggle" id="additionalStorageToggle" onclick="toggleAdditionalStorage(this)"></button>
               <div class="toggle-row-label">
@@ -2402,28 +2444,6 @@
                     <span class="schedule-field-label">All times</span>
                     <span class="schedule-field-edit"><i class="lic lic-edit lic-13"></i></span>
                   </button>
-                </div>
-              </div>
-            </div>
-
-            <div style="height:1px;background:var(--border-default);width:100%;max-width:600px;margin:12px 0;"></div>
-
-            <div class="toggle-row">
-              <button class="toggle" id="smartStorageToggle" onclick="toggleSmartStorage(this)"></button>
-              <div class="toggle-row-label">
-                <span class="lbl">Smart storage</span>
-                <span class="help">Save alert videos in better quality.</span>
-              </div>
-            </div>
-            <div class="smart-extra show" id="smartExtra">
-              <div class="field-row">
-                <div class="field">
-                  <label class="field-label">Pre-Event Duration</label>
-                  <div class="input-with-affix" style="width:140px"><input type="text" value="20"><div class="input-affix">Sec</div></div>
-                </div>
-                <div class="field">
-                  <label class="field-label">Post-Event Duration</label>
-                  <div class="input-with-affix" style="width:140px"><input type="text" value="20"><div class="input-affix">Sec</div></div>
                 </div>
               </div>
             </div>
@@ -3139,10 +3159,37 @@
   // When off, the camera stream is passed through as-is, so codec + bitrate
   // fields don't apply and are hidden. The wrap is scoped to the same tabpanel
   // so MQ/SQ encoding sub-blocks aren't affected if we add them later.
+  //
+  // HQ Encoding off ALSO hides the MQ + SQ tabs (and their panels): with HQ
+  // pass-through the Core has no encoded source to derive MQ/SQ from, so
+  // those profiles are unavailable. If MQ or SQ is the currently-selected
+  // tab when encoding turns off, we snap back to HQ.
   function toggleEncoding(btn) {
     btn.classList.toggle('off');
-    const wrap = btn.closest('.tabpanel')?.querySelector('.enc-fields-wrap');
-    if (wrap) wrap.style.display = btn.classList.contains('off') ? 'none' : '';
+    const isOff = btn.classList.contains('off');
+    const tabpanel = btn.closest('.tabpanel');
+    const wrap = tabpanel?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = isOff ? 'none' : '';
+    // Scope to this Live view subsection so we don't accidentally touch
+    // similar markup elsewhere on the page.
+    const subsection = btn.closest('.subsection-body');
+    if (!subsection) return;
+    const mqTab = subsection.querySelector('.encoding-tab[data-enctab="mq"]');
+    const sqTab = subsection.querySelector('.encoding-tab[data-enctab="sq"]');
+    const mqPanel = subsection.querySelector('[data-encpanel="mq"]');
+    const sqPanel = subsection.querySelector('[data-encpanel="sq"]');
+    [mqTab, sqTab].forEach(t => { if (t) t.style.display = isOff ? 'none' : ''; });
+    // If MQ or SQ was the active tab, force a switch back to HQ.
+    if (isOff) {
+      const activeTab = subsection.querySelector('.encoding-tab.active');
+      if (activeTab && activeTab.dataset.enctab !== 'hq') {
+        const hqTab = subsection.querySelector('.encoding-tab[data-enctab="hq"]');
+        if (hqTab) selectEncodingTab(hqTab);
+      }
+      // Belt-and-braces: hide MQ/SQ panels regardless of active state, since
+      // someone reading the DOM shouldn't see them while encoding is off.
+      [mqPanel, sqPanel].forEach(p => { if (p) p.classList.remove('active'); });
+    }
   }
 
   // ─── Storage-enabled master toggle ───
@@ -3385,6 +3432,17 @@
     syncTrainingResetButton();
   }
   document.addEventListener('DOMContentLoaded', syncAnalyticTrainingMode);
+
+  // ─── Analytics panel collapse — Analytic mode = Disabled hides every
+  // downstream subsection (Analytics input + Training + Advanced features).
+  // The whole block lives inside #analyticsGated so we just flip its display.
+  function syncAnalyticsVisibility() {
+    const mode = document.getElementById('analyticModeSelect');
+    const gated = document.getElementById('analyticsGated');
+    if (!mode || !gated) return;
+    gated.style.display = mode.value === 'Disabled' ? 'none' : '';
+  }
+  document.addEventListener('DOMContentLoaded', syncAnalyticsVisibility);
 
   // ─── Reset training button only visible when Customized + Analytic mode active ───
   function syncTrainingResetButton() {
