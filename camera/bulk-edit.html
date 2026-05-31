@@ -3071,6 +3071,14 @@
       { label: 'Mode', cols: [
         { key: 'analyticMode', label: 'Analytic mode', type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
       ]},
+      // Data retention sits directly under Mode — it controls how long the
+      // analytics metadata (events + snapshots) lives, which reads naturally
+      // right after the mode that produces them. Collapses with everything
+      // else when Mode is Disabled.
+      { label: 'Data retention', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
+        { key: 'metaRetention',     label: 'Search, alerts, thumbnails, etc.', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
+        { key: 'snapshotRetention', label: 'Snapshot retention days',          type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '3 days' },
+      ]},
       // Every subsection below has hideWhen — when analyticMode is "Disabled",
       // they collapse out of view. The wired-up ieRefreshHideWhen() function
       // re-evaluates these whenever any field changes.
@@ -3083,7 +3091,10 @@
               disabledHint: 'Requires substream to be enabled.' },
           ] },
       ]},
-      { label: 'Training', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
+      // Training + Advanced features hide on Disabled AND Thumbnails — in
+      // Thumbnails mode the camera only saves periodic frames, so there's no
+      // live detection pipeline to train or feature-toggle.
+      { label: 'Training', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
         { key: 'trainingMode', label: 'Analytic training mode', type: 'select', opts: ['Customized', 'Disabled', 'Locked'], default: 'Customized',
           risky: true,
           riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
@@ -3092,7 +3103,7 @@
       ]},
       // Every advanced detection feature gets its own toggle column so
       // reviewers can compare and bulk-set them individually.
-      { label: 'Advanced features', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
+      { label: 'Advanced features', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
         { key: 'protectiveGear', label: 'Protective gear',         type: 'bool', default: false,
           help: 'Flag people missing required PPE — hard hats, high-vis vests.' },
         { key: 'forklift',       label: 'Forklift',                type: 'bool', default: false,
@@ -3127,10 +3138,6 @@
       // toggle + Storage stream share an unlabeled subsection while
       // "Video storage" is its own (gatedBy) subsection that carries just
       // the retention field.
-      { label: 'Data retention', cols: [
-        { key: 'metaRetention',     label: 'Search, alerts, thumbnails, etc.', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
-        { key: 'snapshotRetention', label: 'Snapshot retention days',          type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '3 days' },
-      ]},
       { label: '', cols: [
         { key: 'storageEnabled', label: 'Storage enabled', type: 'bool', gate: true, default: true,
           risky: true,
@@ -3474,12 +3481,16 @@
       const gateAttr = sub.gatedBy ? ` data-gate="${sub.gatedBy}"` : '';
       const gateStyle = sub.gatedBy ? ' style="display:none;"' : '';
       const gateCls = sub.gatedBy ? ' ie-deps' : '';
-      // hideWhen — hide this subsection whenever another field has a given
-      // value (e.g. Analytics tab subsections collapse when Analytic mode is
-      // "Disabled"). Tracked via data-hide-when-key + data-hide-when-value
-      // and reconciled by ieRefreshHideWhen() on every field change.
+      // hideWhen — hide this subsection whenever another field's value matches
+      // one of the trigger values (e.g. Analytics subsections collapse when
+      // Analytic mode is "Disabled"; Training + Advanced features ALSO collapse
+      // on "Thumbnails"). `value` may be a string or an array; we store it as
+      // a pipe-joined list and the reconciler checks membership.
+      const hwValues = sub.hideWhen
+        ? (Array.isArray(sub.hideWhen.value) ? sub.hideWhen.value : [sub.hideWhen.value]).join('|')
+        : '';
       const hwAttrs = sub.hideWhen
-        ? ` data-hide-when-key="${sub.hideWhen.key}" data-hide-when-value="${sub.hideWhen.value}"`
+        ? ` data-hide-when-key="${sub.hideWhen.key}" data-hide-when-value="${hwValues}"`
         : '';
       return `<div class="ie-subsection${gateCls}"${gateAttr}${gateStyle}${hwAttrs}>${inner}</div>`;
     }).join('');
@@ -3940,13 +3951,15 @@
   };
   // Reconcile every .ie-subsection[data-hide-when-key] against the current
   // value of the referenced field. Hides the subsection when the value
-  // matches the configured trigger (e.g. analyticMode === 'Disabled' hides
-  // every subsection in the Analytics tab except Mode itself).
+  // matches one of the configured triggers (e.g. analyticMode === 'Disabled'
+  // hides every subsection in the Analytics tab except Mode; 'Thumbnails'
+  // additionally hides Training + Advanced features). data-hide-when-value
+  // is a pipe-joined list of trigger values.
   window.ieRefreshHideWhen = function () {
     const subs = document.querySelectorAll('#reviewInlineEdit .ie-subsection[data-hide-when-key]');
     subs.forEach(sub => {
       const key = sub.dataset.hideWhenKey;
-      const triggerValue = sub.dataset.hideWhenValue;
+      const triggers = (sub.dataset.hideWhenValue || '').split('|');
       const el = document.getElementById(`ieField-${key}`);
       if (!el) return;
       // Read current value depending on control type.
@@ -3954,7 +3967,7 @@
       if (el.tagName === 'SELECT' || el.tagName === 'INPUT') v = el.value;
       else if (el.classList.contains('toggle')) v = el.classList.contains('off') ? 'off' : 'on';
       else if (el.dataset.value != null) v = el.dataset.value; // radio-cards / segmented / schedule
-      sub.style.display = (v === triggerValue) ? 'none' : '';
+      sub.style.display = triggers.includes(v) ? 'none' : '';
     });
   };
   window.ieRefreshRiskyWarning = function () {

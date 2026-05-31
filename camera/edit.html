@@ -2142,6 +2142,43 @@
              rather than chasing every subsection individually. -->
         <div id="analyticsGated" style="display:contents;">
 
+        <!-- Subsection: Data retention — sits directly under Mode. Controls how
+             long the analytics metadata (events + snapshots) produced by that
+             mode lives. Moved here from the Storage panel (both fields are
+             analytics-side data, not video recordings). -->
+        <div class="subsection static">
+          <div class="subsection-header">
+            <div class="subsection-header-left">
+              <span class="subsection-title">Data retention</span>
+              <span class="subsection-desc">How long analytics events and snapshots are kept.</span>
+            </div>
+          </div>
+          <div class="subsection-body">
+            <div class="field">
+              <label class="field-label">Search, alerts, thumbnails, etc.</label>
+              <select class="select">
+                <option>3 days</option>
+                <option>7 days</option>
+                <option>14 days</option>
+                <option selected>30 days</option>
+                <option>60 days</option>
+                <option>90 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Snapshot retention days</label>
+              <select class="select">
+                <option selected>3 days</option>
+                <option>7 days</option>
+                <option>14 days</option>
+                <option>30 days</option>
+                <option>60 days</option>
+                <option>90 days</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <!-- Subsection: Analytics input — bandwidth/quality choice for the AI pipeline. -->
         <div class="subsection static">
           <div class="subsection-header">
@@ -2175,8 +2212,10 @@
 
         <!-- Subsection: Training (was part of the old Behavior subsection;
              Analytic mode is hoisted up, training stays here so it falls
-             under the same Disabled-gate as Analytics input + Advanced). -->
-        <div class="subsection static">
+             under the same Disabled-gate as Analytics input + Advanced).
+             Also hidden when mode is "Thumbnails" — see #analyticsThumbsHidden
+             group + syncAnalyticsVisibility(). -->
+        <div class="subsection static analytics-thumbs-hidden">
           <div class="subsection-body">
             <div class="field">
               <label class="field-label">Analytic training mode</label>
@@ -2193,8 +2232,8 @@
           </div>
         </div>
 
-        <!-- Subsection: Detection features -->
-        <div class="subsection static">
+        <!-- Subsection: Detection features. Hidden on "Thumbnails" too. -->
+        <div class="subsection static analytics-thumbs-hidden">
           <div class="subsection-header">
             <div class="subsection-header-left">
               <span class="subsection-title">Advanced features</span>
@@ -2261,33 +2300,8 @@
 
         <div class="subsection static two-col">
           <div class="subsection-body">
-            <!-- Data retention section header — matches "Video storage" treatment below. -->
-            <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin:0 0 4px;">Data retention</div>
-            <!-- Metadata retention (search, alerts, thumbnails) -->
-            <div class="field">
-              <label class="field-label">Search, alerts, thumbnails, etc.</label>
-              <select class="select">
-                <option>3 days</option>
-                <option>7 days</option>
-                <option>14 days</option>
-                <option selected>30 days</option>
-                <option>60 days</option>
-                <option>90 days</option>
-              </select>
-            </div>
-            <!-- Snapshot retention -->
-            <div class="field">
-              <label class="field-label">Snapshot retention days</label>
-              <select class="select">
-                <option selected>3 days</option>
-                <option>7 days</option>
-                <option>14 days</option>
-                <option>30 days</option>
-                <option>60 days</option>
-                <option>90 days</option>
-              </select>
-            </div>
-            <div style="height:1px;background:var(--border-default);width:100%;max-width:600px;margin:8px 0;"></div>
+            <!-- Data retention moved to the Analytics panel (under Mode) —
+                 both fields are analytics-side metadata, not video storage. -->
 
             <!-- Master Storage-enabled toggle. Sits ABOVE Storage stream and
                  everything else in the Video-storage block — toggling it off
@@ -3433,14 +3447,20 @@
   }
   document.addEventListener('DOMContentLoaded', syncAnalyticTrainingMode);
 
-  // ─── Analytics panel collapse — Analytic mode = Disabled hides every
-  // downstream subsection (Analytics input + Training + Advanced features).
-  // The whole block lives inside #analyticsGated so we just flip its display.
+  // ─── Analytics panel collapse — two levels:
+  //   • Analytic mode = Disabled → hide EVERYTHING below Mode (#analyticsGated).
+  //   • Analytic mode = Thumbnails → keep Data retention + Analytics input,
+  //     but hide Training + Advanced features (.analytics-thumbs-hidden), since
+  //     thumbnail capture has no live detection pipeline to train/configure.
   function syncAnalyticsVisibility() {
     const mode = document.getElementById('analyticModeSelect');
     const gated = document.getElementById('analyticsGated');
     if (!mode || !gated) return;
     gated.style.display = mode.value === 'Disabled' ? 'none' : '';
+    const hideThumbs = mode.value === 'Thumbnails';
+    document.querySelectorAll('#panel-analytics .analytics-thumbs-hidden').forEach(el => {
+      el.style.display = hideThumbs ? 'none' : '';
+    });
   }
   document.addEventListener('DOMContentLoaded', syncAnalyticsVisibility);
 
