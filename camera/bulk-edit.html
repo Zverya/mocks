@@ -651,6 +651,16 @@
        inputs, selects, and toggles all align vertically. */
     .es-field { max-width: 320px; width: 100%; }
     .es-field-row { max-width: 320px; }
+    /* Grouped numeric row (e.g. Live view bitrates) — one title over a
+       3-column grid of compact inputs, each with its own sub-label
+       (Max / Min / Start). Mirrors the single-edit .field-row grid. */
+    .es-field-group { max-width: 320px; width: 100%; }
+    .es-group-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+    }
+    .es-group-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .es-group-sublabel { font-size: 12px; color: var(--text-tertiary); }
+    .es-group-cell .es-field-input { width: 100%; }
     /* Stack label + help text on toggle rows; same vertical alignment as the
        single-edit page's .toggle-row-label. */
     .es-field-text {
@@ -3034,120 +3044,54 @@
           risky: true,
           riskyHelp: 'Passthrough relies on every selected camera supporting the negotiated codec. Cameras that don\'t will fall back to a black or stuck Live view tile.' },
         { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
-        { key: 'hqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 6000 },
-        { key: 'hqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 2000 },
-        { key: 'hqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 4000 },
+        // Bitrate trio — grouped under one "Bitrate (kbps)" title in the form
+        // (rowGroup), but kept as separate cols so the read-only table still
+        // shows Max / Min / Start as their own columns.
+        { key: 'hqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 6000, rowGroup: 'hqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'hqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 2000, rowGroup: 'hqBitrate', rowLabel: 'Min' },
+        { key: 'hqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 4000, rowGroup: 'hqBitrate', rowLabel: 'Start' },
       ]},
-      // MQ + SQ mirror the single-edit Live view tabs so bulk-edit covers
-      // the same surface. Encoding toggle gates the rest in the form view.
-      // MQ + SQ are optional profiles the camera generates *alongside* HQ —
-      // the master toggle is "Enabled" (matches the single-edit page), not
-      // "Encoding" (which only HQ uses, since HQ can pass through unencoded).
-      //
-      // Whole-subsection gating: when HQ Encoding is off the stream is
-      // pass-through, so the Core can't derive MQ/SQ from it. Both profiles
-      // disappear from the form in that case (gatedBy: 'hqEncoding').
-      { label: 'MQ', gatedBy: 'hqEncoding', cols: [
-        { key: 'mqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
-          help: 'Generate this profile alongside the others.' },
+      // MQ mirrors HQ — an "Encoding" toggle that gates its own codec/bitrate
+      // (off = pass-through). SQ is always encoded, so it has no toggle.
+      // Turning HQ encoding off no longer hides MQ/SQ — each profile is
+      // configured independently (matches the single-edit page).
+      { label: 'MQ', cols: [
+        { key: 'mqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
+          help: 'When off, the camera stream is relayed as-is.' },
         { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'], default: 'H.264' },
-        { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 2000 },
-        { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 500 },
-        { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 1200 },
+        { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 2000, rowGroup: 'mqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 500,  rowGroup: 'mqBitrate', rowLabel: 'Min' },
+        { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 1200, rowGroup: 'mqBitrate', rowLabel: 'Start' },
       ]},
-      { label: 'SQ', gatedBy: 'hqEncoding', cols: [
-        { key: 'sqEncoding',     label: 'Enabled',        type: 'bool', gate: true, default: true,
-          help: 'Generate this profile alongside the others.' },
+      { label: 'SQ', cols: [
         { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
-        { key: 'sqMaxBitrate',   label: 'Max Bitrate (kbps)', type: 'number', default: 600 },
-        { key: 'sqMinBitrate',   label: 'Min Bitrate (kbps)', type: 'number', default: 200 },
-        { key: 'sqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 400 },
-      ]},
-    ]},
-    { label: 'Analytics', subsections: [
-      // Analytic mode is the entry point — set it to Disabled and the whole
-      // rest of the tab collapses (no analytics = no input, no training, no
-      // detection features). Order matches the single-edit page.
-      { label: 'Mode', cols: [
-        { key: 'analyticMode', label: 'Analytic mode', type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
-      ]},
-      // Data retention sits directly under Mode — it controls how long the
-      // analytics metadata (events + snapshots) lives, which reads naturally
-      // right after the mode that produces them. Collapses with everything
-      // else when Mode is Disabled.
-      { label: 'Data retention', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
-        { key: 'metaRetention',     label: 'Search, alerts, thumbnails, etc.', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
-        { key: 'snapshotRetention', label: 'Snapshot retention days',          type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '3 days' },
-      ]},
-      // Every subsection below has hideWhen — when analyticMode is "Disabled",
-      // they collapse out of view. The wired-up ieRefreshHideWhen() function
-      // re-evaluates these whenever any field changes.
-      { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.',
-        hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
-        { key: 'analyticsInput', label: '', type: 'radio-cards', default: 'Main stream',
-          opts: [
-            { value: 'Main stream', label: 'Main stream', desc: 'Best recognition accuracy. Uses more bandwidth.' },
-            { value: 'Substream',   label: 'Substream',   desc: 'Lower bandwidth, lower recognition accuracy.',
-              disabledHint: 'Requires substream to be enabled.' },
-          ] },
-      ]},
-      // Training + Advanced features hide on Disabled AND Thumbnails — in
-      // Thumbnails mode the camera only saves periodic frames, so there's no
-      // live detection pipeline to train or feature-toggle.
-      { label: 'Training', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
-        { key: 'trainingMode', label: 'Analytic training mode', type: 'select', opts: ['Customized', 'Disabled', 'Locked'], default: 'Customized',
-          risky: true,
-          riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
-        { key: 'resetTraining', label: '', type: 'action', actionLabel: 'Reset training', danger: true,
-          help: 'Clears all customization. Irreversible. Applies to every selected camera.' },
-      ]},
-      // Every advanced detection feature gets its own toggle column so
-      // reviewers can compare and bulk-set them individually.
-      { label: 'Advanced features', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
-        { key: 'protectiveGear', label: 'Protective gear',         type: 'bool', default: false,
-          help: 'Flag people missing required PPE — hard hats, high-vis vests.' },
-        { key: 'forklift',       label: 'Forklift',                type: 'bool', default: false,
-          help: 'Track forklifts and their proximity to people for warehouse safety.' },
-        { key: 'shoppingCart',   label: 'Shopping cart',           type: 'bool', default: false,
-          help: 'Detect shopping carts entering or leaving the camera view (retail).' },
-        { key: 'container',      label: 'Container',               type: 'bool', default: false,
-          help: 'Read container serial numbers and match them against an expected list.' },
-        { key: 'zoneDwell',      label: 'Zone Dwell',              type: 'bool', default: false,
-          help: 'Alert when a person stays in a defined zone past a time threshold.' },
-        { key: 'fallDetection',  label: 'Advanced fall detection', type: 'bool', default: false,
-          help: 'Detect a person falling in a crowded scene, where other people may occlude the view.' },
+        { key: 'sqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 600, rowGroup: 'sqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'sqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 200, rowGroup: 'sqBitrate', rowLabel: 'Min' },
+        { key: 'sqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 400, rowGroup: 'sqBitrate', rowLabel: 'Start' },
       ]},
     ]},
     { label: 'Storage', subsections: [
       // Layout mirrors the single-edit Storage panel exactly:
       //
-      //   Data retention (always editable)
-      //     ├ Search / alerts
-      //     └ Snapshots
-      //   ──── divider ────
       //   Storage enabled (master toggle, no header above it)
       //     ▾ (gated by storageEnabled — hidden when off)
       //         Storage stream
       //         ── divider ──
       //         Video storage (header here, after Storage stream)
       //             └ Retention
-      //         Backup           (own sub-gate)
       //         Smart storage    (own sub-gate)
+      //         Backup           (own sub-gate)
       //
       // To achieve "Video storage" sitting AFTER Storage stream, the master
       // toggle + Storage stream share an unlabeled subsection while
       // "Video storage" is its own (gatedBy) subsection that carries just
       // the retention field.
       { label: '', cols: [
-        { key: 'storageEnabled', label: 'Storage enabled', type: 'bool', gate: true, default: true,
+        { key: 'storageEnabled', label: 'Storage', type: 'select', opts: ['Enabled', 'Disabled'], default: 'Enabled',
+          gate: true, gateOffValue: 'Disabled',
           risky: true,
           riskyHelp: 'Turning Storage off across the selected cameras stops new recordings on all of them. Existing recordings stay until they age out.' },
-        { key: 'storageStream',  label: 'Storage stream',  type: 'radio-cards', default: 'Main stream',
-          opts: [
-            { value: 'Main stream', label: 'Main stream', desc: 'Records the full-resolution feed. Higher quality, more disk usage.' },
-            { value: 'Substream',   label: 'Substream',   desc: 'Records the lower-resolution feed. Less disk, longer retention.',
-              disabledHint: 'Requires substream to be enabled.' },
-          ] },
+        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'], default: 'Main stream' },
       ]},
       { label: 'Video storage', gatedBy: 'storageEnabled', cols: [
         { key: 'videoRetention',  label: 'Video retention period', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
@@ -3181,6 +3125,55 @@
         { key: 'backupHQSchedule',      label: 'When the upload should occur',  type: 'schedule', default: 'All times' },
       ]},
     ]},
+    { label: 'Analytics', subsections: [
+      // Analytic mode is the entry point — set it to Disabled and the whole
+      // rest of the tab collapses (no analytics = no input, no training, no
+      // detection features). Order matches the single-edit page.
+      { label: 'Mode', cols: [
+        { key: 'analyticMode', label: 'Analytic mode', type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
+      ]},
+      // Data retention sits directly under Mode — it controls how long the
+      // analytics metadata (events + snapshots) lives, which reads naturally
+      // right after the mode that produces them. Collapses with everything
+      // else when Mode is Disabled.
+      { label: 'Data retention', hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
+        { key: 'metaRetention',     label: 'Search, alerts, thumbnails, etc.', type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
+        { key: 'snapshotRetention', label: 'Snapshot retention days',          type: 'select', opts: ['3 days', '7 days', '14 days', '30 days', '60 days', '90 days'], default: '3 days' },
+      ]},
+      // Every subsection below has hideWhen — when analyticMode is "Disabled",
+      // they collapse out of view. The wired-up ieRefreshHideWhen() function
+      // re-evaluates these whenever any field changes.
+      { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.',
+        hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
+        { key: 'analyticsInput', label: 'Stream', type: 'select', opts: ['Main stream', 'Substream'], default: 'Main stream' },
+      ]},
+      // Training + Advanced features hide on Disabled AND Thumbnails — in
+      // Thumbnails mode the camera only saves periodic frames, so there's no
+      // live detection pipeline to train or feature-toggle.
+      { label: 'Training', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
+        { key: 'trainingMode', label: 'Analytic training mode', type: 'select', opts: ['Customized', 'Disabled', 'Locked'], default: 'Customized',
+          risky: true,
+          riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
+        { key: 'resetTraining', label: '', type: 'action', actionLabel: 'Reset training', danger: true,
+          help: 'Clears all customization. Irreversible. Applies to every selected camera.' },
+      ]},
+      // Every advanced detection feature gets its own toggle column so
+      // reviewers can compare and bulk-set them individually.
+      { label: 'Advanced features', hideWhen: { key: 'analyticMode', value: ['Disabled', 'Thumbnails'] }, cols: [
+        { key: 'protectiveGear', label: 'Protective gear',         type: 'bool', default: false,
+          help: 'Flag people missing required PPE — hard hats, high-vis vests.' },
+        { key: 'forklift',       label: 'Forklift',                type: 'bool', default: false,
+          help: 'Track forklifts and their proximity to people for warehouse safety.' },
+        { key: 'shoppingCart',   label: 'Shopping cart',           type: 'bool', default: false,
+          help: 'Detect shopping carts entering or leaving the camera view (retail).' },
+        { key: 'container',      label: 'Container',               type: 'bool', default: false,
+          help: 'Read container serial numbers and match them against an expected list.' },
+        { key: 'zoneDwell',      label: 'Zone Dwell',              type: 'bool', default: false,
+          help: 'Alert when a person stays in a defined zone past a time threshold.' },
+        { key: 'fallDetection',  label: 'Advanced fall detection', type: 'bool', default: false,
+          help: 'Detect a person falling in a crowded scene, where other people may occlude the view.' },
+      ]},
+    ]},
     // Camera — mirrors the camapi-streams panel from single-edit (edit.html).
     // These are the camera-device-side stream settings (resolution, framerate,
     // codec, bitrate). Lumana's Core transcodes downstream so these don't
@@ -3193,13 +3186,14 @@
     // they touch the camera firmware and behavior is vendor-specific — what
     // works on one model may not work on another in the selected set.
     { label: 'Camera', subsections: [
-      // Action row that mirrors single-edit's "Lumana optimized" + "Camera VPN"
-      // pair at the top of the camapi-streams panel. No icons — the bulk
-      // action context already implies these are global actions.
+      // Action row that mirrors single-edit's camapi-streams pair — Camera VPN
+      // first, Lumana optimized below, each with its own subtext. No icons —
+      // the bulk action context already implies these are global actions.
       { label: '', cols: [
-        { key: 'lumanaOptimized', label: '', type: 'action',      actionLabel: 'Lumana optimized' },
-        { key: 'cameraVpn',       label: '', type: 'action-link', actionLabel: 'Camera VPN',       href: '#camera-vpn',
-          help: "Lumana optimized resets stream parameters to recommended values (later edits stay). Camera VPN opens a secure tunnel to the camera's native admin UI for direct device configuration." },
+        { key: 'cameraVpn',       label: '', type: 'action-link', actionLabel: 'Camera VPN', href: '#camera-vpn',
+          help: "Opens a secure tunnel to the camera's native admin UI for direct device configuration." },
+        { key: 'lumanaOptimized', label: '', type: 'action',      actionLabel: 'Lumana optimized',
+          help: 'Resets stream parameters to recommended values (later edits stay).' },
       ]},
       { label: 'Main stream', cols: [
         // Resolution opts ordered descending to match single-edit's option list.
@@ -3527,10 +3521,14 @@
     `;
     // Reveal .ie-deps wrappers whose gate column defaults to ON. Without this,
     // a tab whose master gate (e.g. storageEnabled) starts on would still show
-    // its dependents collapsed at first paint.
+    // its dependents collapsed at first paint. Handles both bool gates
+    // (default === true) and select gates (default !== gateOffValue).
     const allCols = grp.subsections.flatMap(s => s.cols);
     allCols.forEach(c => {
-      if (c.gate && c.default === true) {
+      const gateOn = c.gate && (c.type === 'select'
+        ? c.default !== c.gateOffValue
+        : c.default === true);
+      if (gateOn) {
         wrap.querySelectorAll(`.ie-deps[data-gate="${c.key}"]`).forEach(d => { d.style.display = ''; });
       }
     });
@@ -3574,16 +3572,17 @@
   // Render a subsection's fields. If a column is marked { gate: true } it
   // gates the columns that follow it in the same subsection — wrap them in
   // a .ie-deps div whose display flips with the gate toggle (mirrors the
-  // single-edit "master toggle hides dependent fields" pattern).
+  // single-edit "master toggle hides dependent fields" pattern). The edit
+  // form renders every column individually (rowGroup only affects the
+  // read-only comparison table header, not the form).
   function ieSubsectionFieldsHtml(sub) {
     const parts = [];
     let gateKey = null;
     let buffer = [];
     const flushBuffer = () => {
       if (gateKey && buffer.length) {
-        // ie-deps starts hidden because all gate toggles start in the .off
-        // state. The user has to actively turn the gate on before the
-        // dependents become editable.
+        // ie-deps starts hidden because gate toggles start off — the user
+        // turns the gate on before the dependents become editable.
         parts.push(`<div class="ie-deps" data-gate="${gateKey}" style="display:none;">${buffer.join('')}</div>`);
       }
       buffer = [];
@@ -3611,6 +3610,17 @@
     btn.classList.toggle('off');
     btn.dataset.touched = '1';
     const isOff = btn.classList.contains('off');
+    document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${gateKey}"]`).forEach(d => {
+      d.style.display = isOff ? 'none' : '';
+    });
+    ieRefreshHideWhen();
+  };
+  // Select-driven gate (e.g. Storage = Enabled / Disabled). When the value
+  // equals gateOffValue, the dependent .ie-deps wrappers collapse — same as
+  // a bool gate but driven by the dropdown choice.
+  window.ieGateSelect = function (sel, gateKey, gateOffValue) {
+    sel.dataset.touched = '1';
+    const isOff = sel.value === gateOffValue;
     document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${gateKey}"]`).forEach(d => {
       d.style.display = isOff ? 'none' : '';
     });
@@ -3666,10 +3676,17 @@
         return `<option value="${o}"${sel}>${o}</option>`;
       }).join('');
       const placeholderSel = def == null ? ' selected' : '';
+      // A select can act as a gate (e.g. Storage: Enabled / Disabled). When
+      // its value equals gateOffValue, every dependent .ie-deps wrapper bound
+      // to this key collapses — same mechanism as a bool gate, but driven by
+      // the chosen option instead of an on/off toggle.
+      const changeHandler = col.gate
+        ? `ieGateSelect(this, '${col.key}', '${col.gateOffValue || ''}'); ${onInput}`
+        : onInput;
       return `
         <div class="es-field">
           <label class="es-field-label" for="${id}">${col.label}</label>
-          <select id="${id}" class="es-field-select" data-key="${col.key}" oninput="${onInput}"><option value="" disabled hidden${placeholderSel}>— Choose —</option>${opts}</select>
+          <select id="${id}" class="es-field-select" data-key="${col.key}" oninput="${changeHandler}"><option value="" disabled hidden${placeholderSel}>— Choose —</option>${opts}</select>
           ${helpBelow}
         </div>`;
     }
@@ -4771,14 +4788,6 @@
         </span>
         <span>Cameras: <span class="review-chip-label">${cams.length}</span></span>
       </span>
-      <span class="review-chip">
-        <span class="review-chip-icon ok">
-          <i class="lic lic-check-circle lic-14"></i>
-        </span>
-        <span>${activeGroup?.layout === 'form'
-          ? 'Live view'
-          : `${REVIEW_GROUPS[activeReviewTab]?.label || ''} fields`}: <span class="review-chip-label">${activeGroup?.layout === 'form' ? `applies to ${cams.length} cameras` : `${activeColsCount} × ${cams.length} values`}</span></span>
-      </span>
       ${noApiChip}
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
@@ -4846,6 +4855,12 @@
     const allTargeted = cams.length > 0 && cams.every(c => editTargets.has(c.id));
     const anyTargeted = cams.some(c => editTargets.has(c.id));
     const headerCheckCls = allTargeted ? 'checked' : (anyTargeted ? 'indeterminate' : '');
+
+    // Two-row header. When a subsection has `rowGroup` cols (Live view's
+    // bitrate trio), row 1 splits that subsection into its bold subsection
+    // label (over the leading ungrouped cols) + a regular-weight group title
+    // sitting on the SAME level (e.g. "Bitrate (kbps)" over Max/Min/Start).
+    // Row 2 always holds the leaf column labels.
     const checkHeader = activeGroup?.readonly ? '' :
       `<th class="review-check-cell" rowspan="2">
          <span class="review-row-check ${headerCheckCls}" onclick="toggleAllReviewTargets()" title="Select all"></span>
@@ -4855,10 +4870,31 @@
     let row2 = '<tr>';
     activeSubsections.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
-      row1 += `<th colspan="${sub.cols.length}"${divider}>${sub.label}</th>`;
+      const hasRowGroup = sub.cols.some(c => c.rowGroup);
+      if (hasRowGroup) {
+        // Walk segments: runs of ungrouped cols vs. a single rowGroup run.
+        let ci = 0, first = true;
+        while (ci < sub.cols.length) {
+          const dCls = (first && si > 0) ? ' class="sub-divider"' : '';
+          if (sub.cols[ci].rowGroup) {
+            const g = sub.cols[ci].rowGroup, run = [];
+            while (ci < sub.cols.length && sub.cols[ci].rowGroup === g) { run.push(sub.cols[ci]); ci++; }
+            // Group title — same row as the subsection label, regular weight.
+            row1 += `<th colspan="${run.length}"${dCls} style="font-weight:400;">${run[0].rowTitle || ''}</th>`;
+          } else {
+            const run = [];
+            while (ci < sub.cols.length && !sub.cols[ci].rowGroup) { run.push(sub.cols[ci]); ci++; }
+            // The first ungrouped run carries the bold subsection label.
+            row1 += `<th colspan="${run.length}"${dCls}>${first ? sub.label : ''}</th>`;
+          }
+          first = false;
+        }
+      } else {
+        row1 += `<th colspan="${sub.cols.length}"${divider}>${sub.label}</th>`;
+      }
       sub.cols.forEach((c, ci) => {
         const cellDivider = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
-        row2 += `<th${cellDivider}>${reviewThBtnHtml(c.key, c.label)}</th>`;
+        row2 += `<th${cellDivider}>${reviewThBtnHtml(c.key, c.rowGroup ? (c.rowLabel || c.label) : c.label)}</th>`;
       });
     });
     // Readonly tabs (Stream health) get an extra Edit column on the right so
