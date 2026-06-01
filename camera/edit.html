@@ -1493,7 +1493,7 @@
           <!-- 04 Iconography → Icon / Camera (Medium 16px) -->
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.25532 3.58511C1.81467 3.58511 1.45745 3.94233 1.45745 4.38298V12.0426C1.45745 12.4832 1.81467 12.8404 2.25532 12.8404H9.2766C9.71725 12.8404 10.0745 12.4832 10.0745 12.0426V9.49995C10.0743 9.49276 10.0743 9.48555 10.0745 9.47833V6.94721C10.0743 6.93999 10.0743 6.93278 10.0745 6.92559V4.38298C10.0745 3.94233 9.71725 3.58511 9.2766 3.58511H2.25532ZM11.0319 6.21017V4.38298C11.0319 3.41355 10.246 2.62766 9.2766 2.62766H2.25532C1.28588 2.62766 0.5 3.41355 0.5 4.38298V12.0426C0.5 13.012 1.28588 13.7979 2.25532 13.7979H9.2766C10.246 13.7979 11.0319 13.012 11.0319 12.0426V10.2154L14.8327 11.8443C14.9806 11.9077 15.1505 11.8925 15.2848 11.8039C15.4192 11.7153 15.5 11.5652 15.5 11.4043V5.02128C15.5 4.86036 15.4192 4.71021 15.2848 4.62162C15.1505 4.53304 14.9806 4.51787 14.8327 4.58126L11.0319 6.21017ZM11.0319 7.25184V9.1737L14.5426 10.6783V5.74728L11.0319 7.25184Z" fill="currentColor"/></svg>
         </span>
-        Camera
+        Camera API
       </div>
       <div class="rail-children" id="camApiChildren">
         <div class="rail-item" data-panel="camapi-streams" onclick="selectRail(this)">
@@ -1806,47 +1806,44 @@
               </div>
             </div>
 
-            <!-- MQ panel (Enabled toggle at top) -->
+            <!-- MQ panel — Encoding toggle (matches HQ). When off the stream
+                 is relayed as-is and the codec/bitrate fields hide. -->
             <div class="tabpanel" data-encpanel="mq">
-              <div class="toggle-row" style="padding-bottom:12px;border-bottom:1px solid var(--border-default);">
-                <button class="toggle" onclick="toggleSwitch(this)"></button>
+              <div class="toggle-row">
+                <button class="toggle" onclick="toggleEncoding(this)"></button>
                 <div class="toggle-row-label">
-                  <span class="lbl">Enabled</span>
-                  <span class="help">Generate this profile alongside the others.</span>
+                  <span class="lbl">Encoding</span>
+                  <span class="help">When off, the camera stream is relayed as-is.</span>
                 </div>
               </div>
-              <div class="field">
-                <label class="field-label">Codec</label>
-                <select class="select">
-                  <option selected>H.264</option>
-                  <option>H.265 / HEVC</option>
-                </select>
-              </div>
-              <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:300px;">
+              <div class="enc-fields-wrap">
                 <div class="field">
-                  <label class="field-label">Max Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="2000"><div class="input-affix">kbps</div></div>
+                  <label class="field-label">Codec</label>
+                  <select class="select">
+                    <option selected>H.264</option>
+                    <option>H.265 / HEVC</option>
+                  </select>
                 </div>
-                <div class="field">
-                  <label class="field-label">Min Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="500"><div class="input-affix">kbps</div></div>
-                </div>
-                <div class="field">
-                  <label class="field-label">Start Bitrate</label>
-                  <div class="input-with-affix" style="width:100%"><input type="text" value="1200"><div class="input-affix">kbps</div></div>
+                <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:300px;">
+                  <div class="field">
+                    <label class="field-label">Max Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="2000"><div class="input-affix">kbps</div></div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Min Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="500"><div class="input-affix">kbps</div></div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Start Bitrate</label>
+                    <div class="input-with-affix" style="width:100%"><input type="text" value="1200"><div class="input-affix">kbps</div></div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- SQ panel (Enabled toggle at top) -->
+            <!-- SQ panel — no Encoding/Enabled toggle; SQ is always encoded.
+                 Codec + bitrate fields shown directly. -->
             <div class="tabpanel" data-encpanel="sq">
-              <div class="toggle-row" style="padding-bottom:12px;border-bottom:1px solid var(--border-default);">
-                <button class="toggle" onclick="toggleSwitch(this)"></button>
-                <div class="toggle-row-label">
-                  <span class="lbl">Enabled</span>
-                  <span class="help">Generate this profile alongside the others.</span>
-                </div>
-              </div>
               <div class="field">
                 <label class="field-label">Codec</label>
                 <select class="select">
@@ -2188,24 +2185,12 @@
             </div>
           </div>
           <div class="subsection-body">
-            <div class="field" style="margin:0;">
-              <div class="bw-mode-options">
-                <button type="button" class="bw-card active" data-mode="mainstream" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">Main stream</span>
-                    <span class="bw-card-desc">Best recognition accuracy. Uses more bandwidth.</span>
-                  </span>
-                </button>
-                <button type="button" class="bw-card" data-mode="substream" data-requires-substream="true" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">Substream</span>
-                    <span class="bw-card-desc">Lower bandwidth, lower recognition accuracy.</span>
-                    <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
-                  </span>
-                </button>
-              </div>
+            <div class="field">
+              <label class="field-label">Stream</label>
+              <select class="select" id="analyticsInputSelect">
+                <option value="Main stream" selected>Main stream</option>
+                <option value="Substream">Substream</option>
+              </select>
             </div>
           </div>
         </div>
@@ -2303,42 +2288,27 @@
             <!-- Data retention moved to the Analytics panel (under Mode) —
                  both fields are analytics-side metadata, not video storage. -->
 
-            <!-- Master Storage-enabled toggle. Sits ABOVE Storage stream and
-                 everything else in the Video-storage block — toggling it off
-                 unmounts the entire gate below (Storage stream + Video
-                 storage subsection). Data retention / Snapshot retention
-                 above stay always-on. -->
-            <div class="toggle-row">
-              <button class="toggle" id="storageEnabledToggle" onclick="toggleStorageEnabled(this)"></button>
-              <div class="toggle-row-label">
-                <span class="lbl">Storage enabled</span>
-              </div>
+            <!-- Master Storage-enabled control. A dropdown (Enabled / Disabled)
+                 instead of a toggle — selecting Disabled unmounts the entire
+                 gate below (Storage stream + Video storage subsection). -->
+            <div class="field">
+              <label class="field-label">Storage</label>
+              <select class="select" id="storageEnabledSelect" onchange="syncStorageEnabled()">
+                <option selected>Enabled</option>
+                <option>Disabled</option>
+              </select>
             </div>
             <div id="storageEnabledFields" class="storage-gated">
-            <!-- Storage stream — same radio-card UI as the Analytics input.
+            <!-- Storage stream — a plain dropdown (Main stream / Substream).
                  Gated by Storage enabled, but rendered OUTSIDE the Video
                  storage subsection header so it reads as a top-level
-                 "which stream is recorded" choice rather than a Video-
-                 storage sub-property. -->
-            <div class="field" style="margin:0;">
-              <label class="field-label" style="margin-bottom:8px;display:block;">Storage stream</label>
-              <div class="bw-mode-options">
-                <button type="button" class="bw-card active" data-mode="mainstream" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">Main stream</span>
-                    <span class="bw-card-desc">Records the full-resolution feed. Higher quality, more disk usage.</span>
-                  </span>
-                </button>
-                <button type="button" class="bw-card" data-mode="substream" data-requires-substream="true" onclick="selectBandwidthMode(this)">
-                  <span class="bw-radio"></span>
-                  <span class="bw-card-content">
-                    <span class="bw-card-name">Substream</span>
-                    <span class="bw-card-desc">Records the lower-resolution feed. Less disk, longer retention.</span>
-                    <span class="bw-card-disabled-hint">Requires substream to be enabled.</span>
-                  </span>
-                </button>
-              </div>
+                 "which stream is recorded" choice. -->
+            <div class="field">
+              <label class="field-label">Storage stream</label>
+              <select class="select" id="storageStreamSelect">
+                <option value="Main stream" selected>Main stream</option>
+                <option value="Substream">Substream</option>
+              </select>
             </div>
             <!-- Divider between Storage stream and the Video storage subsection.
                  Matches the divider above the Storage-enabled toggle. -->
@@ -3169,55 +3139,29 @@
     btn.classList.toggle('off');
   }
 
-  // ─── Encoding toggle (HQ tab in Remote live view) ───
-  // When off, the camera stream is passed through as-is, so codec + bitrate
-  // fields don't apply and are hidden. The wrap is scoped to the same tabpanel
-  // so MQ/SQ encoding sub-blocks aren't affected if we add them later.
-  //
-  // HQ Encoding off ALSO hides the MQ + SQ tabs (and their panels): with HQ
-  // pass-through the Core has no encoded source to derive MQ/SQ from, so
-  // those profiles are unavailable. If MQ or SQ is the currently-selected
-  // tab when encoding turns off, we snap back to HQ.
+  // ─── Encoding toggle (per Live view profile: HQ + MQ) ───
+  // When off, that profile's stream is passed through as-is, so its codec +
+  // bitrate fields don't apply and are hidden. Scoped to the toggle's own
+  // tabpanel so HQ and MQ gate independently. Turning HQ encoding off does
+  // NOT hide MQ/SQ — each profile is configured on its own.
   function toggleEncoding(btn) {
     btn.classList.toggle('off');
     const isOff = btn.classList.contains('off');
-    const tabpanel = btn.closest('.tabpanel');
-    const wrap = tabpanel?.querySelector('.enc-fields-wrap');
+    const wrap = btn.closest('.tabpanel')?.querySelector('.enc-fields-wrap');
     if (wrap) wrap.style.display = isOff ? 'none' : '';
-    // Scope to this Live view subsection so we don't accidentally touch
-    // similar markup elsewhere on the page.
-    const subsection = btn.closest('.subsection-body');
-    if (!subsection) return;
-    const mqTab = subsection.querySelector('.encoding-tab[data-enctab="mq"]');
-    const sqTab = subsection.querySelector('.encoding-tab[data-enctab="sq"]');
-    const mqPanel = subsection.querySelector('[data-encpanel="mq"]');
-    const sqPanel = subsection.querySelector('[data-encpanel="sq"]');
-    [mqTab, sqTab].forEach(t => { if (t) t.style.display = isOff ? 'none' : ''; });
-    // If MQ or SQ was the active tab, force a switch back to HQ.
-    if (isOff) {
-      const activeTab = subsection.querySelector('.encoding-tab.active');
-      if (activeTab && activeTab.dataset.enctab !== 'hq') {
-        const hqTab = subsection.querySelector('.encoding-tab[data-enctab="hq"]');
-        if (hqTab) selectEncodingTab(hqTab);
-      }
-      // Belt-and-braces: hide MQ/SQ panels regardless of active state, since
-      // someone reading the DOM shouldn't see them while encoding is off.
-      [mqPanel, sqPanel].forEach(p => { if (p) p.classList.remove('active'); });
-    }
   }
 
-  // ─── Storage-enabled master toggle ───
-  // Same .toggle / .toggle.off convention as every other toggle on the page:
-  //   base class .toggle      → on  (green, thumb right)
-  //   .toggle.off             → off (grey,  thumb left)
-  // When off, every field beneath in the Video-storage block dims and
-  // becomes non-interactive. Values stay in the DOM so re-enabling restores
-  // them rather than wiping.
-  function toggleStorageEnabled(btn) {
-    btn.classList.toggle('off');
+  // ─── Storage-enabled master dropdown ───
+  // A select (Enabled / Disabled) instead of a toggle. Selecting "Disabled"
+  // collapses every field beneath in the Video-storage block. Values stay in
+  // the DOM so re-enabling restores them rather than wiping.
+  function syncStorageEnabled() {
+    const sel = document.getElementById('storageEnabledSelect');
     const fields = document.getElementById('storageEnabledFields');
-    if (fields) fields.classList.toggle('is-disabled', btn.classList.contains('off'));
+    if (!sel || !fields) return;
+    fields.classList.toggle('is-disabled', sel.value === 'Disabled');
   }
+  document.addEventListener('DOMContentLoaded', syncStorageEnabled);
 
   // ─── Segmented control (network profile) ───
   function selectSegmented(btn) {
@@ -3234,36 +3178,30 @@
     if (externalDevice) externalDevice.style.display = btn.dataset.type === 'external' ? '' : 'none';
   }
 
-  // ─── Bandwidth mode (panel-level decision cards) ───
-  function selectBandwidthMode(btn) {
-    if (btn.classList.contains('disabled')) return;
-    btn.parentElement.querySelectorAll('.bw-card').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    syncAnalyticsStreamSource();
-  }
+  // ─── Stream-source dropdowns (Analytics input + Storage stream) ───
+  // Both are plain selects now (Main stream / Substream). When the camera's
+  // substream is turned off (Streams panel toggle), the "Substream" option in
+  // each dropdown is disabled and any selection on it falls back to Main
+  // stream — mirrors the old bw-card disabled-hint behavior.
   function syncBandwidthModeWithSubstream(substreamOff) {
-    // There can be more than one .bw-mode-options group on the page (one for
-    // Analytics input, one for Storage stream). Sync each group independently.
-    document.querySelectorAll('.bw-mode-options').forEach(group => {
-      const subCard  = group.querySelector('.bw-card[data-mode="substream"]');
-      const mainCard = group.querySelector('.bw-card[data-mode="mainstream"]');
-      if (!subCard || !mainCard) return;
-      subCard.classList.toggle('disabled', substreamOff);
-      if (substreamOff && subCard.classList.contains('active')) {
-        subCard.classList.remove('active');
-        mainCard.classList.add('active');
+    ['analyticsInputSelect', 'storageStreamSelect'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      // Match on the explicit value attribute (stable) — the visible text is
+      // swapped to a hint when disabled, so we can't match on text.
+      const subOpt = [...sel.options].find(o => o.value === 'Substream');
+      if (subOpt) {
+        subOpt.disabled = substreamOff;
+        subOpt.text = substreamOff ? 'Substream (requires substream enabled)' : 'Substream';
       }
+      if (substreamOff && sel.value === 'Substream') sel.value = 'Main stream';
     });
-    syncAnalyticsStreamSource();
   }
-  function syncAnalyticsStreamSource() {
-    const source = document.querySelector('#analyticsStreamSource');
-    if (!source) return;
-    const subActive = document.querySelector('.bw-card[data-mode="substream"]')?.classList.contains('active');
-    source.innerHTML = subActive
-      ? '<option selected>Substream</option>'
-      : '<option selected>Main stream</option>';
-  }
+  // Kept as no-ops / shims for any lingering callers — the dedicated
+  // #analyticsStreamSource mirror field was removed when Analytics input
+  // became a single dropdown.
+  function syncAnalyticsStreamSource() {}
+  function selectBandwidthMode() {}
 
   // ─── Stream tabs (Main / Sub) ───
   function selectStreamTab(tab) {
