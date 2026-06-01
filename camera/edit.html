@@ -386,6 +386,52 @@
       margin-left: 2px;
     }
 
+    /* ── Schedule picker popover ──────────────────────────────────────────
+     * Opens from the Storage schedule pill. Lists "All times" + named saved
+     * schedules; the two accent rows at the bottom ("custom schedule" / "+
+     * Schedule") open the day/time grid modal (openScheduleField). Floats over
+     * the page; dismiss on outside click / Escape. */
+    .sched-picker {
+      position: fixed;
+      width: 280px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      box-shadow: var(--shadow-lg);
+      z-index: 1200;
+      padding: 8px;
+      animation: sched-picker-pop 0.12s ease;
+    }
+    .sched-picker[hidden] { display: none; }
+    @keyframes sched-picker-pop {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .sched-picker-search {
+      width: 100%; height: 40px; box-sizing: border-box;
+      padding: 0 12px; margin-bottom: 6px;
+      border: 1px solid #D0D5DD; border-radius: 8px;
+      font-family: inherit; font-size: 14px; color: var(--text-primary);
+      outline: none;
+    }
+    .sched-picker-search:focus { border-color: var(--accent-primary); }
+    .sched-picker-search::placeholder { color: var(--text-tertiary); }
+    .sched-picker-list { display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+    .sched-picker-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 12px; border-radius: 6px;
+      font-size: 14px; color: var(--text-primary);
+      cursor: pointer; border: none; background: none; font-family: inherit;
+      text-align: left; width: 100%;
+    }
+    .sched-picker-item:hover { background: var(--bg-secondary); }
+    .sched-picker-item.selected { background: var(--accent-primary-subtle); color: var(--accent-primary); font-weight: 500; }
+    .sched-picker-item.hidden-by-search { display: none; }
+    .sched-picker-divider { height: 1px; background: var(--border-default); margin: 6px 4px; }
+    .sched-picker-item.accent { color: var(--accent-primary); font-weight: 500; }
+    .sched-picker-item.accent .lic { background-color: var(--accent-primary); }
+    .sched-picker-item.accent svg { color: var(--accent-primary); }
+
     .textarea {
       width: 480px; min-height: 96px; padding: 8px 16px;
       border: 1px solid #D0D5DD; border-radius: 4px;
@@ -1667,11 +1713,18 @@
                 <button class="tab active" data-streamtab="main" onclick="selectStreamTab(this)">Main stream</button>
                 <button class="tab" data-streamtab="sub" onclick="selectStreamTab(this)">Sub stream</button>
               </div>
-              <div class="toggle-row" id="substreamToggleRow" style="margin:0;flex:0 0 auto;">
+              <div class="toggle-row" id="substreamToggleRow" style="margin:0;flex:0 0 auto;display:none;">
                 <div class="toggle-row-label"><span class="lbl">Substream</span></div>
                 <button class="toggle" id="substreamToggle" onclick="toggleSubstream(this)"></button>
               </div>
             </div>
+
+            <!-- Everything below the tabs/toggle. When the Sub stream tab is
+                 active and substream is OFF, this whole block collapses — a
+                 disabled substream has nothing to configure, so we don't
+                 present the preview, fields, connection, or actions. The Main
+                 stream tab always shows it (main config is independent). -->
+            <div id="streamsContent">
 
             <!-- Camera preview (full width, switches with tab) -->
             <div class="cam-preview-placeholder" style="margin-top:12px;margin-bottom:16px;">
@@ -1699,17 +1752,19 @@
 
             <!-- Sub stream form -->
             <div class="tabpanel" data-streampanel="sub">
-              <div class="field" style="margin:0;max-width:600px;">
-                <label class="field-label">Path</label>
-                <div style="display:flex;align-items:center;gap:16px;">
-                  <input class="input" type="text" value="/Streaming/Channels/102">
-                  <div class="toggle-row" style="margin:0 0 0 auto;flex:0 0 auto;">
-                    <div class="toggle-row-label"><span class="lbl">Enable audio</span></div>
-                    <button class="toggle" onclick="toggleSwitch(this)"></button>
+              <div class="substream-gated">
+                <div class="field" style="margin:0;max-width:600px;">
+                  <label class="field-label">Path</label>
+                  <div style="display:flex;align-items:center;gap:16px;">
+                    <input class="input" type="text" value="/Streaming/Channels/102">
+                    <div class="toggle-row" style="margin:0 0 0 auto;flex:0 0 auto;">
+                      <div class="toggle-row-label"><span class="lbl">Enable audio</span></div>
+                      <button class="toggle" onclick="toggleSwitch(this)"></button>
+                    </div>
                   </div>
                 </div>
+                <div style="height:1px;background:var(--border-default);width:100%;max-width:600px;margin:4px 0 4px;"></div>
               </div>
-              <div style="height:1px;background:var(--border-default);width:100%;max-width:600px;margin:4px 0 4px;"></div>
             </div>
 
             <!-- Shared camera connection (applies to both streams) -->
@@ -1746,6 +1801,7 @@
             <div>
               <button class="btn-secondary" onclick="testConnection(this)">Test connection</button>
             </div>
+            </div><!-- /#streamsContent -->
           </div>
         </div>
 
@@ -2329,7 +2385,7 @@
             </div>
             <div class="field">
               <label class="field-label">Storage schedule</label>
-              <button type="button" class="schedule-field" data-schedule-key="storage-schedule" onclick="openScheduleField(this)">
+              <button type="button" class="schedule-field" data-schedule-key="storage-schedule" onclick="openSchedulePicker(this)">
                 <span class="schedule-field-icon"><i class="lic lic-calendar lic-14"></i></span>
                 <span class="schedule-field-label">All times</span>
                 <span class="schedule-field-edit"><i class="lic lic-edit lic-13"></i></span>
@@ -2443,23 +2499,29 @@
            ═════════════════════════════════════════════════ -->
       <section class="panel" id="panel-camapi-streams">
         <h2 class="panel-title">Streams</h2>
-        <p class="panel-subtitle">Camera-side stream config. Lumana's Core transcodes the stream, so these values don't affect analytics, storage, or live view.</p>
+        <p class="panel-subtitle">Camera-side stream configuration applied directly to the device firmware. Controls what the camera outputs to Lumana.</p>
 
         <div class="subsection static">
           <div class="subsection-body">
-            <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:20px;border-bottom:1px solid var(--border-default);align-items:flex-start;">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-secondary btn-with-icon" id="lumanaOptimizedBtn" onclick="applyLumanaOptimized(this)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                  <span>Lumana optimized</span>
-                </button>
+            <div style="display:flex;flex-direction:column;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--border-default);">
+              <!-- Each action button carries its own subtext, stacked beneath
+                   it. The two button groups stack vertically — Camera VPN on
+                   top, Lumana optimized below. -->
+              <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:420px;">
                 <a class="btn-secondary btn-with-icon" href="#camera-vpn" target="_blank" rel="noopener" style="text-decoration:none;">
                   <!-- 04 Iconography → Icon / Camera-vpn (Medium 16px) -->
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.8871 1.00014C11.3849 0.996471 11.8807 1.06382 12.3595 1.20015C12.512 1.24358 12.6301 1.36459 12.6698 1.51813C12.7095 1.67167 12.6648 1.83474 12.5524 1.94664L11.0329 3.4598L12.5445 4.96433L14.0675 3.44824C14.1777 3.33858 14.3369 3.29404 14.488 3.33062C14.6391 3.3672 14.7603 3.47966 14.8081 3.62757C15.0378 4.33869 15.0618 5.10027 14.8773 5.82443C14.876 5.82921 14.8747 5.83397 14.8734 5.83871C14.6785 6.50971 14.3044 7.11489 13.7912 7.58916C13.2781 8.06343 12.6454 8.38885 11.9612 8.53041C11.9527 8.53216 11.9442 8.53366 11.9357 8.53492C11.3932 8.61477 10.8414 8.59395 10.3079 8.47436L5.28827 14.1189C5.07423 14.3808 4.80741 14.5947 4.50514 14.7466C4.19965 14.9002 3.86496 14.9869 3.52334 15.0011C3.18171 15.0153 2.84098 14.9566 2.52381 14.8289C2.20664 14.7012 1.92029 14.5074 1.68381 14.2605L1.68217 14.2588L1.68218 14.2587C1.45307 14.0169 1.27484 13.7316 1.15803 13.4196C1.04123 13.1077 0.988232 12.7755 1.00218 12.4426C1.01614 12.1098 1.09675 11.7832 1.23926 11.4821C1.38176 11.181 1.58325 10.9116 1.83179 10.6898L1.83384 10.688L1.83385 10.688L7.49202 5.70106C7.41525 5.42987 7.37741 5.14858 7.3801 4.86567C7.35987 3.90253 7.70639 2.96758 8.34967 2.25022C8.99469 1.53093 9.88957 1.08449 10.8522 1.00177C10.8638 1.00077 10.8755 1.00023 10.8871 1.00014ZM10.9114 1.89383C10.1819 1.9609 9.50448 2.30123 9.01511 2.84695C8.52189 3.39697 8.25681 4.11428 8.27384 4.85286C8.27396 4.85811 8.27399 4.86336 8.27393 4.86861C8.27057 5.14358 8.32205 5.41646 8.42535 5.67131C8.49665 5.84721 8.44907 6.04896 8.30668 6.17446L2.42689 11.3567C2.42657 11.357 2.42625 11.3573 2.42592 11.3576C2.26708 11.4996 2.13829 11.6719 2.04714 11.8645C1.95581 12.0574 1.90415 12.2668 1.89521 12.4801C1.88626 12.6934 1.92023 12.9063 1.99509 13.1062C2.06981 13.3058 2.18377 13.4884 2.33023 13.6432C2.47878 13.7981 2.65856 13.9196 2.85765 13.9998C3.05712 14.0801 3.2714 14.117 3.48625 14.1081C3.70109 14.0992 3.91158 14.0446 4.1037 13.948C4.29582 13.8515 4.46518 13.7151 4.60051 13.548C4.60484 13.5426 4.60929 13.5374 4.61386 13.5322L9.82117 7.67662C9.93598 7.54752 10.1149 7.49616 10.2807 7.54471C10.7712 7.68835 11.2868 7.72509 11.7927 7.65251C12.313 7.5425 12.7939 7.29385 13.1846 6.93279C13.5765 6.57049 13.8628 6.10864 14.013 5.59651C14.0892 5.29433 14.1186 4.98382 14.1015 4.67563L12.8599 5.91161C12.6855 6.08517 12.4037 6.08518 12.2293 5.91164L10.0842 3.77664C9.99991 3.69278 9.95254 3.57881 9.95253 3.45994C9.95251 3.34107 9.99986 3.22709 10.0841 3.14321L11.3207 1.91181C11.1848 1.89939 11.0482 1.89338 10.9114 1.89383Z" fill="currentColor"/></svg>
                   <span>Camera VPN</span>
                 </a>
+                <span class="help">Opens a secure tunnel to the camera's native admin UI for direct device configuration.</span>
               </div>
-              <span class="help">Lumana optimized resets stream parameters to recommended values (later edits stay). Camera VPN opens a secure tunnel to the camera's native admin UI for direct device configuration.</span>
+              <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:420px;">
+                <button type="button" class="btn-secondary btn-with-icon" id="lumanaOptimizedBtn" onclick="applyLumanaOptimized(this)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                  <span>Lumana optimized</span>
+                </button>
+                <span class="help">Resets stream parameters to recommended values (later edits stay).</span>
+              </div>
             </div>
             <div id="camapiStreamsFields" style="display:flex;flex-direction:column;gap:22px;">
               <div style="display:flex;align-items:center;justify-content:space-between;max-width:600px;margin:0;">
@@ -2467,7 +2529,7 @@
                   <button class="tab active" data-streamtab="main" onclick="selectStreamTab(this)">Main stream</button>
                   <button class="tab" data-streamtab="sub" onclick="selectStreamTab(this)">Sub stream</button>
                 </div>
-                <div class="toggle-row" style="margin:0;flex:0 0 auto;">
+                <div class="toggle-row" id="camapiSubstreamToggleRow" style="margin:0;flex:0 0 auto;display:none;">
                   <div class="toggle-row-label"><span class="lbl">Substream</span></div>
                   <button class="toggle" id="camapiSubstreamToggle" onclick="toggleCamapiSubstream(this)"></button>
                 </div>
@@ -2546,7 +2608,7 @@
 
               <!-- Sub stream form -->
               <div class="tabpanel" data-streampanel="sub">
-                <div class="camapi-stream-grid">
+                <div class="camapi-stream-grid substream-gated">
                   <div class="field">
                     <label class="field-label">Resolution</label>
                     <select class="select">
@@ -2909,17 +2971,17 @@
                               after firmware updates).
                  Hard reset → factory reset, wipes the device's NVRAM. Destructive,
                               gated behind a confirm prompt. -->
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:flex-start;">
-              <div style="display:flex;gap:10px;">
-                <button class="btn-secondary" style="padding:8px 16px;" onclick="confirmReboot()">Reboot</button>
-                <button class="btn-secondary" style="padding:8px 16px;" onclick="confirmSoftReset()">Soft reset</button>
-                <button class="btn-danger" style="padding:8px 16px;" onclick="confirmHardReset()">Hard reset</button>
-              </div>
-              <span style="font-size:12px;color:var(--text-tertiary);max-width:560px;">
-                <strong style="color:var(--text-secondary);">Reboot</strong> power-cycles the camera with no setting changes.
-                <strong style="color:var(--text-secondary);">Soft reset</strong> restarts firmware services and clears runtime caches — useful when streams hang.
-                <strong style="color:var(--text-secondary);">Hard reset</strong> restores factory defaults — credentials, image tuning, and all camera-side config are wiped.
-              </span>
+            <!-- Maintenance actions — buttons aligned in a fixed-width left
+                 column, each subtext aligned in the right column. -->
+            <div style="display:grid;grid-template-columns:120px 1fr;column-gap:16px;row-gap:14px;align-items:center;max-width:600px;margin-top:16px;">
+              <button class="btn-secondary" style="padding:8px 16px;width:100%;" onclick="confirmReboot()">Reboot</button>
+              <span class="help">Power-cycles the camera with no setting changes.</span>
+
+              <button class="btn-secondary" style="padding:8px 16px;width:100%;" onclick="confirmSoftReset()">Soft reset</button>
+              <span class="help">Restarts firmware services and clears runtime caches — useful when streams hang.</span>
+
+              <button class="btn-danger" style="padding:8px 16px;width:100%;" onclick="confirmHardReset()">Hard reset</button>
+              <span class="help">Restores factory defaults — credentials, image tuning, and all camera-side config are wiped.</span>
             </div>
           </div>
         </div>
@@ -3214,22 +3276,52 @@
     subsection.querySelector('[data-streampanel="' + which + '"]').classList.add('active');
     const label = subsection.querySelector('[data-streampreview-label]');
     if (label) label.textContent = which === 'sub' ? 'Sub stream' : 'Main stream';
+    // The Substream enable toggle only belongs to the Sub stream tab — it
+    // controls whether the substream exists at all, so it's meaningless on
+    // the Main stream tab. Show it only when Sub stream is active. Scoped to
+    // this subsection so the user-side Streams + Camera API > Streams panels
+    // are handled independently.
+    const subToggleRow = subsection.querySelector('#substreamToggleRow, #camapiSubstreamToggleRow');
+    if (subToggleRow) subToggleRow.style.display = which === 'sub' ? '' : 'none';
+    // Re-evaluate the "hide everything below the toggle when substream off"
+    // state for the user-side Streams panel whenever the tab changes.
+    syncStreamsContentVisibility();
   }
 
-  // ─── Substream toggle (also disables Sub stream tab and Reduced bandwidth when off) ───
+  // ─── User-side Streams panel: collapse everything below the substream
+  // toggle when the Sub stream tab is active AND substream is off. A disabled
+  // substream has nothing to configure, so the preview / fields / connection /
+  // actions all hide. The Main stream tab always shows them. ───
+  function syncStreamsContentVisibility() {
+    const panel = document.getElementById('panel-connection');
+    if (!panel) return;
+    const content = panel.querySelector('#streamsContent');
+    const toggle = panel.querySelector('#substreamToggle');
+    const subTabActive = panel.querySelector('[data-streamtab="sub"]')?.classList.contains('active');
+    if (!content || !toggle) return;
+    const substreamOff = toggle.classList.contains('off');
+    content.style.display = (subTabActive && substreamOff) ? 'none' : '';
+  }
+  document.addEventListener('DOMContentLoaded', syncStreamsContentVisibility);
+
+  // ─── Substream toggle (lives on the Sub stream tab) ───
+  // The toggle is only visible while the Sub stream tab is active (see
+  // selectStreamTab). Turning it off keeps the tab + toggle in place — it
+  // just hides the sub-stream config fields (.substream-gated) so the user
+  // can flip it back on. Also disables the Substream option in the analytics
+  // /storage stream dropdowns.
   function toggleSubstream(btn) {
     btn.classList.toggle('off');
     const off = btn.classList.contains('off');
-    const subTab = document.querySelector('[data-streamtab="sub"]');
-    if (subTab) {
-      subTab.classList.toggle('disabled', off);
-      subTab.style.opacity = off ? '0.4' : '';
-      subTab.style.pointerEvents = off ? 'none' : '';
-      if (off && subTab.classList.contains('active')) {
-        const mainTab = document.querySelector('[data-streamtab="main"]');
-        if (mainTab) selectStreamTab(mainTab);
-      }
+    const subsection = btn.closest('.subsection-body');
+    if (subsection) {
+      subsection.querySelectorAll('.substream-gated').forEach(el => {
+        el.style.display = off ? 'none' : '';
+      });
     }
+    // User-side Streams panel: collapse the whole content block below the
+    // toggle (preview / fields / connection / actions) when substream is off.
+    syncStreamsContentVisibility();
     syncBandwidthModeWithSubstream(off);
   }
 
@@ -3420,22 +3512,18 @@
   }
 
   // ─── Camera API > Streams: Substream enable toggle ───
-  // Scoped to the camapi-streams panel so it doesn't interfere with the
-  // user-side Streams panel's own substream toggle.
+  // Lives on the Sub stream tab (only visible there — see selectStreamTab).
+  // Turning it off hides the sub-stream config grid (.substream-gated) but
+  // keeps the tab + toggle accessible so it can be flipped back on. Scoped to
+  // the camapi-streams panel so it doesn't touch the user-side Streams panel.
   function toggleCamapiSubstream(btn) {
     btn.classList.toggle('off');
     const off = btn.classList.contains('off');
     const subsection = btn.closest('.subsection-body');
     if (!subsection) return;
-    const subTab = subsection.querySelector('[data-streamtab="sub"]');
-    if (!subTab) return;
-    subTab.classList.toggle('disabled', off);
-    subTab.style.opacity = off ? '0.4' : '';
-    subTab.style.pointerEvents = off ? 'none' : '';
-    if (off && subTab.classList.contains('active')) {
-      const mainTab = subsection.querySelector('[data-streamtab="main"]');
-      if (mainTab) selectStreamTab(mainTab);
-    }
+    subsection.querySelectorAll('.substream-gated').forEach(el => {
+      el.style.display = off ? 'none' : '';
+    });
   }
 
   // ─── Camera API > Streams: Apply Lumana's optimized values ───
@@ -4117,6 +4205,105 @@
     cursor.style.left = (ratio * 100).toFixed(3) + '%';
     cursorLabel.textContent = formatTime(mins);
   }
+
+  // ── Schedule picker popover ──────────────────────────────────────────────
+  // Opens from the Storage schedule pill. "All times" (first) resets the pill
+  // to the default all-week / 24h state; a named schedule sets the pill label
+  // to that name; the two accent rows at the bottom hand off to the day/time
+  // grid modal (openScheduleField).
+  const SAVED_SCHEDULES = [
+    'Untitled schedule',
+    'LG Demo Cycle',
+    'Untitled schedule',
+    'Cleaning',
+    'My alert group schedule',
+  ];
+  let schedPickerTrigger = null;
+
+  window.openSchedulePicker = function (triggerEl) {
+    closeSchedulePicker();
+    schedPickerTrigger = triggerEl;
+    const currentLabel = triggerEl.querySelector('.schedule-field-label')?.textContent?.trim() || 'All times';
+    const pop = document.createElement('div');
+    pop.className = 'sched-picker';
+    pop.id = 'schedPicker';
+    const itemRow = (name) => {
+      const sel = name === currentLabel ? ' selected' : '';
+      return `<button type="button" class="sched-picker-item${sel}" onclick="pickSchedule(this, '${name.replace(/'/g, "\\'")}')">${name}</button>`;
+    };
+    pop.innerHTML = `
+      <input type="text" class="sched-picker-search" placeholder="Search schedules…" oninput="filterSchedulePicker(this.value)">
+      <div class="sched-picker-list" id="schedPickerList">
+        ${itemRow('All times')}
+        ${SAVED_SCHEDULES.map(itemRow).join('')}
+        <div class="sched-picker-divider"></div>
+        <button type="button" class="sched-picker-item accent" onclick="openScheduleFromPicker()">
+          <i class="lic lic-calendar lic-14"></i> custom schedule
+        </button>
+        <button type="button" class="sched-picker-item accent" onclick="openScheduleFromPicker()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Schedule
+        </button>
+      </div>`;
+    document.body.appendChild(pop);
+    // Anchor under the pill, left-aligned. Nudge up if it would overflow.
+    const r = triggerEl.getBoundingClientRect();
+    pop.style.left = `${r.left}px`;
+    let top = r.bottom + 6;
+    if (top + pop.offsetHeight > window.innerHeight - 8) {
+      top = Math.max(8, r.top - pop.offsetHeight - 6);
+    }
+    pop.style.top = `${top}px`;
+    pop.querySelector('.sched-picker-search')?.focus();
+    setTimeout(() => {
+      document.addEventListener('click', _schedPickerOutside);
+      document.addEventListener('keydown', _schedPickerEsc);
+    }, 0);
+  };
+  function _schedPickerOutside(e) {
+    const pop = document.getElementById('schedPicker');
+    if (!pop) return;
+    if (!pop.contains(e.target) && e.target !== schedPickerTrigger && !schedPickerTrigger?.contains(e.target)) {
+      closeSchedulePicker();
+    }
+  }
+  function _schedPickerEsc(e) { if (e.key === 'Escape') closeSchedulePicker(); }
+  function closeSchedulePicker() {
+    const pop = document.getElementById('schedPicker');
+    if (pop) pop.remove();
+    document.removeEventListener('click', _schedPickerOutside);
+    document.removeEventListener('keydown', _schedPickerEsc);
+  }
+  window.filterSchedulePicker = function (q) {
+    const term = q.trim().toLowerCase();
+    document.querySelectorAll('#schedPickerList .sched-picker-item:not(.accent)').forEach(it => {
+      it.classList.toggle('hidden-by-search', term && !it.textContent.toLowerCase().includes(term));
+    });
+  };
+  // Pick "All times" or a named schedule — sets the pill label and (for All
+  // times) clears any custom day/time state so the pill renders the default.
+  window.pickSchedule = function (itemEl, name) {
+    if (!schedPickerTrigger) return;
+    const stateKey = schedPickerTrigger.dataset.scheduleKey;
+    const labelEl = schedPickerTrigger.querySelector('.schedule-field-label');
+    const daysEl = schedPickerTrigger.querySelector('.schedule-field-days');
+    if (name === 'All times') {
+      schedStates.delete(stateKey);
+      if (daysEl) daysEl.remove();
+      if (labelEl) labelEl.textContent = 'All times';
+    } else {
+      // A named saved schedule — drop the day strip and show the name.
+      if (daysEl) daysEl.remove();
+      if (labelEl) labelEl.textContent = name;
+    }
+    closeSchedulePicker();
+  };
+  // Bottom rows ("custom schedule" / "+ Schedule") → open the day/time grid.
+  window.openScheduleFromPicker = function () {
+    const trigger = schedPickerTrigger;
+    closeSchedulePicker();
+    if (trigger) openScheduleField(trigger);
+  };
 
   function openScheduleField(triggerEl) {
     schedActiveTrigger = triggerEl;
