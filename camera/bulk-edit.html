@@ -747,6 +747,144 @@
     .es-schedule .lic { color: var(--text-tertiary); flex-shrink: 0; }
     .es-schedule-edit { color: var(--text-tertiary); }
     .es-schedule:hover .es-schedule-edit { color: var(--accent-primary); }
+    /* Day-strip shown inside the schedule pill once a custom schedule is set
+       (ported from single-edit). */
+    .schedule-field-days {
+      display: inline-flex; gap: 2px;
+      padding: 0 4px; margin-right: 2px;
+      border-right: 1px solid var(--border-default);
+    }
+    .schedule-field-day {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px;
+      font-size: 10px; font-weight: 600;
+      border-radius: 50%;
+      color: var(--text-tertiary); background: var(--bg-tertiary);
+    }
+    .schedule-field-day.active { color: #fff; background: var(--accent-primary); }
+
+    /* ── Schedule picker popover (ported from single-edit) ── */
+    .sched-picker {
+      position: fixed; width: 280px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-default);
+      border-radius: 10px; box-shadow: var(--shadow-lg);
+      z-index: 1200; padding: 8px;
+      animation: sched-picker-pop 0.12s ease;
+    }
+    @keyframes sched-picker-pop {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .sched-picker-search {
+      width: 100%; height: 40px; box-sizing: border-box;
+      padding: 0 12px; margin-bottom: 6px;
+      border: 1px solid #D0D5DD; border-radius: 8px;
+      font-family: inherit; font-size: 14px; color: var(--text-primary); outline: none;
+    }
+    .sched-picker-search:focus { border-color: var(--accent-primary); }
+    .sched-picker-search::placeholder { color: var(--text-tertiary); }
+    .sched-picker-list { display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+    .sched-picker-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 12px; border-radius: 6px;
+      font-size: 14px; color: var(--text-primary);
+      cursor: pointer; border: none; background: none; font-family: inherit;
+      text-align: left; width: 100%;
+    }
+    .sched-picker-item:hover { background: var(--bg-secondary); }
+    .sched-picker-item.selected { background: var(--accent-primary-subtle); color: var(--accent-primary); font-weight: 500; }
+    .sched-picker-item.hidden-by-search { display: none; }
+    .sched-picker-divider { height: 1px; background: var(--border-default); margin: 6px 4px; }
+    .sched-picker-item.accent { color: var(--accent-primary); font-weight: 500; }
+    .sched-picker-item.accent .lic { background-color: var(--accent-primary); }
+    .sched-picker-item.accent svg { color: var(--accent-primary); }
+
+    /* ── Day/time grid modal (ported from single-edit) ── */
+    .btn-primary {
+      padding: 7px 18px; background: var(--accent-primary);
+      border: 1px solid var(--accent-primary-border); border-radius: 4px;
+      color: #fff; font-size: 14px; font-weight: 500;
+      font-family: inherit; cursor: pointer; transition: background 0.12s;
+    }
+    .btn-primary:hover { background: var(--accent-primary-hover); }
+    .sched-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(16, 24, 40, 0.45);
+      align-items: center; justify-content: center; z-index: 9999;
+    }
+    .sched-backdrop.show { display: flex; }
+    .sched-modal {
+      background: #fff; border-radius: 10px;
+      box-shadow: 0 24px 48px rgba(16, 24, 40, 0.22);
+      width: 920px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sched-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px 0;
+    }
+    .sched-modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+    .sched-modal-close {
+      background: none; border: none; cursor: pointer; padding: 4px;
+      color: var(--text-tertiary); font-size: 20px; line-height: 1;
+    }
+    .sched-modal-close:hover { color: var(--text-secondary); }
+    .sched-modal-subtitle { padding: 6px 24px 14px; font-size: 13px; color: var(--text-secondary); }
+    .sched-body { padding: 0 24px 4px; overflow-y: auto; }
+    .sched-grid {
+      display: grid; grid-template-columns: 36px 48px 1fr;
+      column-gap: 10px; align-items: center;
+    }
+    .sched-hours {
+      position: relative; height: 18px;
+      display: flex; justify-content: space-between; padding: 0 0 4px;
+    }
+    .sched-hours span { font-size: 11px; color: var(--text-tertiary); }
+    .sched-day-label { font-size: 13px; color: var(--text-secondary); }
+    .sched-row { display: contents; }
+    .sched-row + .sched-row > .sched-track-wrap { margin-top: 8px; }
+    .sched-row + .sched-row > .toggle,
+    .sched-row + .sched-row > .sched-day-label { margin-top: 8px; }
+    .sched-track-wrap { position: relative; height: 32px; }
+    .sched-track {
+      position: absolute; inset: 0;
+      background: var(--bg-secondary); border-radius: 6px;
+      overflow: hidden; cursor: ew-resize;
+    }
+    .sched-fill {
+      position: absolute; top: 0; bottom: 0; left: 0;
+      background: var(--accent-primary);
+      display: flex; align-items: center; padding: 0 12px;
+      color: #fff; font-size: 12px; font-weight: 500;
+      white-space: nowrap; overflow: hidden;
+    }
+    .sched-row.disabled .sched-fill { background: var(--bg-tertiary); color: var(--text-tertiary); }
+    .sched-row.disabled .sched-track { cursor: not-allowed; }
+    .sched-cursor {
+      position: absolute; top: 0; bottom: 0;
+      width: 2px; background: var(--text-primary);
+      pointer-events: none; display: none;
+    }
+    .sched-cursor.show { display: block; }
+    .sched-cursor-label {
+      position: absolute; top: -28px; transform: translateX(-50%);
+      background: #1D2939; color: #fff;
+      font-size: 11px; font-weight: 500;
+      padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+    }
+    .sched-modal-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px 18px;
+      border-top: 1px solid var(--border-default); margin-top: 14px;
+    }
+    .sched-reset {
+      width: 36px; height: 36px;
+      background: #fff; border: 1px solid var(--border-default);
+      border-radius: 6px; cursor: pointer; color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .sched-reset:hover { background: var(--bg-secondary); }
 
     /* ── Chip input (Tags) ───────────────────────────────────────────────── */
     .es-chip-input {
@@ -2611,6 +2749,32 @@
   </div>
 </div>
 
+<!-- Day/time grid schedule modal (ported from single-edit). Opened from a
+     storage schedule pill via the schedule-picker's "custom schedule" row. -->
+<div class="sched-backdrop" id="schedBackdrop" onclick="if(event.target===this)closeScheduleModal()">
+  <div class="sched-modal" role="dialog" aria-modal="true" aria-labelledby="schedTitle">
+    <div class="sched-modal-header">
+      <span class="sched-modal-title" id="schedTitle">Select time</span>
+      <button class="sched-modal-close" onclick="closeScheduleModal()" aria-label="Close">×</button>
+    </div>
+    <div class="sched-modal-subtitle" id="schedSubtitle">Schedule when this applies</div>
+    <div class="sched-body">
+      <div class="sched-grid">
+        <div></div>
+        <div></div>
+        <div class="sched-hours" id="schedHours"></div>
+      </div>
+      <div class="sched-grid" id="schedRows"></div>
+    </div>
+    <div class="sched-modal-footer">
+      <button class="sched-reset" onclick="resetSchedule()" title="Reset to all 24h">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button class="btn-primary" onclick="saveSchedule()">Save</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
   // Location-grouped device data — mirrors the actual app's Devices list.
@@ -3113,8 +3277,12 @@
       { label: 'Backup storage', gatedBy: 'storageEnabled', cols: [
         { key: 'backupStorage',         label: 'Backup storage',     type: 'bool', gate: true, default: true },
         { key: 'backupType',            label: 'Type',               type: 'segmented', opts: ['Cloud', 'External'], default: 'External' },
-        { key: 'backupExternalDevice',  label: 'External storage',   type: 'select', opts: ['Goldbond-3', 'Goldbond-1', 'Goldbond-2'], default: 'Goldbond-3' },
-        { key: 'backupTestConnection',  label: '', type: 'action', actionLabel: 'Test connection' },
+        // External device picker + Test connection only apply to External
+        // backup — hidden on Cloud (matches single-edit's behavior).
+        { key: 'backupExternalDevice',  label: 'External storage',   type: 'select', opts: ['Goldbond-3', 'Goldbond-1', 'Goldbond-2'], default: 'Goldbond-3',
+          showWhen: { key: 'backupType', value: 'External' } },
+        { key: 'backupTestConnection',  label: '', type: 'action', actionLabel: 'Test connection',
+          showWhen: { key: 'backupType', value: 'External' } },
         { key: 'backupRetention',       label: 'Retention period',   type: 'select', opts: ['30 days', '60 days', '90 days', '180 days'], default: '60 days' },
         // "Video to backup" mini-section — Storage SQ toggle + its schedule,
         // Alerts HQ toggle + its schedule. Both schedules default to All times.
@@ -3500,13 +3668,6 @@
       <div class="review-inline-edit">
         <div class="ie-fields">
           ${fieldsHtml}
-          <div class="ie-risky-warning" id="ieRiskyWarning" style="display:none;">
-            <i class="lic lic-warning lic-14"></i>
-            <div>
-              <div class="ie-risky-title" id="ieRiskyTitle">Heads up — applying these changes in bulk can disrupt service</div>
-              <ul id="ieRiskyList" class="ie-risky-list"></ul>
-            </div>
-          </div>
         </div>
         <div class="ie-targets">
           <div class="ie-targets-title">Apply to (${editTargets.size} of ${cams.length})</div>
@@ -3586,15 +3747,28 @@
       if (c.gate) {
         flushBuffer();
         gateKey = c.key;
-        parts.push(ieFieldHtml(c));
+        parts.push(ieFieldCell(c));
       } else if (gateKey) {
-        buffer.push(ieFieldHtml(c));
+        buffer.push(ieFieldCell(c));
       } else {
-        parts.push(ieFieldHtml(c));
+        parts.push(ieFieldCell(c));
       }
     }
     flushBuffer();
     return parts.join('');
+  }
+
+  // Render one field, wrapping it in a conditional container when the column
+  // declares `showWhen` — a field-level version of subsection hideWhen. The
+  // wrapper is reconciled by ieRefreshHideWhen() on every change (e.g. the
+  // Backup "External storage" picker shows only when Type = External).
+  function ieFieldCell(c) {
+    const html = ieFieldHtml(c);
+    if (c.showWhen) {
+      const vals = (Array.isArray(c.showWhen.value) ? c.showWhen.value : [c.showWhen.value]).join('|');
+      return `<div class="ie-cond" data-show-when-key="${c.showWhen.key}" data-show-when-value="${vals}">${html}</div>`;
+    }
+    return html;
   }
 
   // Gate-toggle handler — flips the bool's class, marks it touched, and
@@ -3841,16 +4015,11 @@
     ieRefreshHideWhen();
   };
   // Schedule click — cycles through canned options (prototype only).
+  // The schedule pill opens the schedule-picker popover (ported from
+  // single-edit), which offers "All times" + saved schedules + a "custom
+  // schedule" row that opens the day/time grid modal.
   window.ieScheduleClick = function (btn, key) {
-    const opts = ['All times', 'Business hours', 'Weeknights', 'Weekends'];
-    const cur = btn.dataset.value || 'All times';
-    const next = opts[(opts.indexOf(cur) + 1) % opts.length];
-    btn.dataset.value = next;
-    btn.dataset.touched = '1';
-    const lbl = btn.querySelector('.es-schedule-label');
-    if (lbl) lbl.textContent = next;
-    ieRefreshRiskyWarning();
-    ieRefreshHideWhen();
+    openSchedulePicker(btn);
   };
   window.ieChipRemove = function (xBtn, key) {
     const chip = xBtn.closest('.es-chip');
@@ -3967,19 +4136,28 @@
   // hides every subsection in the Analytics tab except Mode; 'Thumbnails'
   // additionally hides Training + Advanced features). data-hide-when-value
   // is a pipe-joined list of trigger values.
+  // Read the current value of any inline-edit control by key, normalised to a
+  // string ('on'/'off' for toggles). Used by the hideWhen / showWhen reconciler.
+  function ieFieldValue(key) {
+    const el = document.getElementById(`ieField-${key}`);
+    if (!el) return '';
+    if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return el.value;
+    if (el.classList.contains('toggle')) return el.classList.contains('off') ? 'off' : 'on';
+    if (el.dataset.value != null) return el.dataset.value; // radio-cards / segmented / schedule
+    return '';
+  }
   window.ieRefreshHideWhen = function () {
-    const subs = document.querySelectorAll('#reviewInlineEdit .ie-subsection[data-hide-when-key]');
-    subs.forEach(sub => {
-      const key = sub.dataset.hideWhenKey;
+    // Subsection-level hideWhen — collapse a whole subsection when its trigger
+    // field matches one of the values (e.g. Analytics tab on Disabled).
+    document.querySelectorAll('#reviewInlineEdit .ie-subsection[data-hide-when-key]').forEach(sub => {
       const triggers = (sub.dataset.hideWhenValue || '').split('|');
-      const el = document.getElementById(`ieField-${key}`);
-      if (!el) return;
-      // Read current value depending on control type.
-      let v = '';
-      if (el.tagName === 'SELECT' || el.tagName === 'INPUT') v = el.value;
-      else if (el.classList.contains('toggle')) v = el.classList.contains('off') ? 'off' : 'on';
-      else if (el.dataset.value != null) v = el.dataset.value; // radio-cards / segmented / schedule
-      sub.style.display = triggers.includes(v) ? 'none' : '';
+      sub.style.display = triggers.includes(ieFieldValue(sub.dataset.hideWhenKey)) ? 'none' : '';
+    });
+    // Field-level showWhen — show a single field only when its trigger field
+    // matches (e.g. Backup "External storage" shows only when Type = External).
+    document.querySelectorAll('#reviewInlineEdit .ie-cond[data-show-when-key]').forEach(cell => {
+      const wanted = (cell.dataset.showWhenValue || '').split('|');
+      cell.style.display = wanted.includes(ieFieldValue(cell.dataset.showWhenKey)) ? '' : 'none';
     });
   };
   window.ieRefreshRiskyWarning = function () {
@@ -5284,6 +5462,217 @@
     if (document.getElementById('reviewOverlay')?.classList.contains('open')) closeReviewModal();
     else if (document.getElementById('modalOverlay')?.classList.contains('open')) closeModal();
   });
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // Schedule picker + day/time grid (ported from single-edit / camera/edit.html)
+  // Adapted to the bulk schedule pill: `.es-schedule` trigger, `.es-schedule-
+  // label`, `data-key`, `data-value`. Picking a schedule / saving the grid
+  // updates the pill's data-value + label and marks it touched so the bulk
+  // diff-apply, risky-warning, and hideWhen passes all see the change.
+  // ═══════════════════════════════════════════════════════════════════════
+  const SCHED_DAYS = [
+    { key: 'mon', label: 'Mon' }, { key: 'tue', label: 'Tue' }, { key: 'wed', label: 'Wed' },
+    { key: 'thu', label: 'Thu' }, { key: 'fri', label: 'Fri' }, { key: 'sat', label: 'Sat' },
+    { key: 'sun', label: 'Sun' },
+  ];
+  const schedStates = new Map(); // keyed by trigger data-key
+  let schedActiveTrigger = null;
+  let schedDraft = null;
+
+  function defaultSchedState() {
+    return SCHED_DAYS.reduce((acc, d) => { acc[d.key] = { enabled: true, startMin: 0, endMin: 1440 }; return acc; }, {});
+  }
+  function schedFormatTime(mins) {
+    const m = ((mins % 1440) + 1440) % 1440;
+    const h24 = Math.floor(m / 60), mm = m % 60;
+    const ampm = h24 < 12 ? 'AM' : 'PM';
+    let h12 = h24 % 12; if (h12 === 0) h12 = 12;
+    return `${String(h12).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${ampm}`;
+  }
+  function renderScheduleHours() {
+    const host = document.getElementById('schedHours');
+    const labels = [];
+    for (let h = 0; h <= 24; h++) {
+      labels.push(h === 0 || h === 24 ? '12 AM' : h === 12 ? '12 PM' : h < 12 ? `${h} AM` : `${h - 12} PM`);
+    }
+    host.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+  }
+  function renderScheduleRows() {
+    const host = document.getElementById('schedRows');
+    host.innerHTML = SCHED_DAYS.map(d => {
+      const s = schedDraft[d.key];
+      const ratio = (s.endMin - s.startMin) / 1440;
+      const label = `${schedFormatTime(s.startMin)} - ${schedFormatTime(s.endMin)}`;
+      return `<div class="sched-row${s.enabled ? '' : ' disabled'}" data-day="${d.key}">` +
+          `<button class="toggle${s.enabled ? '' : ' off'}" onclick="toggleScheduleDay('${d.key}')" aria-label="Toggle ${d.label}"></button>` +
+          `<div class="sched-day-label">${d.label}</div>` +
+          `<div class="sched-track-wrap" data-day="${d.key}" onmousedown="onScheduleTrackMouseDown(event, '${d.key}')">` +
+            `<div class="sched-track"><div class="sched-fill" style="width:${(ratio*100).toFixed(3)}%">${label}</div></div>` +
+            `<div class="sched-cursor" data-cursor><div class="sched-cursor-label" data-cursor-label></div></div>` +
+          `</div></div>`;
+    }).join('');
+  }
+  window.toggleScheduleDay = function (key) { schedDraft[key].enabled = !schedDraft[key].enabled; renderScheduleRows(); };
+  function trackPointToMins(track, clientX) {
+    const rect = track.getBoundingClientRect();
+    return Math.round(Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)) * 1440);
+  }
+  let schedDragging = null;
+  window.onScheduleTrackMouseDown = function (e, day) {
+    if (!schedDraft[day].enabled) return;
+    schedDragging = { day, wrapEl: e.currentTarget };
+    updateScheduleDrag(e.clientX);
+    document.addEventListener('mousemove', onSchedDragMove);
+    document.addEventListener('mouseup', onSchedDragUp);
+  };
+  function onSchedDragMove(e) { if (schedDragging) updateScheduleDrag(e.clientX); }
+  function onSchedDragUp() {
+    schedDragging = null;
+    document.removeEventListener('mousemove', onSchedDragMove);
+    document.removeEventListener('mouseup', onSchedDragUp);
+    document.querySelectorAll('.sched-cursor').forEach(c => c.classList.remove('show'));
+  }
+  function updateScheduleDrag(clientX) {
+    if (!schedDragging) return;
+    const { day, wrapEl } = schedDragging;
+    const mins = Math.max(1, trackPointToMins(wrapEl, clientX));
+    schedDraft[day].endMin = mins;
+    const fill = wrapEl.querySelector('.sched-fill');
+    const cursor = wrapEl.querySelector('.sched-cursor');
+    const cursorLabel = wrapEl.querySelector('[data-cursor-label]');
+    const ratio = (mins - schedDraft[day].startMin) / 1440;
+    fill.style.width = (ratio * 100).toFixed(3) + '%';
+    fill.textContent = `${schedFormatTime(schedDraft[day].startMin)} - ${schedFormatTime(mins)}`;
+    cursor.classList.add('show');
+    cursor.style.left = (ratio * 100).toFixed(3) + '%';
+    cursorLabel.textContent = schedFormatTime(mins);
+  }
+
+  const SAVED_SCHEDULES = ['Untitled schedule', 'LG Demo Cycle', 'Untitled schedule', 'Cleaning', 'My alert group schedule'];
+  let schedPickerTrigger = null;
+
+  window.openSchedulePicker = function (triggerEl) {
+    closeSchedulePicker();
+    schedPickerTrigger = triggerEl;
+    const currentLabel = triggerEl.querySelector('.es-schedule-label')?.textContent?.trim() || 'All times';
+    const pop = document.createElement('div');
+    pop.className = 'sched-picker';
+    pop.id = 'schedPicker';
+    const itemRow = (name) => `<button type="button" class="sched-picker-item${name === currentLabel ? ' selected' : ''}" onclick="pickSchedule(this, '${name.replace(/'/g, "\\'")}')">${name}</button>`;
+    pop.innerHTML = `
+      <input type="text" class="sched-picker-search" placeholder="Search schedules…" oninput="filterSchedulePicker(this.value)">
+      <div class="sched-picker-list" id="schedPickerList">
+        ${itemRow('All times')}
+        ${SAVED_SCHEDULES.map(itemRow).join('')}
+        <div class="sched-picker-divider"></div>
+        <button type="button" class="sched-picker-item accent" onclick="openScheduleFromPicker()"><i class="lic lic-calendar lic-14"></i> custom schedule</button>
+        <button type="button" class="sched-picker-item accent" onclick="openScheduleFromPicker()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Schedule</button>
+      </div>`;
+    document.body.appendChild(pop);
+    const r = triggerEl.getBoundingClientRect();
+    pop.style.left = `${r.left}px`;
+    let top = r.bottom + 6;
+    if (top + pop.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - pop.offsetHeight - 6);
+    pop.style.top = `${top}px`;
+    pop.querySelector('.sched-picker-search')?.focus();
+    setTimeout(() => {
+      document.addEventListener('click', _schedPickerOutside);
+      document.addEventListener('keydown', _schedPickerEsc);
+    }, 0);
+  };
+  function _schedPickerOutside(e) {
+    const pop = document.getElementById('schedPicker');
+    if (!pop) return;
+    if (!pop.contains(e.target) && e.target !== schedPickerTrigger && !schedPickerTrigger?.contains(e.target)) closeSchedulePicker();
+  }
+  function _schedPickerEsc(e) { if (e.key === 'Escape') closeSchedulePicker(); }
+  function closeSchedulePicker() {
+    const pop = document.getElementById('schedPicker');
+    if (pop) pop.remove();
+    document.removeEventListener('click', _schedPickerOutside);
+    document.removeEventListener('keydown', _schedPickerEsc);
+  }
+  window.filterSchedulePicker = function (q) {
+    const term = q.trim().toLowerCase();
+    document.querySelectorAll('#schedPickerList .sched-picker-item:not(.accent)').forEach(it => {
+      it.classList.toggle('hidden-by-search', term && !it.textContent.toLowerCase().includes(term));
+    });
+  };
+  window.pickSchedule = function (itemEl, name) {
+    if (!schedPickerTrigger) return;
+    const t = schedPickerTrigger;
+    const labelEl = t.querySelector('.es-schedule-label');
+    const daysEl = t.querySelector('.schedule-field-days');
+    if (daysEl) daysEl.remove();
+    if (name === 'All times') schedStates.delete(t.dataset.key);
+    if (labelEl) labelEl.textContent = name;
+    t.dataset.value = name;
+    t.dataset.touched = '1';
+    closeSchedulePicker();
+    ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
+  };
+  window.openScheduleFromPicker = function () {
+    const trigger = schedPickerTrigger;
+    closeSchedulePicker();
+    if (trigger) openScheduleField(trigger);
+  };
+  function openScheduleField(triggerEl) {
+    schedActiveTrigger = triggerEl;
+    const stored = schedStates.get(triggerEl.dataset.key);
+    schedDraft = stored ? JSON.parse(JSON.stringify(stored)) : defaultSchedState();
+    const subtitle = triggerEl.closest('.es-field')?.querySelector('.es-field-label')?.textContent?.trim() || 'Custom schedule';
+    document.getElementById('schedSubtitle').textContent = subtitle;
+    renderScheduleHours();
+    renderScheduleRows();
+    document.getElementById('schedBackdrop').classList.add('show');
+  }
+  window.closeScheduleModal = function () {
+    document.getElementById('schedBackdrop').classList.remove('show');
+    schedActiveTrigger = null; schedDraft = null;
+  };
+  // Update the pill label + day-strip from a saved schedule state.
+  function renderScheduleSummary(triggerEl, state) {
+    const labelEl = triggerEl.querySelector('.es-schedule-label');
+    let daysEl = triggerEl.querySelector('.schedule-field-days');
+    const enabled = SCHED_DAYS.filter(d => state[d.key].enabled);
+    const allDefault = enabled.length === 7 && enabled.every(d => state[d.key].startMin === 0 && state[d.key].endMin === 1440);
+    if (allDefault) {
+      if (daysEl) daysEl.remove();
+      labelEl.textContent = 'All times';
+      triggerEl.dataset.value = 'All times';
+      return;
+    }
+    if (!daysEl) {
+      daysEl = document.createElement('span');
+      daysEl.className = 'schedule-field-days';
+      triggerEl.insertBefore(daysEl, labelEl);
+    }
+    daysEl.innerHTML = SCHED_DAYS.map(d => `<span class="schedule-field-day${state[d.key].enabled ? ' active' : ''}" title="${d.label}">${d.label[0]}</span>`).join('');
+    let txt;
+    if (!enabled.length) txt = 'Off';
+    else {
+      const ranges = new Set(enabled.map(d => `${state[d.key].startMin}-${state[d.key].endMin}`));
+      if (ranges.size === 1) {
+        const [sm, em] = [...ranges][0].split('-').map(Number);
+        txt = (sm === 0 && em === 1440) ? 'All day' : `${schedFormatTime(sm)} – ${schedFormatTime(em)}`;
+      } else txt = 'Varied';
+    }
+    labelEl.textContent = txt;
+    triggerEl.dataset.value = 'Custom';
+  }
+  window.saveSchedule = function () {
+    if (schedActiveTrigger) {
+      schedStates.set(schedActiveTrigger.dataset.key, schedDraft);
+      renderScheduleSummary(schedActiveTrigger, schedDraft);
+      schedActiveTrigger.dataset.touched = '1';
+    }
+    document.getElementById('schedBackdrop').classList.remove('show');
+    schedActiveTrigger = null; schedDraft = null;
+    ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
+  };
+  window.resetSchedule = function () { schedDraft = defaultSchedState(); renderScheduleRows(); };
 
   // Initial render. updateBar() runs second so the floating selection bar
   // reflects the pre-seeded 2-camera state on landing (matches the screenshot).
