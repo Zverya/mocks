@@ -57,12 +57,13 @@
   // ── App switcher (top-of-sidebar grid icon) ──────────────────────────────
   // Three-tile popover that opens on click. VMS+ is the current app (we're
   // looking at it), Operation Center stays internal, and Partner portal
-  // opens in a new tab — that's a separate prototype handled in another
-  // session and lives on a different URL.
+  // opens in a new tab — it's a separate prototype that lives in this same
+  // repo under /lumana-portal/ (relative path works on localhost and the
+  // workers.dev deploy alike).
   const APP_SWITCHER = [
     { key: 'vms',    label: 'VMS+',             icon: 'lic-camera',      href: '/camera/bulk-edit.html', target: '_self',  active: true },
     { key: 'opcen',  label: 'Operation Center', icon: 'lic-shield',      href: '#operation-center',      target: '_self' },
-    { key: 'partner',label: 'Partner portal',   icon: 'lic-shield-star', href: '#partner-portal',        target: '_blank' },
+    { key: 'partner',label: 'Partner portal',   icon: 'lic-shield-star', href: '/lumana-portal/',        target: '_blank' },
   ];
 
   function appSwitcherTile(app) {
