@@ -3185,13 +3185,10 @@
     // storage, or Live view. Most fields here are flagged `risky` because
     // they touch the camera firmware and behavior is vendor-specific — what
     // works on one model may not work on another in the selected set.
-    { label: 'Camera', subsections: [
-      // Action row that mirrors single-edit's camapi-streams pair — Camera VPN
-      // first, Lumana optimized below, each with its own subtext. No icons —
-      // the bulk action context already implies these are global actions.
+    { label: 'Camera API', subsections: [
+      // Action row — Lumana optimized only. (Camera VPN is a per-device tunnel
+      // that doesn't make sense as a bulk action, so it's omitted here.)
       { label: '', cols: [
-        { key: 'cameraVpn',       label: '', type: 'action-link', actionLabel: 'Camera VPN', href: '#camera-vpn',
-          help: "Opens a secure tunnel to the camera's native admin UI for direct device configuration." },
         { key: 'lumanaOptimized', label: '', type: 'action',      actionLabel: 'Lumana optimized',
           help: 'Resets stream parameters to recommended values (later edits stay).' },
       ]},
@@ -3211,7 +3208,6 @@
           risky: true,
           riskyHelp: 'Older cameras may not support H.265 or MJPEG. Applying an unsupported codec across the selection will break Live view on those cameras.' },
         { key: 'mainAudio',       label: 'Audio',          type: 'bool', default: true },
-        { key: 'mainUrl',         label: 'URL',            type: 'readonly-link', default: '/Streaming/Channels/101' },
       ]},
       { label: 'Sub stream', cols: [
         // Sub stream resolution opts match single-edit's main stream list
@@ -3228,7 +3224,6 @@
           risky: true,
           riskyHelp: 'Older cameras may not support H.265. Applying an unsupported codec across the selection will break Live view on those cameras.' },
         { key: 'subAudio',        label: 'Audio',          type: 'bool', default: false },
-        { key: 'subUrl',          label: 'URL',            type: 'readonly-link', default: '/Streaming/Channels/102' },
       ]},
       // Image — full parity with single-edit's camapi-image panel. Each
       // subsection mirrors edit.html's subsection titles. Mode-style fields
@@ -4219,7 +4214,7 @@
     const text = document.getElementById('footerNoteText');
     if (!note || !text) return;
     const grp = REVIEW_GROUPS[activeReviewTab];
-    if (grp?.label === 'Camera') {
+    if (grp?.label === 'Camera API') {
       text.textContent = "Settings are written via the camera's configuration API. Devices without the API are dimmed and skipped on Save.";
       note.classList.add('open');
     } else {
@@ -4762,7 +4757,7 @@
 
     // Camera tab gates rows on API support. Count + surface as a warning chip
     // so reviewers see at a glance how many cameras will be skipped on Save.
-    const isCameraTab = activeGroup?.label === 'Camera';
+    const isCameraTab = activeGroup?.label === 'Camera API';
     const noApiCount = isCameraTab
       ? cams.filter(c => getEffective(c.id).hasApi === false).length
       : 0;
@@ -4907,7 +4902,7 @@
     // that surfaces the device specs popover (firmware, model, MAC, etc.).
     // Lives outside the field columns so reviewers can call up the spec
     // sheet without leaving the bulk comparison view.
-    const isCameraHead = activeGroup?.label === 'Camera';
+    const isCameraHead = activeGroup?.label === 'Camera API';
     if (isCameraHead) {
       row1 += `<th class="review-edit-cell" rowspan="2">Hardware</th>`;
     }
@@ -4957,7 +4952,7 @@
         // cameras still appear in the table but their data cells are dimmed
         // and locked to a "Not supported" placeholder so reviewers can see
         // exactly which devices will be skipped on Save.
-        const isCameraTab = activeGroup?.label === 'Camera';
+        const isCameraTab = activeGroup?.label === 'Camera API';
         const camNoApi = isCameraTab && s.hasApi === false;
         const rowCls = camNoApi ? ' class="row-disabled"' : '';
         // Per-row checkbox cell — picks whether this camera receives edits.
