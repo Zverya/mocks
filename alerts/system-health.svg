@@ -1,0 +1,557 @@
+<svg width="1328" height="1100" viewBox="0 0 1328 1100" xmlns="http://www.w3.org/2000/svg" font-family="Satoshi, Inter, -apple-system, sans-serif" fill="#101828">
+  <title>System health page</title>
+
+  <!-- Page background -->
+  <rect width="1328" height="1100" fill="#F9FAFB"/>
+
+  <!-- ============================================================
+       TABS STRIP (h=40, y=0..40)
+       ============================================================ -->
+  <g id="tabs">
+    <line x1="0" y1="40" x2="1328" y2="40" stroke="#EAECF0"/>
+    <text x="14" y="26" font-size="14" font-weight="500" fill="#667085">Events</text>
+    <!-- System health (active) -->
+    <text x="89" y="26" font-size="14" font-weight="500" fill="#101828">System health</text>
+    <rect x="187" y="15" width="20" height="18" rx="9" fill="#FEE2E2"/>
+    <text x="197" y="27" font-size="11" font-weight="600" fill="#991B1B" text-anchor="middle">4</text>
+    <line x1="78" y1="40" x2="217" y2="40" stroke="#4367F6" stroke-width="2"/>
+    <text x="234" y="26" font-size="14" font-weight="500" fill="#667085">Saved alerts</text>
+  </g>
+
+  <!-- ============================================================
+       STAT TILES (5 tiles, h=84, y=64..148, gap=12)
+       ============================================================ -->
+  <g id="stats" transform="translate(0,64)">
+    <!-- Tile width = (1328 - 12*4) / 5 = 256 -->
+
+    <!-- Devices online -->
+    <g id="stat-online">
+      <rect x="0" y="0" width="256" height="84" rx="8" fill="#FFFFFF" stroke="#EAECF0"/>
+      <text x="16" y="26" font-size="11" font-weight="600" fill="#98A2B3" letter-spacing="0.5">DEVICES ONLINE</text>
+      <text x="16" y="58" font-size="28" font-weight="700" fill="#101828">28<tspan font-size="13" font-weight="500" fill="#667085"> / 30</tspan></text>
+      <text x="16" y="74" font-size="11" fill="#667085">1 offline · 1 unreachable</text>
+    </g>
+
+    <!-- Firing alerts (crit) -->
+    <g id="stat-firing" transform="translate(268,0)">
+      <rect x="0" y="0" width="256" height="84" rx="8" fill="#FFFFFF" stroke="rgba(220,38,38,0.25)"/>
+      <text x="16" y="26" font-size="11" font-weight="600" fill="#98A2B3" letter-spacing="0.5">FIRING ALERTS</text>
+      <text x="16" y="58" font-size="28" font-weight="700" fill="#DC2626">4</text>
+      <text x="16" y="74" font-size="11" fill="#DC2626">▲ 2 in last hour</text>
+    </g>
+
+    <!-- Acknowledged -->
+    <g id="stat-acked" transform="translate(536,0)">
+      <rect x="0" y="0" width="256" height="84" rx="8" fill="#FFFFFF" stroke="#EAECF0"/>
+      <text x="16" y="26" font-size="11" font-weight="600" fill="#98A2B3" letter-spacing="0.5">ACKNOWLEDGED</text>
+      <text x="16" y="58" font-size="28" font-weight="700" fill="#344054">2</text>
+      <text x="16" y="74" font-size="11" fill="#667085">monitoring</text>
+    </g>
+
+    <!-- Avg CPU (warn) -->
+    <g id="stat-cpu" transform="translate(804,0)">
+      <rect x="0" y="0" width="256" height="84" rx="8" fill="#FFFFFF" stroke="rgba(217,119,6,0.25)"/>
+      <text x="16" y="26" font-size="11" font-weight="600" fill="#98A2B3" letter-spacing="0.5">AVG CPU (FLEET)</text>
+      <text x="16" y="58" font-size="28" font-weight="700" fill="#D97706">47<tspan font-size="13" font-weight="500" fill="#667085">%</tspan></text>
+      <text x="16" y="74" font-size="11" fill="#92400E">▲ 8% vs 24h avg</text>
+    </g>
+
+    <!-- Avg temperature -->
+    <g id="stat-temp" transform="translate(1072,0)">
+      <rect x="0" y="0" width="256" height="84" rx="8" fill="#FFFFFF" stroke="#EAECF0"/>
+      <text x="16" y="26" font-size="11" font-weight="600" fill="#98A2B3" letter-spacing="0.5">AVG TEMPERATURE</text>
+      <text x="16" y="58" font-size="28" font-weight="700" fill="#101828">38<tspan font-size="13" font-weight="500" fill="#667085">°C</tspan></text>
+      <text x="16" y="74" font-size="11" fill="#667085">— stable</text>
+    </g>
+  </g>
+
+  <!-- ============================================================
+       ACTIVE ALERTS  (h≈262, y=172..434)
+       ============================================================ -->
+  <g id="active-alerts" transform="translate(0,172)">
+    <!-- Section head (h=32) -->
+    <text x="0" y="20" font-size="14" font-weight="600" fill="#101828">Active alerts</text>
+    <rect x="92" y="6" width="22" height="18" rx="9" fill="#F9FAFB"/>
+    <text x="103" y="20" font-size="11" font-weight="600" fill="#667085" text-anchor="middle">4</text>
+    <!-- Acknowledge all button -->
+    <rect x="1218" y="-2" width="110" height="32" rx="6" fill="#FFFFFF" stroke="#D0D5DD"/>
+    <text x="1273" y="20" font-size="14" font-weight="500" fill="#344054" text-anchor="middle">Acknowledge all</text>
+
+    <!-- Alert list card -->
+    <g id="alert-list" transform="translate(0,44)">
+      <rect x="0" y="0" width="1328" height="220" rx="8" fill="#FFFFFF" stroke="#EAECF0"/>
+
+      <!-- Row 1: CAM-7 temp critical (error) -->
+      <g id="row-1">
+        <line x1="0" y1="55" x2="1328" y2="55" stroke="#EAECF0"/>
+        <!-- Severity icon -->
+        <circle cx="32" cy="27" r="14" fill="#FECACA"/>
+        <circle cx="32" cy="27" r="6.5" fill="none" stroke="#991B1B" stroke-width="1.6"/>
+        <line x1="32" y1="23" x2="32" y2="29" stroke="#991B1B" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="32" y1="31" x2="32" y2="31.4" stroke="#991B1B" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- Title + source -->
+        <text x="60" y="22" font-size="13" font-weight="600" fill="#101828">Camera temperature critical</text>
+        <text x="60" y="40" font-size="11" fill="#667085">CAM-7 · Lumana Demo (Unit 204)</text>
+        <!-- Mini sparkline (160 × 36) -->
+        <rect x="752" y="9" width="160" height="36" rx="4" fill="#FEE2E2" stroke="#EAECF0"/>
+        <line x1="754" y1="22" x2="910" y2="22" stroke="#B45309" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+        <path d="M756 36 L772 35 L788 34 L808 32 L828 28 L850 22 L868 16 L886 11 L904 7 L910 6"
+              stroke="#DC2626" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="850" cy="22" r="4" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="850" cy="22" r="2" fill="#DC2626"/>
+        <circle cx="910" cy="6" r="2" fill="#DC2626"/>
+        <!-- Value -->
+        <text x="952" y="32" font-size="22" font-weight="700" fill="#991B1B" text-anchor="end">72<tspan font-size="12" font-weight="600" fill="#667085">°C</tspan></text>
+        <!-- Time -->
+        <text x="970" y="32" font-size="11" fill="#667085">10:01 AM IDT</text>
+        <!-- Actions: Ack (primary), Pin, More -->
+        <rect x="1248" y="9" width="28" height="28" rx="4" fill="#4367F6"/>
+        <path d="M1257 23l4 4 8-8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="1280" y="9" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <path d="M1294 16s4 4 4 7c0 0-2 0-4 2-2-2-4-2-4-2 0-3 4-7 4-7zM1294 25v6" stroke="#667085" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <rect x="1311" y="9" width="14" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <circle cx="1318" cy="18" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="23" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="28" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- Row 2: CPU 91% (alert) -->
+      <g id="row-2" transform="translate(0,55)">
+        <line x1="0" y1="55" x2="1328" y2="55" stroke="#EAECF0"/>
+        <circle cx="32" cy="27" r="14" fill="#FFE9C4"/>
+        <path d="M32 18l8 14h-16z" fill="none" stroke="#92400E" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="32" y1="23" x2="32" y2="28" stroke="#92400E" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="60" y="22" font-size="13" font-weight="600" fill="#101828">CPU utilization high</text>
+        <text x="60" y="40" font-size="11" fill="#667085">NVR-04 · Lumana Retail (20 S Santa Cruz)</text>
+        <rect x="752" y="9" width="160" height="36" rx="4" fill="rgba(217,119,6,0.10)" stroke="#EAECF0"/>
+        <line x1="754" y1="22" x2="910" y2="22" stroke="#B45309" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+        <path d="M756 32 L770 31 L784 30 L798 31 L812 28 L826 24 L842 19 L860 15 L880 11 L900 8 L910 7"
+              stroke="#D97706" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="812" cy="22" r="4" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="812" cy="22" r="2" fill="#DC2626"/>
+        <circle cx="910" cy="7" r="2" fill="#D97706"/>
+        <text x="952" y="32" font-size="22" font-weight="700" fill="#92400E" text-anchor="end">91<tspan font-size="12" font-weight="600" fill="#667085">%</tspan></text>
+        <text x="970" y="32" font-size="11" fill="#667085">10:13 AM IDT</text>
+        <rect x="1248" y="9" width="28" height="28" rx="4" fill="#4367F6"/>
+        <path d="M1257 23l4 4 8-8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="1280" y="9" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <path d="M1294 16s4 4 4 7c0 0-2 0-4 2-2-2-4-2-4-2 0-3 4-7 4-7zM1294 25v6" stroke="#667085" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <rect x="1311" y="9" width="14" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <circle cx="1318" cy="18" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="23" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="28" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- Row 3: RAM 87% (alert, step) -->
+      <g id="row-3" transform="translate(0,110)">
+        <line x1="0" y1="55" x2="1328" y2="55" stroke="#EAECF0"/>
+        <circle cx="32" cy="27" r="14" fill="#FFE9C4"/>
+        <path d="M32 18l8 14h-16z" fill="none" stroke="#92400E" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="32" y1="23" x2="32" y2="28" stroke="#92400E" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="60" y="22" font-size="13" font-weight="600" fill="#101828">RAM usage high</text>
+        <text x="60" y="40" font-size="11" fill="#667085">NVR-04 · Lumana Retail (20 S Santa Cruz)</text>
+        <rect x="752" y="9" width="160" height="36" rx="4" fill="rgba(217,119,6,0.10)" stroke="#EAECF0"/>
+        <line x1="754" y1="22" x2="910" y2="22" stroke="#B45309" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+        <path d="M756 30 L800 30 L800 18 L856 18 L856 10 L910 10"
+              stroke="#D97706" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="800" cy="18" r="4" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="800" cy="18" r="2" fill="#DC2626"/>
+        <circle cx="910" cy="10" r="2" fill="#D97706"/>
+        <text x="952" y="32" font-size="22" font-weight="700" fill="#92400E" text-anchor="end">87<tspan font-size="12" font-weight="600" fill="#667085">%</tspan></text>
+        <text x="970" y="32" font-size="11" fill="#667085">9:59 AM IDT</text>
+        <rect x="1248" y="9" width="28" height="28" rx="4" fill="#4367F6"/>
+        <path d="M1257 23l4 4 8-8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="1280" y="9" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <path d="M1294 16s4 4 4 7c0 0-2 0-4 2-2-2-4-2-4-2 0-3 4-7 4-7zM1294 25v6" stroke="#667085" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <rect x="1311" y="9" width="14" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <circle cx="1318" cy="18" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="23" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="28" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- Row 4: Storage 88% (alert, gradual rise) -->
+      <g id="row-4" transform="translate(0,165)">
+        <circle cx="32" cy="27" r="14" fill="#FFE9C4"/>
+        <path d="M32 18l8 14h-16z" fill="none" stroke="#92400E" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="32" y1="23" x2="32" y2="28" stroke="#92400E" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="60" y="22" font-size="13" font-weight="600" fill="#101828">Storage disk filling up</text>
+        <text x="60" y="40" font-size="11" fill="#667085">NVR-02 · Lumana Demo (Unit 204)</text>
+        <rect x="752" y="9" width="160" height="36" rx="4" fill="rgba(217,119,6,0.10)" stroke="#EAECF0"/>
+        <line x1="754" y1="22" x2="910" y2="22" stroke="#B45309" stroke-width="1" stroke-dasharray="4 3" opacity="0.5"/>
+        <path d="M756 26 L774 25 L792 23 L810 21 L828 19 L846 17 L864 15 L882 12 L900 10 L910 9"
+              stroke="#D97706" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="846" cy="17" r="4" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="846" cy="17" r="2" fill="#DC2626"/>
+        <circle cx="910" cy="9" r="2" fill="#D97706"/>
+        <text x="952" y="32" font-size="22" font-weight="700" fill="#92400E" text-anchor="end">88<tspan font-size="12" font-weight="600" fill="#667085">%</tspan></text>
+        <text x="970" y="32" font-size="11" fill="#667085">10:09 AM IDT</text>
+        <rect x="1248" y="9" width="28" height="28" rx="4" fill="#4367F6"/>
+        <path d="M1257 23l4 4 8-8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="1280" y="9" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <path d="M1294 16s4 4 4 7c0 0-2 0-4 2-2-2-4-2-4-2 0-3 4-7 4-7zM1294 25v6" stroke="#667085" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <rect x="1311" y="9" width="14" height="28" rx="4" fill="#FFFFFF" stroke="#EAECF0"/>
+        <circle cx="1318" cy="18" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="23" r="1.4" fill="#667085"/>
+        <circle cx="1318" cy="28" r="1.4" fill="#667085"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============================================================
+       DEVICES (h=600, y=458..)
+       ============================================================ -->
+  <g id="devices" transform="translate(0,458)">
+    <!-- Section head -->
+    <text x="0" y="20" font-size="14" font-weight="600" fill="#101828">Devices</text>
+    <rect x="62" y="6" width="28" height="18" rx="9" fill="#F9FAFB"/>
+    <text x="76" y="20" font-size="11" font-weight="600" fill="#667085" text-anchor="middle">10</text>
+    <!-- Filter buttons -->
+    <rect x="1124" y="-2" width="100" height="32" rx="6" fill="#FFFFFF" stroke="#EAECF0"/>
+    <text x="1136" y="20" font-size="14" font-weight="500" fill="#344054">All locations</text>
+    <path d="M1212 13l4 4 4-4" stroke="#98A2B3" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <rect x="1232" y="-2" width="96" height="32" rx="6" fill="#FFFFFF" stroke="#EAECF0"/>
+    <text x="1244" y="20" font-size="14" font-weight="500" fill="#344054">All statuses</text>
+    <path d="M1316 13l4 4 4-4" stroke="#98A2B3" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+
+    <!-- Table card -->
+    <g id="table" transform="translate(0,44)">
+      <rect x="0" y="0" width="1328" height="556" rx="8" fill="#FFFFFF" stroke="#EAECF0"/>
+
+      <!-- THEAD (h=40) -->
+      <g id="thead">
+        <rect x="0" y="0" width="1328" height="40" rx="8" fill="#FAFBFC"/>
+        <line x1="0" y1="40" x2="1328" y2="40" stroke="#EAECF0"/>
+        <text x="16" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">DEVICE</text>
+        <text x="180" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">LOCATION</text>
+        <text x="396" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">STATUS</text>
+        <text x="502" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">CPU</text>
+        <text x="660" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">RAM</text>
+        <text x="818" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">STORAGE</text>
+        <text x="976" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">TEMP</text>
+        <text x="1134" y="25" font-size="10" font-weight="600" fill="#667085" letter-spacing="0.6">LAST CHECK</text>
+      </g>
+
+      <!--
+        Each tbody row is 51px tall, total 10 × 51 = 510 (table card 40 + 510 = 550)
+
+        Cell layout per metric col (CPU/RAM/Storage/Temp):
+          x_col base    spark x (col + 0)   value x (col + 80)
+          CPU:    498            498             580
+          RAM:    656            656             738
+          Storage:814            814             896
+          Temp:   972            972            1054
+
+        Mini sparkline = 70 × 22, rounded 3, tinted bg by sev
+      -->
+
+      <!-- ====== ROW TEMPLATES (sparkline path "shapes" reused) ====== -->
+      <!--   "ok-flat":    M2 13 L14 13 L26 12 L38 13 L50 12 L62 13 L68 13 -->
+      <!--   "ok-rise":    M2 16 L14 15 L26 14 L38 13 L50 12 L62 11 L68 11 -->
+      <!--   "warn-rise":  M2 17 L14 16 L26 14 L38 12 L50 9  L62 6  L68 5  (with breach dot at ~38 12) -->
+      <!--   "crit-spike": M2 18 L14 18 L26 17 L38 14 L50 9  L62 5  L68 3  (with breach dot at ~50 9) -->
+
+      <!-- ROW 1: NVR-01 ok / 42% / 38% / 71% / 36°C -->
+      <g transform="translate(0,40)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#22C55E"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-01</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Retail · 20 S Santa Cruz</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#DCFCE7"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#14532D" text-anchor="middle">Healthy</text>
+        <!-- CPU 42% ok -->
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 27 L514 26 L528 27 L542 25 L556 26 L566 25" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="25" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">42<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <!-- RAM 38% ok -->
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 28 L672 27 L686 28 L700 27 L714 26 L724 26" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="26" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">38<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <!-- Storage 71% ok -->
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 22 L830 22 L844 21 L858 20 L872 19 L882 18" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="18" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">71<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <!-- Temp 36°C ok -->
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 26 L988 25 L1002 26 L1016 25 L1030 26 L1040 25" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="25" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">36<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 2: NVR-02 warn / 51 / 44 / 88* / 42 -->
+      <g transform="translate(0,91)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#D97706"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-02</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#FFE9C4"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#92400E" text-anchor="middle">Warning</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 25 L514 24 L528 25 L542 24 L556 23 L566 24" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="24" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">51<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 26 L672 25 L686 26 L700 25 L714 25 L724 24" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="24" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">44<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+        <path d="M816 18 L830 16 L844 13 L858 11 L872 9 L882 7" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="7" r="1.6" fill="#D97706"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#92400E">88<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 24 L988 24 L1002 23 L1016 23 L1030 22 L1040 22" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="22" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">42<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 3: NVR-03 acked / 38 / 41 / 82* / 40 -->
+      <g transform="translate(0,142)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#818CF8"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-03</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#E0E7FF"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#1E3A8A" text-anchor="middle">Acked</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 26 L514 26 L528 25 L542 26 L556 25 L566 25" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="25" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">38<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 26 L672 25 L686 26 L700 25 L714 26 L724 25" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="25" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">41<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(129,140,248,0.10)"/>
+        <path d="M816 13 L830 13 L844 12 L858 12 L872 11 L882 11" stroke="#818CF8" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="11" r="1.6" fill="#818CF8"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#1E3A8A">82<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 25 L988 24 L1002 25 L1016 24 L1030 24 L1040 23" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="23" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">40<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 4: NVR-04 crit / 91* / 87* / 64 / 49 -->
+      <g transform="translate(0,193)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#DC2626"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-04</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Retail · 20 S Santa Cruz</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#FECACA"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#991B1B" text-anchor="middle">Critical</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+        <path d="M500 18 L514 17 L528 14 L542 11 L556 8 L566 6" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="528" cy="14" r="2.2" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="528" cy="14" r="1.4" fill="#DC2626"/>
+        <circle cx="566" cy="6" r="1.6" fill="#D97706"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#92400E">91<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+        <path d="M658 19 L686 19 L686 13 L714 13 L714 8 L724 8" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="686" cy="13" r="2.2" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="686" cy="13" r="1.4" fill="#DC2626"/>
+        <circle cx="724" cy="8" r="1.6" fill="#D97706"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#92400E">87<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 24 L830 22 L844 21 L858 20 L872 19 L882 18" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="18" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">64<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 22 L988 22 L1002 21 L1016 21 L1030 20 L1040 20" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="20" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">49<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 5: NVR-05 ok / 35 / 33 / 58 / 35 -->
+      <g transform="translate(0,244)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#22C55E"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-05</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#DCFCE7"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#14532D" text-anchor="middle">Healthy</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 28 L514 27 L528 28 L542 27 L556 27 L566 26" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="26" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">35<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 28 L672 28 L686 27 L700 28 L714 27 L724 27" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="27" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">33<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 25 L830 24 L844 24 L858 23 L872 23 L882 22" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="22" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">58<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 26 L988 26 L1002 25 L1016 25 L1030 26 L1040 25" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="25" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">35<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 6: CAM-7 crit / — / — / — / 72*°C -->
+      <g transform="translate(0,295)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#DC2626"/>
+        <rect x="34" y="20" width="11" height="11" rx="2" fill="none" stroke="#667085" stroke-width="1"/>
+        <path d="M45 24l4-2v6l-4-2z" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">CAM-7</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#FECACA"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#991B1B" text-anchor="middle">Critical</text>
+        <text x="533" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="691" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="849" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(220,38,38,0.10)"/>
+        <path d="M974 22 L988 21 L1002 19 L1016 15 L1030 10 L1040 6" stroke="#DC2626" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1016" cy="15" r="2.2" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="1016" cy="15" r="1.4" fill="#DC2626"/>
+        <circle cx="1040" cy="6" r="1.6" fill="#DC2626"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#991B1B">72<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 7: CAM-12 offline (dimmed) -->
+      <g transform="translate(0,346)" opacity="0.55">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#98A2B3"/>
+        <rect x="34" y="20" width="11" height="11" rx="2" fill="none" stroke="#667085" stroke-width="1"/>
+        <path d="M45 24l4-2v6l-4-2z" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">CAM-12</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Retail · 20 S Santa Cruz</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#F3F4F6"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#667085" text-anchor="middle">Offline</text>
+        <text x="533" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="691" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="849" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="1007" y="31" font-size="13" fill="#98A2B3" font-style="italic">—</text>
+        <text x="1134" y="30" font-size="12" fill="#98A2B3">4h ago</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 8: NVR-06 ok / 41 / 47 / 53 / 34 -->
+      <g transform="translate(0,397)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#22C55E"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-06</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Retail · 20 S Santa Cruz</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#DCFCE7"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#14532D" text-anchor="middle">Healthy</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 26 L514 25 L528 26 L542 25 L556 25 L566 24" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="24" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">41<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 24 L672 24 L686 23 L700 23 L714 22 L724 22" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="22" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">47<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 26 L830 26 L844 25 L858 25 L872 24 L882 24" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="24" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">53<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 27 L988 26 L1002 27 L1016 26 L1030 27 L1040 26" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="26" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">34<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 9: NVR-07 ok / 39 / 36 / 67 / 38 -->
+      <g transform="translate(0,448)">
+        <line x1="0" y1="51" x2="1328" y2="51" stroke="#EAECF0"/>
+        <circle cx="20" cy="26" r="4" fill="#22C55E"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-07</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#DCFCE7"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#14532D" text-anchor="middle">Healthy</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M500 27 L514 27 L528 26 L542 27 L556 26 L566 26" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="566" cy="26" r="1.6" fill="#22C55E"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#101828">39<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 27 L672 27 L686 28 L700 27 L714 27 L724 26" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="26" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">36<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 23 L830 22 L844 22 L858 21 L872 20 L882 19" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="19" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">67<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 25 L988 24 L1002 25 L1016 24 L1030 25 L1040 24" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="24" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">38<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+      <!-- ROW 10: NVR-08 warn / 79* / 62 / 71 / 41 -->
+      <g transform="translate(0,499)">
+        <circle cx="20" cy="26" r="4" fill="#D97706"/>
+        <rect x="34" y="20" width="14" height="11" rx="1" fill="none" stroke="#667085" stroke-width="1"/>
+        <text x="56" y="30" font-size="13" font-weight="600" fill="#101828">NVR-08</text>
+        <text x="180" y="30" font-size="12" fill="#667085">Lumana Demo · Unit 204</text>
+        <rect x="392" y="18" width="64" height="20" rx="4" fill="#FFE9C4"/>
+        <text x="424" y="32" font-size="11" font-weight="600" fill="#92400E" text-anchor="middle">Warning</text>
+        <rect x="498" y="15" width="70" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+        <path d="M500 22 L514 20 L528 17 L542 13 L556 10 L566 8" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="542" cy="13" r="2.2" fill="rgba(220,38,38,0.18)"/>
+        <circle cx="542" cy="13" r="1.4" fill="#DC2626"/>
+        <circle cx="566" cy="8" r="1.6" fill="#D97706"/>
+        <text x="580" y="31" font-size="12" font-weight="600" fill="#92400E">79<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="656" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M658 19 L672 19 L686 18 L700 19 L714 18 L724 18" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="724" cy="18" r="1.6" fill="#22C55E"/>
+        <text x="738" y="31" font-size="12" font-weight="600" fill="#101828">62<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="814" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M816 22 L830 21 L844 20 L858 19 L872 18 L882 17" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="882" cy="17" r="1.6" fill="#22C55E"/>
+        <text x="896" y="31" font-size="12" font-weight="600" fill="#101828">71<tspan font-size="11" fill="#667085" font-weight="500">%</tspan></text>
+        <rect x="972" y="15" width="70" height="22" rx="3" fill="rgba(22,163,74,0.08)"/>
+        <path d="M974 23 L988 22 L1002 23 L1016 22 L1030 22 L1040 21" stroke="#22C55E" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="1040" cy="21" r="1.6" fill="#22C55E"/>
+        <text x="1054" y="31" font-size="12" font-weight="600" fill="#101828">41<tspan font-size="11" fill="#667085" font-weight="500">°C</tspan></text>
+        <text x="1134" y="30" font-size="12" fill="#667085">0:01</text>
+        <circle cx="1305" cy="20" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="26" r="1.4" fill="#667085"/>
+        <circle cx="1305" cy="32" r="1.4" fill="#667085"/>
+      </g>
+
+    </g>
+  </g>
+</svg>

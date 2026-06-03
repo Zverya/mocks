@@ -1,0 +1,224 @@
+<svg width="320" height="720" viewBox="0 0 320 720" xmlns="http://www.w3.org/2000/svg" font-family="Satoshi, Inter, -apple-system, sans-serif" font-size="13" fill="#101828">
+  <title>System health side panel</title>
+
+  <!-- ===== Panel background ===== -->
+  <rect x="0" y="0" width="320" height="720" fill="#FFFFFF"/>
+  <line x1="0" y1="0" x2="0" y2="720" stroke="#EAECF0" stroke-width="1"/>
+
+  <!-- ============================================================
+       HEADER  (h=50)
+       ============================================================ -->
+  <g id="hp-head">
+    <!-- Title icon (rounded square w/ chart glyph) -->
+    <rect x="16" y="13" width="24" height="24" rx="6" fill="#E1E6FA"/>
+    <path d="M22 25h3l2-6 3 12 2-6h4" stroke="#4367F6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+
+    <!-- Title text -->
+    <text x="48" y="30" font-size="14" font-weight="500" fill="#101828">System health</text>
+
+    <!-- Firing pill -->
+    <g id="firing-pill">
+      <rect x="148" y="17" width="56" height="18" rx="9" fill="#FEE2E2"/>
+      <text x="176" y="30" font-size="11" font-weight="600" fill="#991B1B" text-anchor="middle">4 firing</text>
+    </g>
+
+    <!-- Collapse chevron -->
+    <path d="M289 19l6 6-6 6" stroke="#667085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+    <line x1="0" y1="50" x2="320" y2="50" stroke="#EAECF0"/>
+  </g>
+
+  <!-- ============================================================
+       SUMMARY  (3 stats, h=70, y=50..120)
+       ============================================================ -->
+  <g id="hp-summary">
+    <line x1="106.67" y1="50" x2="106.67" y2="120" stroke="#EAECF0"/>
+    <line x1="213.33" y1="50" x2="213.33" y2="120" stroke="#EAECF0"/>
+
+    <!-- Online -->
+    <g id="stat-online">
+      <text x="16" y="69" font-size="10" font-weight="600" fill="#98A2B3" letter-spacing="0.5">ONLINE</text>
+      <text x="16" y="93" font-size="18" font-weight="700" fill="#101828">28<tspan font-size="13" fill="#667085" font-weight="500">/30</tspan></text>
+      <text x="16" y="111" font-size="10" fill="#667085">1 offline</text>
+    </g>
+
+    <!-- Firing (crit color) -->
+    <g id="stat-firing">
+      <text x="124" y="69" font-size="10" font-weight="600" fill="#98A2B3" letter-spacing="0.5">FIRING</text>
+      <text x="124" y="93" font-size="18" font-weight="700" fill="#DC2626">4</text>
+      <text x="124" y="111" font-size="10" fill="#DC2626">▲ 2 / hr</text>
+    </g>
+
+    <!-- Acked -->
+    <g id="stat-acked">
+      <text x="230" y="69" font-size="10" font-weight="600" fill="#98A2B3" letter-spacing="0.5">ACKED</text>
+      <text x="230" y="93" font-size="18" font-weight="700" fill="#101828">2</text>
+      <text x="230" y="111" font-size="10" fill="#667085">monitoring</text>
+    </g>
+
+    <line x1="0" y1="120" x2="320" y2="120" stroke="#EAECF0"/>
+  </g>
+
+  <!-- ============================================================
+       ACTIVE ALERTS (h=32 head + 4×38 rows = 184, y=120..304)
+       ============================================================ -->
+  <g id="active-alerts">
+    <!-- Section head -->
+    <text x="16" y="142" font-size="12" font-weight="600" fill="#344054">Active alerts</text>
+    <rect x="92" y="131" width="20" height="14" rx="7" fill="#F9FAFB"/>
+    <text x="102" y="142" font-size="11" font-weight="600" fill="#667085" text-anchor="middle">4</text>
+    <text x="304" y="142" font-size="11" font-weight="500" fill="#4367F6" text-anchor="end">View all</text>
+
+    <!-- Row 1: CAM-7 temp critical (error) -->
+    <g id="alert-1" transform="translate(0,154)">
+      <circle cx="27" cy="19" r="11" fill="#FECACA"/>
+      <circle cx="27" cy="19" r="5.5" fill="none" stroke="#991B1B" stroke-width="1.5"/>
+      <line x1="27" y1="16" x2="27" y2="20" stroke="#991B1B" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="27" y1="22" x2="27" y2="22.4" stroke="#991B1B" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="46" y="17" font-size="12" font-weight="500" fill="#101828">Camera temp critical</text>
+      <text x="46" y="29" font-size="11" fill="#667085">CAM-7 · Lumana Demo</text>
+      <!-- mini sparkline (error) -->
+      <rect x="208" y="9" width="56" height="22" rx="3" fill="#FEE2E2"/>
+      <path d="M210 26 L218 25 L226 24 L234 22 L242 18 L250 12 L262 8" stroke="#DC2626" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="262" cy="8" r="1.6" fill="#DC2626"/>
+      <text x="296" y="22" font-size="12" font-weight="700" fill="#991B1B" text-anchor="end">72<tspan font-size="10" fill="#667085" font-weight="500">°C</tspan></text>
+    </g>
+
+    <!-- Row 2: CPU high (alert) -->
+    <g id="alert-2" transform="translate(0,192)">
+      <circle cx="27" cy="19" r="11" fill="#FFE9C4"/>
+      <path d="M27 13l5 9h-10z" fill="none" stroke="#92400E" stroke-width="1.5" stroke-linejoin="round"/>
+      <line x1="27" y1="17" x2="27" y2="20" stroke="#92400E" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="46" y="17" font-size="12" font-weight="500" fill="#101828">CPU high</text>
+      <text x="46" y="29" font-size="11" fill="#667085">NVR-04 · Lumana Retail</text>
+      <rect x="208" y="9" width="56" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+      <path d="M210 23 L216 22 L222 21 L228 22 L234 17 L240 14 L248 10 L256 9 L262 7" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="226" cy="21" r="2.2" fill="rgba(220,38,38,0.18)"/>
+      <circle cx="226" cy="21" r="1.4" fill="#DC2626"/>
+      <circle cx="262" cy="7" r="1.6" fill="#D97706"/>
+      <text x="296" y="22" font-size="12" font-weight="700" fill="#92400E" text-anchor="end">91<tspan font-size="10" fill="#667085" font-weight="500">%</tspan></text>
+    </g>
+
+    <!-- Row 3: RAM high (alert, step pattern) -->
+    <g id="alert-3" transform="translate(0,230)">
+      <circle cx="27" cy="19" r="11" fill="#FFE9C4"/>
+      <path d="M27 13l5 9h-10z" fill="none" stroke="#92400E" stroke-width="1.5" stroke-linejoin="round"/>
+      <line x1="27" y1="17" x2="27" y2="20" stroke="#92400E" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="46" y="17" font-size="12" font-weight="500" fill="#101828">RAM high</text>
+      <text x="46" y="29" font-size="11" fill="#667085">NVR-04 · Lumana Retail</text>
+      <rect x="208" y="9" width="56" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+      <path d="M210 22 L222 22 L222 16 L240 16 L240 11 L262 10" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="222" cy="16" r="2.2" fill="rgba(220,38,38,0.18)"/>
+      <circle cx="222" cy="16" r="1.4" fill="#DC2626"/>
+      <circle cx="262" cy="10" r="1.6" fill="#D97706"/>
+      <text x="296" y="22" font-size="12" font-weight="700" fill="#92400E" text-anchor="end">87<tspan font-size="10" fill="#667085" font-weight="500">%</tspan></text>
+    </g>
+
+    <!-- Row 4: Storage filling (alert, gradual rise) -->
+    <g id="alert-4" transform="translate(0,268)">
+      <circle cx="27" cy="19" r="11" fill="#FFE9C4"/>
+      <path d="M27 13l5 9h-10z" fill="none" stroke="#92400E" stroke-width="1.5" stroke-linejoin="round"/>
+      <line x1="27" y1="17" x2="27" y2="20" stroke="#92400E" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="46" y="17" font-size="12" font-weight="500" fill="#101828">Storage filling</text>
+      <text x="46" y="29" font-size="11" fill="#667085">NVR-02 · Lumana Demo</text>
+      <rect x="208" y="9" width="56" height="22" rx="3" fill="rgba(217,119,6,0.10)"/>
+      <path d="M210 19 L218 18 L226 16 L234 14 L242 12 L250 11 L262 9" stroke="#D97706" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="262" cy="9" r="1.6" fill="#D97706"/>
+      <text x="296" y="22" font-size="12" font-weight="700" fill="#92400E" text-anchor="end">88<tspan font-size="10" fill="#667085" font-weight="500">%</tspan></text>
+    </g>
+
+    <line x1="0" y1="312" x2="320" y2="312" stroke="#EAECF0"/>
+  </g>
+
+  <!-- ============================================================
+       DEVICES (10 rows, h=32 head + 10×30 = 332, y=312..644)
+       ============================================================ -->
+  <g id="devices">
+    <text x="16" y="334" font-size="12" font-weight="600" fill="#344054">Devices</text>
+    <rect x="64" y="323" width="24" height="14" rx="7" fill="#F9FAFB"/>
+    <text x="76" y="334" font-size="11" font-weight="600" fill="#667085" text-anchor="middle">10</text>
+    <text x="304" y="334" font-size="11" font-weight="500" fill="#4367F6" text-anchor="end">All</text>
+
+    <!-- Helper: device row (dot, name, location, status text) -->
+    <!-- Each row: y_start=346 + i*30 -->
+
+    <!-- NVR-01 ok -->
+    <g id="dev-1" transform="translate(0,346)">
+      <circle cx="20" cy="14" r="4" fill="#22C55E"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-01<tspan fill="#667085" font-weight="400"> · Lumana Retail</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#667085" text-anchor="end">42% CPU</text>
+    </g>
+
+    <!-- NVR-02 warn -->
+    <g id="dev-2" transform="translate(0,376)">
+      <circle cx="20" cy="14" r="4" fill="#D97706"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-02<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#92400E" text-anchor="end">88% disk</text>
+    </g>
+
+    <!-- NVR-03 acked -->
+    <g id="dev-3" transform="translate(0,406)">
+      <circle cx="20" cy="14" r="4" fill="#818CF8"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-03<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#1E3A8A" text-anchor="end">82% disk</text>
+    </g>
+
+    <!-- NVR-04 crit -->
+    <g id="dev-4" transform="translate(0,436)">
+      <circle cx="20" cy="14" r="4" fill="#DC2626"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-04<tspan fill="#667085" font-weight="400"> · Lumana Retail</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#991B1B" text-anchor="end">91% / 87%</text>
+    </g>
+
+    <!-- NVR-05 ok -->
+    <g id="dev-5" transform="translate(0,466)">
+      <circle cx="20" cy="14" r="4" fill="#22C55E"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-05<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#667085" text-anchor="end">35% CPU</text>
+    </g>
+
+    <!-- CAM-7 crit -->
+    <g id="dev-6" transform="translate(0,496)">
+      <circle cx="20" cy="14" r="4" fill="#DC2626"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">CAM-7<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#991B1B" text-anchor="end">72°C</text>
+    </g>
+
+    <!-- CAM-12 offline (dimmed) -->
+    <g id="dev-7" transform="translate(0,526)" opacity="0.55">
+      <circle cx="20" cy="14" r="4" fill="#98A2B3"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">CAM-12<tspan fill="#667085" font-weight="400"> · Lumana Retail</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#98A2B3" text-anchor="end">offline 4h</text>
+    </g>
+
+    <!-- NVR-06 ok -->
+    <g id="dev-8" transform="translate(0,556)">
+      <circle cx="20" cy="14" r="4" fill="#22C55E"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-06<tspan fill="#667085" font-weight="400"> · Lumana Retail</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#667085" text-anchor="end">41% CPU</text>
+    </g>
+
+    <!-- NVR-07 ok -->
+    <g id="dev-9" transform="translate(0,586)">
+      <circle cx="20" cy="14" r="4" fill="#22C55E"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-07<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#667085" text-anchor="end">39% CPU</text>
+    </g>
+
+    <!-- NVR-08 warn -->
+    <g id="dev-10" transform="translate(0,616)">
+      <circle cx="20" cy="14" r="4" fill="#D97706"/>
+      <text x="34" y="18" font-size="12" font-weight="500" fill="#344054">NVR-08<tspan fill="#667085" font-weight="400"> · Lumana Demo</tspan></text>
+      <text x="304" y="18" font-size="11" font-weight="600" fill="#92400E" text-anchor="end">79% CPU</text>
+    </g>
+
+    <line x1="0" y1="664" x2="320" y2="664" stroke="#EAECF0"/>
+  </g>
+
+  <!-- ============================================================
+       FOOTER (y=664..720)
+       ============================================================ -->
+  <g id="hp-footer">
+    <text x="16" y="690" font-size="12" font-weight="500" fill="#4367F6">Open System health page →</text>
+  </g>
+</svg>

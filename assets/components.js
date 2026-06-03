@@ -31,7 +31,7 @@
     { name: 'organization', title: 'Switch apps', icon: 'lic-apps-grid',     separator: 'after', appSwitcher: true },
     { name: 'cameras',      title: 'Cameras',      icon: 'lic-camera',       href: '/camera/bulk-edit.html' },
     { name: 'search',       title: 'Search',       icon: 'lic-search' },
-    { name: 'alerts',       title: 'Alerts',       icon: 'lic-alerts' },
+    { name: 'alerts',       title: 'Alerts',       icon: 'lic-alerts',       href: '/alerts/' },
     { name: 'monitoring',   title: 'Monitoring',   icon: 'lic-monitoring' },
     { name: 'dashboards',   title: 'Dashboards',   icon: 'lic-dashboards' },
     { name: 'walls',        title: 'Walls',        icon: 'lic-walls' },

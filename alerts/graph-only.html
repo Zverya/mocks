@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>graph only</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  body {
+    background: var(--bg-page);
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 40px;
+  }
+  .stage {
+    width: 320px;
+  }
+  /* hide everything except chart */
+  .hero.metric .chip-time,
+  .hero.metric .chip-source,
+  .hero.metric .value-row,
+  .hero.metric .hover-actions,
+  .hero.metric .controls-2dots { display: none !important; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card">
+    <div class="hero metric alert" id="hero"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script>
+  // Render only the chart inside the empty hero
+  const hero = document.getElementById('hero');
+  hero.innerHTML = renderChart('alert', 'breach-rising');
+</script>
+</body>
+</html>

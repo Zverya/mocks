@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lumana — Create proximity alert</title>
+<link rel="stylesheet" href="/assets/tokens.css" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="/assets/icons.css" />
+<link rel="stylesheet" href="/assets/components.css" />
+<link rel="stylesheet" href="proximity-alert.css" />
+</head>
+<body>
+
+<!-- ============ SHARED LEFT MENU (same lumix-cloud rail as Camera edit) ============ -->
+<div data-mount="sidebar" data-active="alerts"></div>
+
+<!-- ============ MAIN ============ -->
+<main class="main pa-page">
+  <header class="pa-topbar">
+    <nav class="pa-breadcrumb">
+      <a class="pa-crumb" href="alerts.html">Alerts</a>
+      <span class="pa-sep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <a class="pa-crumb" href="alerts.html">Add alert</a>
+      <span class="pa-sep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="pa-crumb current">Create proximity zone alert</span>
+    </nav>
+    <button class="btn-primary" id="createAlertBtn" disabled>Create alert</button>
+  </header>
+
+  <div class="pa-content">
+    <div class="pa-field-label">Alert name</div>
+    <input class="pa-input" id="alertName" type="text" placeholder="Untitled alert" />
+
+    <div class="sentence">
+      <div class="row">
+        <span>When proximity of</span>
+        <button class="chip" id="objectsChip">objects</button>
+        <span>is greater than defined on</span>
+        <button class="chip" id="camerasChip">cameras</button>
+        <span>at</span>
+        <button class="link-token" id="timeChip">all times</button>
+      </div>
+      <div class="row">
+        <span>Use</span>
+        <button class="link-token" id="configChip">default configuration</button>
+      </div>
+    </div>
+
+    <span class="down-arrow">↓</span>
+
+    <button class="then-btn" id="thenDoThis">＋&nbsp; Then do this</button>
+  </div>
+</main>
+
+<!-- ============ OBJECTS POPOVER ============ -->
+<div class="popover hidden" id="objectsPop">
+  <div class="opt" data-obj="People"><span>People</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="opt" data-obj="Vehicles"><span>Vehicles</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="opt" data-obj="Animals"><span>Animals</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="pop-foot"><button class="btn-primary" id="objectsDone">Done</button></div>
+</div>
+
+<!-- ============ TIME POPOVER ============ -->
+<div class="popover hidden" id="timePop">
+  <div class="opt sel" data-time="all times"><span>All times</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="opt" data-time="business hours"><span>Business hours</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+  <div class="opt" data-time="a custom schedule"><span>Custom schedule…</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+</div>
+
+<!-- ============ CHOOSE CAMERAS MODAL ============ -->
+<div class="overlay" id="cameraModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Choose cameras</span>
+      <button class="close-btn" data-close="cameraModal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="cam-body">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="color:var(--icon-default)"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input type="text" placeholder="Search cameras and locations" />
+      </div>
+      <div class="cam-list" id="camList">
+        <div class="cam-row" data-cam="__all">
+          <div class="cbox"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="label">All cameras</span>
+        </div>
+        <div class="cam-row head" id="locHead">
+          <div class="cbox"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <span class="label">Location</span>
+          <span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" id="locChev"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <div class="cam-children" id="camChildren"></div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn-primary" id="camSelect" disabled>Select</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ZONE DRAWING MODAL ============ -->
+<div class="overlay" id="zoneModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Select region of interest</span>
+      <button class="close-btn" data-close="zoneModal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="stepper">
+      <div class="track">
+        <div class="dot active" id="dot1"><div class="inner"></div></div>
+        <div class="bar"><div class="fill" id="barFill"></div></div>
+        <div class="dot" id="dot2"><div class="inner"></div></div>
+      </div>
+      <div class="labels">
+        <div class="lbl active" id="lbl1">Define monitored zone</div>
+        <div class="lbl" id="lbl2">Define proximity hazard distance</div>
+      </div>
+    </div>
+
+    <div class="zone-instr">
+      <div class="l1" id="instrL1">Draw the monitored zone — a closed shape where objects must appear first.</div>
+      <div class="l2" id="instrL2">Only objects detected here and then breaching the Proximity distance will trigger the alert.</div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="draw-canvas" id="drawCanvas">
+        <img class="bg" src="assets/parking-lot.png" alt="camera preview" />
+        <div class="info"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor"/></svg></div>
+        <svg id="drawSvg" viewBox="0 0 816 455" preserveAspectRatio="none"></svg>
+        <div id="handles"></div>
+        <div class="hint" id="drawHint">Click to place the first point of the monitored zone</div>
+      </div>
+    </div>
+
+    <div class="prox-error hidden" id="proxError">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>
+      <span id="proxErrorText">Borders are too close — set a wider proximity distance.</span>
+    </div>
+
+    <div class="zone-tools">
+      <button class="tool-btn" title="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button class="tool-btn" title="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5M8 11h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="modal-foot">
+      <button class="pa-btn-ghost" id="zoneReset" style="visibility:hidden;">Reset</button>
+      <div class="foot-right">
+        <button class="btn-secondary" id="zoneBack">Back</button>
+        <button class="btn-primary" id="zoneNext" disabled>Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast"><span class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="toastMsg">Alert created</span></div>
+
+<script src="/assets/components.js"></script>
+<script src="proximity-alert.js"></script>
+</body>
+</html>
