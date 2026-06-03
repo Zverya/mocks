@@ -7,6 +7,21 @@
 
 /* page chrome */
 .pa-page { padding-top: 0; background: var(--bg-card); }
+
+/* disabled primary/secondary buttons (Next, Done, Select, Create alert)
+   read as inactive until a valid area / measurement is selected */
+.btn-primary:disabled,
+.btn-primary[disabled] {
+  background: #b9c4fb;
+  border-color: #b9c4fb;
+  color: #fff;
+  cursor: not-allowed;
+}
+.btn-secondary:disabled,
+.btn-secondary[disabled] {
+  opacity: .5;
+  cursor: not-allowed;
+}
 .pa-topbar {
   display: flex; justify-content: space-between; align-items: center;
   height: 50px;
