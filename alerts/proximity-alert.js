@@ -225,9 +225,30 @@ function openZoneModal() {
   state.monitoredZone = [];
   state.proximity = [];
   monitoredClosed = false;
+  setEntireScreen(false);
   $("zoneModal").classList.add("show");
   renderStep();
 }
+
+// "Entire screen" toggle — fill the whole frame as the monitored zone
+function setEntireScreen(on) {
+  const was = entireScreen;
+  entireScreen = on;
+  $("entireScreenToggle").setAttribute("aria-checked", on ? "true" : "false");
+  if (on) {
+    state.monitoredZone = FULL_ZONE.map((p) => ({ ...p }));
+    monitoredClosed = true;
+  } else if (was) {
+    // turning the toggle off — drop the full-frame zone
+    state.monitoredZone = [];
+    monitoredClosed = false;
+  }
+}
+$("entireScreenToggle").addEventListener("click", () => {
+  setEntireScreen(!entireScreen);
+  redraw();
+  validateStep();
+});
 
 function renderStep() {
   const s = STEPS[zStep];
@@ -246,6 +267,8 @@ function renderStep() {
   $("zoneReset").style.visibility = "hidden";
   $("zoneBack").textContent = zStep === 0 ? "Cancel" : "Back";
   $("proxError").classList.add("hidden");
+  // the "Entire screen" toggle only applies to defining the monitored zone
+  $("zoneTools").style.display = zStep === 0 ? "flex" : "none";
 
   redraw();
   validateStep();
@@ -259,10 +282,13 @@ function pointFromEvent(e) {
 }
 
 let monitoredClosed = false;
+let entireScreen = false;
+const FULL_ZONE = [{ x: 0, y: 0 }, { x: 816, y: 0 }, { x: 816, y: 455 }, { x: 0, y: 455 }];
 
 canvas.addEventListener("click", (e) => {
   const p = pointFromEvent(e);
   if (zStep === 0) {
+    if (entireScreen) return;   // whole frame is selected — manual drawing is off
     // close polygon if clicking near the first point and we have >=3
     if (state.monitoredZone.length >= 3) {
       const f = state.monitoredZone[0];
@@ -445,7 +471,7 @@ function showWarning(show, msg) {
 }
 
 $("zoneReset").addEventListener("click", () => {
-  if (zStep === 0) { state.monitoredZone = []; monitoredClosed = false; }
+  if (zStep === 0) { state.monitoredZone = []; monitoredClosed = false; setEntireScreen(false); }
   else state.proximity = [];
   redraw();
   validateStep();

@@ -214,12 +214,25 @@
 @keyframes errpop { 0% { transform: scale(.96); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
 
 .zone-tools { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
-.tool-btn {
-  width: 32px; height: 32px; border-radius: 8px;
-  border: 1px solid var(--btn-default-border); background: var(--bg-card);
-  display: grid; place-items: center; color: var(--icon-bold); cursor: pointer;
+
+/* "Entire screen" toggle — selects the whole frame as the monitored zone */
+.screen-toggle {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 500; color: var(--text-default);
 }
-.tool-btn:hover { background: var(--bg-neutral-subtle); }
+.sw-track {
+  width: 36px; height: 20px; border-radius: 999px;
+  background: var(--border-default); position: relative; flex-shrink: 0;
+  transition: background .15s ease;
+}
+.sw-thumb {
+  position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.25);
+  transition: transform .15s ease;
+}
+.screen-toggle[aria-checked="true"] .sw-track { background: var(--accent); }
+.screen-toggle[aria-checked="true"] .sw-thumb { transform: translateX(16px); }
 
 /* toast */
 .toast {
