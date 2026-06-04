@@ -1031,10 +1031,21 @@
     .es-field-select {
       width: 100%;
       padding: 8px 12px; height: 36px;
+      box-sizing: border-box;
       border: 1px solid var(--border-default); border-radius: 6px;
-      background: var(--bg-primary);
+      background-color: var(--bg-primary);
       font: inherit; font-size: 13px; color: var(--text-primary);
       outline: none;
+    }
+    /* Custom chevron + suppressed native arrow so selects line up with the
+       text inputs (native select padding/arrow renders inconsistently). */
+    .es-field-select {
+      appearance: none; -webkit-appearance: none; -moz-appearance: none;
+      cursor: pointer;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M3.19526 5.52851C3.45561 5.26816 3.87772 5.26816 4.13807 5.52851L7.66667 9.05711L11.1953 5.52851C11.4556 5.26816 11.8777 5.26816 12.1381 5.52851C12.3984 5.78886 12.3984 6.21097 12.1381 6.47132L8.13807 10.4713C7.87772 10.7317 7.45561 10.7317 7.19526 10.4713L3.19526 6.47132C2.93491 6.21097 2.93491 5.78886 3.19526 5.52851Z' fill='%23667085'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
     }
     .es-field-input:focus,
     .es-field-select:focus { border-color: var(--accent-primary-border); }
