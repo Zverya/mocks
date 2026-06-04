@@ -33,18 +33,20 @@
  * Inherits .sb-icon sizing/borders so it slots into the rail cleanly;
  * adds a button reset + "open" highlight state.
  */
-button.sb-app-switcher {
+button.sb-icon {
   background: none;
   font: inherit;
-  /* Strip every <button> default: the browser draws a black 2px outset
-     border on bare <button> elements, and .sb-icon only zeroes the right
-     edge. No focus-ring either — sidebar icons don't show one. */
+  /* Strip the <button> default: browsers draw a black 2px outset border on
+     bare <button> elements. Zero it, but KEEP the .sb-icon right-edge
+     separator so button slots (app-switcher, Alerts) stay flush with the
+     column line the div/anchor icons draw. No focus ring either. */
   border: 0;
+  border-right: 1px solid var(--border-default);
   outline: none;
   padding: 0;
 }
-button.sb-app-switcher:focus,
-button.sb-app-switcher:focus-visible { outline: none; }
+button.sb-icon:focus,
+button.sb-icon:focus-visible { outline: none; }
 .sb-app-switcher.open {
   background: #E1E6FA;
   color: var(--accent-primary);
