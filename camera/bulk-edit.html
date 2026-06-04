@@ -574,8 +574,20 @@
       cursor: pointer;
     }
     .review-inline-edit .ie-target-row:first-of-type { border-top: 0; }
+    .review-inline-edit .ie-target-row.is-disabled { cursor: not-allowed; opacity: 0.7; }
     .review-inline-edit .ie-target-name { font-size: 13px; color: var(--text-primary); flex: 1; }
+    .review-inline-edit .ie-target-row.is-disabled .ie-target-name { color: var(--text-tertiary); }
     .review-inline-edit .ie-target-loc  { font-size: 12px; color: var(--text-tertiary); }
+    .review-inline-edit .ie-target-unreachable {
+      font-size: 11px; font-weight: 500; color: #B54708;
+      background: #FFFAEB; border: 1px solid #FEDF89;
+      padding: 1px 8px; border-radius: 999px;
+    }
+    .review-inline-edit .ie-targets-note {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: #B54708; margin-bottom: 10px;
+    }
+    .review-inline-edit .ie-targets-note .lic { background-color: #B54708; }
     .review-inline-edit .ie-actions {
       grid-column: 1 / -1;
       display: flex; gap: 8px; justify-content: flex-end;
@@ -3102,6 +3114,11 @@
       // can call. The Camera tab uses this to dim unsupported rows and warn
       // the reviewer that those cameras will be skipped on Save.
       hasApi:         (seed % 5) !== 0,
+      // Reachability — a device that HAS the config API but is offline right
+      // now (transient). "Unreachable" is distinct from "no API": the Camera
+      // API tab shows those rows as Unavailable and auto-excludes them from
+      // edits until they reconnect. Only meaningful when hasApi is true.
+      apiReachable:   (seed % 4) !== 1,
       // Image (camapi-image) — device-side optics + enhancement controls. Only
       // the bulk-set-safe knobs are included; per-scene fields (exposure,
       // white-balance gains) stay in the single-edit page.
@@ -3560,18 +3577,44 @@
   // editTargets is the set of camera ids the inline edit form will write to.
   // Defaults to every selected camera; the checkboxes in the main popup's
   // first column let the user untick / re-tick rows.
+  // On the Camera API tab, cameras whose API is unreachable right now can't
+  // receive edits, so they're never targetable.
+  function camTargetable(camId) {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (grp?.label !== 'Camera API') return true;
+    const s = getEffective(camId);
+    return !(s.hasApi !== false && s.apiReachable === false);
+  }
   window.toggleReviewTarget = function (camId) {
+    if (!camTargetable(camId)) return;
     if (editTargets.has(camId)) editTargets.delete(camId);
     else editTargets.add(camId);
     renderReviewTable();
   };
 
   window.toggleAllReviewTargets = function () {
-    const cams = [...selected];
-    const allOn = cams.every(id => editTargets.has(id));
+    const cams = [...selected].filter(camTargetable);
+    const allOn = cams.length > 0 && cams.every(id => editTargets.has(id));
     editTargets = allOn ? new Set() : new Set(cams);
     renderReviewTable();
   };
+
+  // Render one row in the inline-edit "Apply to" list. Unreachable cameras
+  // (Camera API tab) render disabled with an "Unreachable" tag.
+  function ieTargetRowHtml(cam, locOfId) {
+    if (!camTargetable(cam.id)) {
+      return `<div class="ie-target-row is-disabled" data-cam-id="${cam.id}" title="Unreachable — excluded from edits">
+        <span class="review-row-check" style="opacity:0.3;"></span>
+        <span class="ie-target-name">${cam.name}</span>
+        <span class="ie-target-unreachable">Unreachable</span>
+      </div>`;
+    }
+    return `<div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
+      <span class="review-row-check ${editTargets.has(cam.id) ? 'checked' : ''}"></span>
+      <span class="ie-target-name">${cam.name}</span>
+      <span class="ie-target-loc">${locOfId[cam.id] || ''}</span>
+    </div>`;
+  }
 
   // ── Inline edit mode ──────────────────────────────────────────────────
   // No secondary modal — the active tab swaps from the read-only table to
@@ -3589,6 +3632,15 @@
   window.enterInlineEdit = function () {
     const grp = REVIEW_GROUPS[activeReviewTab];
     if (!grp || grp.readonly) return;
+    // Camera API tab: auto-exclude cameras whose API is unreachable right now
+    // — edits can't reach them, so drop them from the target set. They render
+    // as disabled rows in the "Apply to" list with a reason.
+    if (grp.label === 'Camera API') {
+      [...editTargets].forEach(id => {
+        const s = getEffective(id);
+        if (s.hasApi !== false && s.apiReachable === false) editTargets.delete(id);
+      });
+    }
     inlineEdit = true;
     renderReviewTable();
     resetReviewScroll();
@@ -3690,13 +3742,11 @@
       return `<div class="ie-subsection${gateCls}"${gateAttr}${gateStyle}${hwAttrs}>${inner}</div>`;
     }).join('');
 
-    const targetRows = cams.map(cam => `
-      <div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
-        <span class="review-row-check ${editTargets.has(cam.id) ? 'checked' : ''}"></span>
-        <span class="ie-target-name">${cam.name}</span>
-        <span class="ie-target-loc">${locOfId[cam.id] || ''}</span>
-      </div>
-    `).join('');
+    const targetRows = cams.map(cam => ieTargetRowHtml(cam, locOfId)).join('');
+    const excludedCount = cams.filter(cam => !camTargetable(cam.id)).length;
+    const excludedNote = excludedCount > 0
+      ? `<div class="ie-targets-note"><i class="lic lic-warning lic-13"></i> ${excludedCount} unreachable ${excludedCount === 1 ? 'camera is' : 'cameras are'} excluded</div>`
+      : '';
 
     const applyLabel = editTargets.size === 0
       ? 'Apply'
@@ -3709,6 +3759,7 @@
         </div>
         <div class="ie-targets">
           <div class="ie-targets-title">Apply to (${editTargets.size} of ${cams.length})</div>
+          ${excludedNote}
           <div id="ieTargetList">${targetRows}</div>
         </div>
       </div>
@@ -3745,13 +3796,7 @@
     locations.forEach(loc => loc.devices.forEach(d => { locOfId[d.id] = `${loc.name} • ${loc.sub}`; }));
     const list = document.getElementById('ieTargetList');
     if (list) {
-      list.innerHTML = cams.map(cam => `
-        <div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
-          <span class="review-row-check ${editTargets.has(cam.id) ? 'checked' : ''}"></span>
-          <span class="ie-target-name">${cam.name}</span>
-          <span class="ie-target-loc">${locOfId[cam.id] || ''}</span>
-        </div>
-      `).join('');
+      list.innerHTML = cams.map(cam => ieTargetRowHtml(cam, locOfId)).join('');
     }
     const titleEl = document.querySelector('#reviewInlineEdit .ie-targets-title');
     if (titleEl) titleEl.textContent = `Apply to (${editTargets.size} of ${cams.length})`;
@@ -4481,7 +4526,11 @@
     if (!note || !text) return;
     const grp = REVIEW_GROUPS[activeReviewTab];
     if (grp?.label === 'Camera API') {
-      text.textContent = "Settings are written via the camera's configuration API. Devices without the API are dimmed and skipped on Save.";
+      const cams = [...selected].map(id => allDevices.find(d => d.id === id)).filter(Boolean);
+      const unreachable = cams.filter(c => { const s = getEffective(c.id); return s.hasApi !== false && s.apiReachable === false; }).length;
+      text.textContent = unreachable > 0
+        ? `Settings are written via the camera's configuration API. Devices without the API are skipped; ${unreachable} unreachable ${unreachable === 1 ? 'camera is' : 'cameras are'} excluded until they reconnect.`
+        : "Settings are written via the camera's configuration API. Devices without the API are dimmed and skipped on Save.";
       note.classList.add('open');
     } else {
       note.classList.remove('open');
@@ -5079,12 +5128,24 @@
     const noApiCount = isCameraTab
       ? cams.filter(c => getEffective(c.id).hasApi === false).length
       : 0;
+    // Transient: has the API but offline right now.
+    const unreachableCount = isCameraTab
+      ? cams.filter(c => { const s = getEffective(c.id); return s.hasApi !== false && s.apiReachable === false; }).length
+      : 0;
     const noApiChip = noApiCount > 0
       ? `<span class="review-chip" title="These cameras don't expose a configuration API. Changes will be skipped for them.">
            <span class="review-chip-icon warn">
              <i class="lic lic-warning lic-14"></i>
            </span>
            <span><span class="review-chip-label">${noApiCount}</span> of ${cams.length} cameras lack the configuration API</span>
+         </span>`
+      : '';
+    const unreachableChip = unreachableCount > 0
+      ? `<span class="review-chip" title="These cameras have a configuration API but are unreachable right now. They're excluded from edits until they reconnect.">
+           <span class="review-chip-icon warn">
+             <i class="lic lic-warning lic-14"></i>
+           </span>
+           <span><span class="review-chip-label">${unreachableCount}</span> of ${cams.length} cameras unreachable</span>
          </span>`
       : '';
 
@@ -5102,6 +5163,7 @@
         <span>Cameras: <span class="review-chip-label">${cams.length}</span></span>
       </span>
       ${noApiChip}
+      ${unreachableChip}
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
         ${inlineEdit && !activeGroup?.readonly
@@ -5272,14 +5334,22 @@
         // exactly which devices will be skipped on Save.
         const isCameraTab = activeGroup?.label === 'Camera API';
         const camNoApi = isCameraTab && s.hasApi === false;
-        const rowCls = camNoApi ? ' class="row-disabled"' : '';
+        // Transient: device HAS the API but is offline right now. Distinct
+        // from no-API — shown as "Unavailable" (amber) and auto-excluded from
+        // edits until it reconnects.
+        const camUnreachable = isCameraTab && s.hasApi !== false && s.apiReachable === false;
+        const rowCls = (camNoApi || camUnreachable) ? ' class="row-disabled"' : '';
         // Per-row checkbox cell — picks whether this camera receives edits.
         // Hidden on readonly tabs (Stream health).
         const isChecked = editTargets.has(cam.id);
         const checkCell = activeGroup?.readonly ? '' :
-          `<td class="review-check-cell">
-             <span class="review-row-check ${isChecked ? 'checked' : ''}" onclick="toggleReviewTarget('${cam.id}')"></span>
-           </td>`;
+          camUnreachable
+            ? `<td class="review-check-cell">
+                 <span class="review-row-check" style="opacity:0.35;cursor:not-allowed;" title="Unreachable — excluded from edits"></span>
+               </td>`
+            : `<td class="review-check-cell">
+                 <span class="review-row-check ${isChecked ? 'checked' : ''}" onclick="toggleReviewTarget('${cam.id}')"></span>
+               </td>`;
         body += `<tr${rowCls}>${checkCell}<td class="review-cam-cell">
             <div class="review-cam-content">
               <div class="review-cam-thumb"></div>
@@ -5297,9 +5367,11 @@
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
             const cell = camNoApi
               ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
-              : inactive.has(c.key)
-                ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
-                : renderCellReadOnly(c, s[c.key]);
+              : camUnreachable
+                ? `<span class="review-readonly-cell" style="color:#B54708;">Unavailable</span>`
+                : inactive.has(c.key)
+                  ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
+                  : renderCellReadOnly(c, s[c.key]);
             body += `<td${cls}>${cell}</td>`;
           });
         });
