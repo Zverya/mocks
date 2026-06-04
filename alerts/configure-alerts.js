@@ -25,7 +25,8 @@ const SECTIONS = [
   { id: 'security', label: 'Security', icon: NAV.security, cards: [
     { name: 'Motion', icon: 'object-motion', desc: 'When motion sensitivity is above <b>X%</b> on <b>camera</b> at <b>all times</b>' },
     { name: 'Tampering', icon: 'tampering', desc: 'When <b>Indoor camera</b> is tampered with for more than <b>X seconds</b> at <b>all times</b>' },
-    { name: 'Proximity', icon: 'object-proximity', desc: 'When proximity of <b>objects</b> is over threshold on <b>camera</b> at <b>all times</b>', href: 'index.html' },
+    { name: 'Proximity', icon: 'object-proximity', desc: 'When <b>objects are close to each other</b> for more than <b>X seconds</b> on <b>camera</b> at <b>all times</b>' },
+    { name: 'Proximity zones', icon: 'object-proximity-zone', desc: 'When proximity of <b>objects</b> is over threshold on <b>camera</b> at <b>all times</b>', href: 'index.html' },
     { name: 'Trespassing', icon: 'object-trespassing', desc: 'When trespassing of <b>objects</b> is detected on <b>camera</b> at <b>all times</b>' },
     { name: 'Trespassing zones', icon: 'object-trespassing', desc: 'When trespassing of <b>objects</b> is detected on <b>camera</b> at <b>all times</b>' },
     { name: 'Tailgating', icon: 'object-tailgating', desc: 'When tailgating of <b>objects</b> is below <b>X seconds</b> on <b>camera</b> at <b>all times</b>' },

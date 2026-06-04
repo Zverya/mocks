@@ -267,8 +267,8 @@ function renderStep() {
   $("zoneReset").style.visibility = "hidden";
   $("zoneBack").textContent = zStep === 0 ? "Cancel" : "Back";
   $("proxError").classList.add("hidden");
-  // the "Entire screen" toggle only applies to defining the monitored zone
-  $("zoneTools").style.display = zStep === 0 ? "flex" : "none";
+  // the "Full field of view" toggle only applies to defining the monitored zone
+  $("entireScreenToggle").style.display = zStep === 0 ? "inline-flex" : "none";
 
   redraw();
   validateStep();
@@ -487,32 +487,17 @@ $("zoneNext").addEventListener("click", () => {
   else {
     closeOverlay("zoneModal");
     refreshChips();
-    const cam = CAMERAS.find((c) => c.id === editingCam);
-    showToast(cam ? `Proximity zone saved for “${cam.name}”` : "Proximity zone saved");
   }
 });
 
 /* ============================================================
-   "Then do this" + Create alert
+   Create alert
    ============================================================ */
-$("thenDoThis").addEventListener("click", () => showToast("Action builder coming next…"));
-
 createBtn.addEventListener("click", () => {
   if (createBtn.disabled) return;
-  showToast(`“${state.name.trim()}” alert created`);
   // return to the Alerts list once the alert is created
-  setTimeout(() => { window.location.href = "alerts.html"; }, 950);
+  window.location.href = "alerts.html";
 });
-
-/* ---------- toast ---------- */
-let toastTimer;
-function showToast(msg) {
-  $("toastMsg").textContent = msg;
-  const t = $("toast");
-  t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
-}
 
 /* ---------- init ---------- */
 refreshChips();
