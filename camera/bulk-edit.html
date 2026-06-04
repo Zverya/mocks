@@ -4474,6 +4474,46 @@
     return `<input class="review-cell-input" type="${col.type === 'number' ? 'number' : 'text'}" ${dataAttrs} value="${displayVal == null ? '' : displayVal}" placeholder="${placeholder}">`;
   }
 
+  // Per-camera gating for the read-only comparison table. Mirrors the edit
+  // form's gates (gatedBy / hideWhen / in-subsection gate cols / showWhen) but
+  // evaluated against a single camera's settings, so each row reflects that
+  // camera's actual state — e.g. Storage = Disabled blanks out every storage
+  // field below it; Analytic mode = Disabled blanks the analytics fields.
+  // Returns a Set of column keys that should render a muted "—" instead of
+  // their value.
+  function inactiveColsForCam(grp, s) {
+    const inactive = new Set();
+    if (!grp || !grp.subsections) return inactive;
+    const colByKey = {};
+    grp.subsections.forEach(sub => sub.cols.forEach(c => { colByKey[c.key] = c; }));
+    // A gate (bool toggle or Enabled/Disabled select) is "off" when its value
+    // is falsy / equals its gateOffValue.
+    const gateOff = (gateKey) => {
+      const gc = colByKey[gateKey];
+      if (!gc) return false;
+      const v = s[gateKey];
+      if (gc.type === 'select' && gc.gateOffValue != null) return String(v) === String(gc.gateOffValue);
+      return !v;
+    };
+    const matches = (cond) => {
+      const vals = Array.isArray(cond.value) ? cond.value : [cond.value];
+      return vals.map(String).includes(String(s[cond.key]));
+    };
+    grp.subsections.forEach(sub => {
+      const subOff = (sub.gatedBy && gateOff(sub.gatedBy)) || (sub.hideWhen && matches(sub.hideWhen));
+      let inSubGateOff = false;
+      sub.cols.forEach(c => {
+        let off = subOff || inSubGateOff;
+        if (!off && c.showWhen && !matches(c.showWhen)) off = true;
+        if (off) inactive.add(c.key);
+        // Once a gate col is off, the columns after it in this subsection are
+        // gated too (e.g. Backup storage off → its Type/retention/etc.).
+        if (c.gate && gateOff(c.key)) inSubGateOff = true;
+      });
+    });
+    return inactive;
+  }
+
   // Read-only cell renderer for the unified popup. Same data, no inputs —
   // displays the current value as plain text. Used everywhere except inside
   // the per-section Edit modal.
@@ -5158,12 +5198,17 @@
               </div>
             </div>
           </td>`;
+        // Per-camera gating — fields under a disabled gate (Storage off,
+        // Analytic mode off, etc.) render a muted dash for this row.
+        const inactive = inactiveColsForCam(activeGroup, s);
         tblSubs.forEach((sub, si) => {
           sub.cols.forEach((c, ci) => {
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
             const cell = camNoApi
               ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
-              : renderCellReadOnly(c, s[c.key]);
+              : inactive.has(c.key)
+                ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
+                : renderCellReadOnly(c, s[c.key]);
             body += `<td${cls}>${cell}</td>`;
           });
         });
