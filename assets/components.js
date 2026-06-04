@@ -31,8 +31,8 @@
     { name: 'organization', title: 'Switch apps', icon: 'lic-apps-grid',     separator: 'after', appSwitcher: true },
     { name: 'cameras',      title: 'Cameras',      icon: 'lic-camera',       href: '/camera/bulk-edit.html' },
     { name: 'search',       title: 'Search',       icon: 'lic-search' },
-    { name: 'alerts',       title: 'Alerts',       icon: 'lic-alerts',       href: '/alerts/' },
-    { name: 'monitoring',   title: 'Monitoring',   icon: 'lic-monitoring' },
+    { name: 'alerts',       title: 'Alerts',       icon: 'lic-alerts',       alertsMenu: true },
+    { name: 'monitoring',   title: 'Monitoring',   icon: 'lic-monitoring',   href: '/alerts/monitoring.html' },
     { name: 'dashboards',   title: 'Dashboards',   icon: 'lic-dashboards' },
     { name: 'walls',        title: 'Walls',        icon: 'lic-walls' },
     { name: 'archive',      title: 'Archive',      icon: 'lic-archive' },
@@ -44,6 +44,19 @@
     { name: 'help', title: 'Help', icon: 'lic-help' },
     { name: 'user', title: 'User', icon: 'lic-user' },
   ];
+
+  // Flyout submenu that opens when the Alerts icon is clicked.
+  const ALERTS_MENU = [
+    { label: 'Alerts Monitoring',   href: '/alerts/alerts.html' },
+    { label: 'Create Alert',        href: '/alerts/configure-alerts.html' },
+    { label: 'Alerts Configuration', href: '/alerts/configure-alerts.html' },
+    { label: 'Alerts Groups',       href: '#' },
+  ];
+  function alertsFlyout() {
+    return `<div class="sb-flyout" id="sbAlertsFlyout" role="menu" aria-label="Alerts" hidden>
+      ${ALERTS_MENU.map((m) => `<a class="sb-flyout-item" role="menuitem" href="${m.href}">${m.label}</a>`).join('')}
+    </div>`;
+  }
 
   function sidebarItem(item, activeName) {
     const isActive = item.name === activeName;
@@ -63,7 +76,7 @@
   const APP_SWITCHER = [
     { key: 'vms',    label: 'VMS+',             icon: 'lic-camera',      href: '/camera/bulk-edit.html', target: '_self',  active: true },
     { key: 'opcen',  label: 'Operation Center', icon: 'lic-shield',      href: '#operation-center',      target: '_self' },
-    { key: 'partner',label: 'Partner portal',   icon: 'lic-shield-star', href: '/lumana-portal/',        target: '_blank' },
+    { key: 'partner',label: 'Partner portal',   icon: 'lic-shield-star', href: '/lumana-portal/',  target: '_blank' },
   ];
 
   function appSwitcherTile(app) {
@@ -83,11 +96,17 @@
 
   function renderSidebar(activeName) {
     const top = SIDEBAR_NAV_TOP.map((item) => {
-      // The app-switcher slot replaces the old Organization icon. It's a
-      // button, not a link, because it opens a popover instead of navigating.
-      const html = item.appSwitcher
-        ? `<button type="button" class="sb-icon sb-app-switcher" id="sbAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="${item.title}"><i class="lic ${item.icon}"></i></button>`
-        : sidebarItem(item, activeName);
+      // The app-switcher and Alerts slots are buttons (they open popovers
+      // instead of navigating directly).
+      let html;
+      if (item.appSwitcher) {
+        html = `<button type="button" class="sb-icon sb-app-switcher" id="sbAppSwitcher" aria-haspopup="menu" aria-expanded="false" title="${item.title}"><i class="lic ${item.icon}"></i></button>`;
+      } else if (item.alertsMenu) {
+        const cls = item.name === activeName ? 'sb-icon active' : 'sb-icon';
+        html = `<button type="button" class="${cls}" id="sbAlertsBtn" aria-haspopup="menu" aria-expanded="false" title="${item.title}"><i class="lic ${item.icon}"></i></button>`;
+      } else {
+        html = sidebarItem(item, activeName);
+      }
       return item.separator === 'after'
         ? `${html}<div class="sb-separator"><div class="sb-separator-line"></div></div>`
         : html;
@@ -108,7 +127,32 @@
         <div class="sb-avatar">OR</div>
       </div>
       ${appSwitcherPopover()}
+      ${alertsFlyout()}
     </nav>`;
+  }
+
+  // Toggle the Alerts flyout submenu; position it next to the bell icon.
+  function wireAlertsMenu() {
+    const btn = document.getElementById('sbAlertsBtn');
+    const pop = document.getElementById('sbAlertsFlyout');
+    if (!btn || !pop) return;
+    function position() {
+      const r = btn.getBoundingClientRect();
+      pop.style.top = Math.max(8, r.top - 6) + 'px';
+      pop.style.left = (r.right + 12) + 'px';
+    }
+    function open(yes) {
+      if (yes) position();
+      pop.hidden = !yes;
+      btn.setAttribute('aria-expanded', yes ? 'true' : 'false');
+      btn.classList.toggle('menu-open', yes);
+    }
+    btn.addEventListener('click', (e) => { e.stopPropagation(); open(pop.hidden); });
+    document.addEventListener('click', (e) => {
+      if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) open(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) open(false); });
+    window.addEventListener('resize', () => { if (!pop.hidden) position(); });
   }
 
   // Toggle the app-switcher popover; close on outside click / Escape.
@@ -168,6 +212,7 @@
     });
     // Sidebar-specific wiring runs after the markup is in the DOM.
     wireAppSwitcher();
+    wireAlertsMenu();
   }
 
   if (document.readyState === 'loading') {

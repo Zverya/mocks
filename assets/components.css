@@ -65,6 +65,26 @@ button.sb-app-switcher:focus-visible { outline: none; }
   animation: app-switcher-pop 0.14s ease;
 }
 .app-switcher-popover[hidden] { display: none; }
+
+/* Alerts flyout submenu (opens from the bell icon) */
+.sb-flyout {
+  position: fixed; z-index: 60;
+  display: flex; flex-direction: column;
+  min-width: 252px; padding: 12px 8px;
+  background: var(--bg-primary, #fff);
+  border: 1px solid var(--border-default, #eaecf0);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg, 0 12px 32px rgba(16,24,40,.16));
+  animation: app-switcher-pop 0.14s ease;
+}
+.sb-flyout[hidden] { display: none; }
+.sb-flyout-item {
+  padding: 12px 20px; border-radius: 8px;
+  font-size: 15px; line-height: 1.2; white-space: nowrap;
+  color: var(--text-secondary, #475467); text-decoration: none;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.sb-flyout-item:hover { background: var(--bg-secondary, #f9fafb); color: var(--text-primary, #101828); }
 @keyframes app-switcher-pop {
   from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: translateY(0); }
