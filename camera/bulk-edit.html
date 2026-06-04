@@ -4931,7 +4931,16 @@
 
     const activeGroup = REVIEW_GROUPS[activeReviewTab];
     const activeSubsections = activeGroup?.subsections || [];
-    const activeColsCount = activeSubsections.reduce((a, s) => a + s.cols.length, 0);
+    // The read-only comparison table only shows value-bearing columns. Action
+    // buttons (Reset training, Lumana optimized, Test connection), the
+    // "Video to backup" mini-header, etc. are edit-form-only — they'd render
+    // as blank "—" columns here. Filter them out (and drop any subsection
+    // left with no value columns, e.g. the Camera API Tools row).
+    const isValueCol = (c) => !['action', 'action-link', 'mini-header'].includes(c.type);
+    const tblSubs = activeSubsections
+      .map(s => ({ label: s.label, cols: s.cols.filter(isValueCol) }))
+      .filter(s => s.cols.length > 0);
+    const activeColsCount = tblSubs.reduce((a, s) => a + s.cols.length, 0);
 
     // Camera tab gates rows on API support. Count + surface as a warning chip
     // so reviewers see at a glance how many cameras will be skipped on Save.
@@ -5041,7 +5050,7 @@
 
     let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
     let row2 = '<tr>';
-    activeSubsections.forEach((sub, si) => {
+    tblSubs.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
       const hasRowGroup = sub.cols.some(c => c.rowGroup);
       if (hasRowGroup) {
@@ -5149,7 +5158,7 @@
               </div>
             </div>
           </td>`;
-        activeSubsections.forEach((sub, si) => {
+        tblSubs.forEach((sub, si) => {
           sub.cols.forEach((c, ci) => {
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
             const cell = camNoApi
