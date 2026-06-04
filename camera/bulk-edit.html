@@ -3033,7 +3033,7 @@
       storageStream:   sub ? 'Substream' : 'Main stream',
       metaRetention:   pick(['7 days', '14 days', '30 days', '60 days']),
       snapshotRetention: pick(['3 days', '7 days', '14 days']),
-      storageEnabled:  (seed % 6) !== 0,
+      storageEnabled:  (seed % 6) !== 0 ? 'Enabled' : 'Disabled',
       videoRetention:  pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
       storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
       backupStorage:   (seed % 3) === 0,
