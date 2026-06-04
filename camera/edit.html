@@ -1456,13 +1456,17 @@
     /* Hardware panel offline banner + dimmed live-only fields. */
     .camapi-offline-banner { display: none; }
     .panel.camapi-offline-partial .camapi-offline-banner {
-      display: flex; align-items: flex-start; gap: 10px;
+      display: flex; align-items: center; gap: 12px;
       padding: 12px 14px; max-width: 600px;
       background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 8px;
     }
-    .camapi-offline-banner .lic { background-color: #B54708; flex-shrink: 0; margin-top: 1px; }
-    .camapi-offline-banner-text { font-size: 13px; color: #93370D; line-height: 1.5; }
+    /* Banner sits tight under the subtitle; collapse the subsection's normal
+       top padding when offline so the field block follows at a clean gap. */
+    .panel.camapi-offline-partial > .subsection { padding-top: 0; }
+    .camapi-offline-banner .lic { background-color: #B54708; flex-shrink: 0; align-self: flex-start; margin-top: 1px; }
+    .camapi-offline-banner-text { font-size: 13px; color: #93370D; line-height: 1.5; flex: 1; }
     .camapi-offline-banner-text b { font-weight: 600; }
+    .camapi-banner-retry { flex-shrink: 0; }
     /* A field whose live value can't be read while offline. */
     .field.is-unavailable .input-with-suffix { opacity: 0.55; }
     .field.is-unavailable .input-suffix { display: none; }
@@ -2551,7 +2555,7 @@
           <div class="camapi-error-title">Camera API unreachable</div>
           <div class="camapi-error-body">We couldn't reach this camera's configuration API, so its stream settings can't be loaded or changed right now. Device identity is still available under Hardware.</div>
           <div class="camapi-error-meta">Last attempt just now · 192.168.5.207</div>
-          <button class="btn-primary" onclick="camApiRetry(this)">Retry</button>
+          <button class="btn-primary js-camapi-retry" onclick="camApiRetry(this)">Retry</button>
         </div>
 
         <div class="subsection static">
@@ -2750,7 +2754,7 @@
           <div class="camapi-error-title">Camera API unreachable</div>
           <div class="camapi-error-body">We couldn't reach this camera's configuration API, so its image settings can't be loaded or changed right now. Device identity is still available under Hardware.</div>
           <div class="camapi-error-meta">Last attempt just now · 192.168.5.207</div>
-          <button class="btn-primary" onclick="camApiRetry(this)">Retry</button>
+          <button class="btn-primary js-camapi-retry" onclick="camApiRetry(this)">Retry</button>
         </div>
 
         <!-- Subsection: Day / Night -->
@@ -2970,15 +2974,17 @@
         <h2 class="panel-title">Hardware</h2>
         <p class="panel-subtitle">Device specs, firmware, and maintenance.</p>
 
+        <!-- Shown only when ?camapi=offline — identity below stays (it's known
+             from onboarding); live-only fields + maintenance are dimmed.
+             Retry attempts to reconnect (see camApiRetry). -->
+        <div class="camapi-offline-banner">
+          <i class="lic lic-warning lic-14"></i>
+          <span class="camapi-offline-banner-text"><b>Camera API unreachable.</b> Showing the device identity Lumana recorded at onboarding. Firmware version and maintenance actions need a live connection and are unavailable until the camera reconnects.</span>
+          <button type="button" class="btn-secondary camapi-banner-retry js-camapi-retry" onclick="camApiRetry(this)">Retry</button>
+        </div>
+
         <div class="subsection static">
           <div class="subsection-body">
-            <!-- Shown only when ?camapi=offline — identity below stays (it's
-                 known from onboarding); live-only fields + maintenance are
-                 dimmed. Lives inside the body so it shares the 22px field gap. -->
-            <div class="camapi-offline-banner">
-              <i class="lic lic-warning lic-14"></i>
-              <span class="camapi-offline-banner-text"><b>Camera API unreachable.</b> Showing the device identity Lumana recorded at onboarding. Firmware version and maintenance actions need a live connection and are unavailable until the camera reconnects.</span>
-            </div>
             <div class="field">
               <label class="field-label">Manufacturer</label>
               <div class="input-with-suffix readonly">
@@ -4498,7 +4504,7 @@
       document.getElementById(id)?.classList.remove('camapi-offline-error');
     });
     // Reset any spent Retry buttons so a future offline state starts clean.
-    document.querySelectorAll('.camapi-error .btn-primary').forEach(b => { b.disabled = false; b.textContent = 'Retry'; });
+    document.querySelectorAll('.js-camapi-retry').forEach(b => { b.disabled = false; b.textContent = 'Retry'; });
 
     // Hardware panel → drop the banner, restore firmware + maintenance.
     const hw = document.getElementById('panel-camapi-system');
