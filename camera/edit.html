@@ -1429,6 +1429,49 @@
       display: inline-flex; align-items: center; justify-content: center;
     }
     .sched-reset:hover { background: var(--bg-secondary); }
+
+    /* ── Camera API "offline" state (?camapi=offline) ──────────────────────
+     * Streams + Image (editable) panels swap their form for an error card.
+     * Hardware (camapi-system) keeps the device identity it knows from
+     * onboarding and surfaces a banner + dims the live-only bits. */
+    .camapi-error { display: none; }
+    .panel.camapi-offline-error > .subsection { display: none; }
+    .panel.camapi-offline-error .camapi-error {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      gap: 12px; max-width: 460px; margin: 24px 0;
+      padding: 28px 24px;
+      border: 1px solid var(--border-default); border-radius: 10px;
+      background: var(--bg-secondary);
+    }
+    .camapi-error-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #FEF3F2; color: #B42318;
+    }
+    .camapi-error-icon .lic { background-color: #B42318; }
+    .camapi-error-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+    .camapi-error-body { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .camapi-error-meta { font-size: 12px; color: var(--text-tertiary); }
+
+    /* Hardware panel offline banner + dimmed live-only fields. */
+    .camapi-offline-banner { display: none; }
+    .panel.camapi-offline-partial .camapi-offline-banner {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px; max-width: 600px;
+      background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 8px;
+    }
+    .camapi-offline-banner .lic { background-color: #B54708; flex-shrink: 0; margin-top: 1px; }
+    .camapi-offline-banner-text { font-size: 13px; color: #93370D; line-height: 1.5; }
+    .camapi-offline-banner-text b { font-weight: 600; }
+    /* A field whose live value can't be read while offline. */
+    .field.is-unavailable .input-with-suffix { opacity: 0.55; }
+    .field.is-unavailable .input-suffix { display: none; }
+    .camapi-unavailable-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-tertiary); margin-top: 4px;
+    }
+    /* Disabled maintenance actions while offline. */
+    .camapi-maint-disabled button { opacity: 0.5; pointer-events: none; }
   </style>
   <!-- Shared comment-layer styles (FAB, hover overlay, pin layer, popover). -->
   <link rel="stylesheet" href="/assets/comment-layer.css">
@@ -2501,6 +2544,16 @@
         <h2 class="panel-title">Streams</h2>
         <p class="panel-subtitle">Camera-side stream configuration applied directly to the device firmware. Controls what the camera outputs to Lumana.</p>
 
+        <!-- Shown only when ?camapi=offline — the editable form is replaced by
+             this error card (CSS hides the .subsection below). -->
+        <div class="camapi-error">
+          <span class="camapi-error-icon"><i class="lic lic-warning lic-16"></i></span>
+          <div class="camapi-error-title">Camera API unreachable</div>
+          <div class="camapi-error-body">We couldn't reach this camera's configuration API, so its stream settings can't be loaded or changed right now. Device identity is still available under Hardware.</div>
+          <div class="camapi-error-meta">Last attempt just now · 192.168.5.207</div>
+          <button class="btn-primary" onclick="camApiRetry(this)">Retry</button>
+        </div>
+
         <div class="subsection static">
           <div class="subsection-body">
             <div style="display:flex;flex-direction:column;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--border-default);">
@@ -2690,6 +2743,15 @@
       <section class="panel" id="panel-camapi-image">
         <h2 class="panel-title">Image</h2>
         <p class="panel-subtitle">Camera-side image quality. Changes are applied to the device firmware.</p>
+
+        <!-- Shown only when ?camapi=offline (CSS hides the subsections below). -->
+        <div class="camapi-error">
+          <span class="camapi-error-icon"><i class="lic lic-warning lic-16"></i></span>
+          <div class="camapi-error-title">Camera API unreachable</div>
+          <div class="camapi-error-body">We couldn't reach this camera's configuration API, so its image settings can't be loaded or changed right now. Device identity is still available under Hardware.</div>
+          <div class="camapi-error-meta">Last attempt just now · 192.168.5.207</div>
+          <button class="btn-primary" onclick="camApiRetry(this)">Retry</button>
+        </div>
 
         <!-- Subsection: Day / Night -->
         <div class="subsection static">
@@ -2910,6 +2972,13 @@
 
         <div class="subsection static">
           <div class="subsection-body">
+            <!-- Shown only when ?camapi=offline — identity below stays (it's
+                 known from onboarding); live-only fields + maintenance are
+                 dimmed. Lives inside the body so it shares the 22px field gap. -->
+            <div class="camapi-offline-banner">
+              <i class="lic lic-warning lic-14"></i>
+              <span class="camapi-offline-banner-text"><b>Camera API unreachable.</b> Showing the device identity Lumana recorded at onboarding. Firmware version and maintenance actions need a live connection and are unavailable until the camera reconnects.</span>
+            </div>
             <div class="field">
               <label class="field-label">Manufacturer</label>
               <div class="input-with-suffix readonly">
@@ -2946,7 +3015,7 @@
                 </div>
               </div>
             </div>
-            <div class="field">
+            <div class="field" id="hwFirmwareField" data-live-value="V5.7.18">
               <label class="field-label">Firmware version</label>
               <div class="input-with-suffix readonly">
                 <input type="text" value="V5.7.18" readonly>
@@ -2973,7 +3042,7 @@
                               gated behind a confirm prompt. -->
             <!-- Maintenance actions — buttons aligned in a fixed-width left
                  column, each subtext aligned in the right column. -->
-            <div style="display:grid;grid-template-columns:120px 1fr;column-gap:16px;row-gap:14px;align-items:center;max-width:600px;margin-top:16px;">
+            <div id="hwMaintenance" style="display:grid;grid-template-columns:120px 1fr;column-gap:16px;row-gap:14px;align-items:center;max-width:600px;margin-top:16px;">
               <button class="btn-secondary" style="padding:8px 16px;width:100%;" onclick="confirmReboot()">Reboot</button>
               <span class="help">Power-cycles the camera with no setting changes.</span>
 
@@ -4377,6 +4446,78 @@
   function resetSchedule() {
     schedDraft = defaultSchedState();
     renderScheduleRows();
+  }
+
+  // ─── Camera API "offline" state ─────────────────────────────────────────
+  // Triggered by ?camapi=offline. Streams + Image (editable) panels swap to
+  // an error card; Hardware keeps the onboarding-known identity but dims the
+  // live-only firmware field + maintenance actions. Retry simulates a
+  // successful reconnect by reloading without the param.
+  function applyCamApiOffline() {
+    const offline = new URLSearchParams(location.search).get('camapi') === 'offline';
+    if (!offline) return;
+
+    // Editable panels → full error card.
+    ['panel-camapi-streams', 'panel-camapi-image'].forEach(id => {
+      document.getElementById(id)?.classList.add('camapi-offline-error');
+    });
+
+    // Hardware panel → partial: banner on, firmware unavailable, maintenance off.
+    const hw = document.getElementById('panel-camapi-system');
+    if (hw) {
+      hw.classList.add('camapi-offline-partial');
+      const fw = document.getElementById('hwFirmwareField');
+      if (fw) {
+        fw.classList.add('is-unavailable');
+        const input = fw.querySelector('input');
+        if (input) input.value = 'Unavailable';
+        if (!fw.querySelector('.camapi-unavailable-tag')) {
+          const tag = document.createElement('span');
+          tag.className = 'camapi-unavailable-tag';
+          tag.innerHTML = '<i class="lic lic-warning lic-13"></i> Requires a live connection';
+          fw.appendChild(tag);
+        }
+      }
+      document.getElementById('hwMaintenance')?.classList.add('camapi-maint-disabled');
+    }
+  }
+  document.addEventListener('DOMContentLoaded', applyCamApiOffline);
+
+  // Retry — attempt to reconnect to the camera API. Shows "Retrying…" briefly,
+  // then (prototype: always succeeds) reconnects IN PLACE — restores the
+  // editable panels + Hardware fields without a full page reload, and drops
+  // ?camapi=offline from the URL so a refresh stays connected.
+  window.camApiRetry = function (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Retrying…';
+    setTimeout(camApiReconnect, 900);
+  };
+  function camApiReconnect() {
+    // Editable panels → restore the form, hide the error card.
+    ['panel-camapi-streams', 'panel-camapi-image'].forEach(id => {
+      document.getElementById(id)?.classList.remove('camapi-offline-error');
+    });
+    // Reset any spent Retry buttons so a future offline state starts clean.
+    document.querySelectorAll('.camapi-error .btn-primary').forEach(b => { b.disabled = false; b.textContent = 'Retry'; });
+
+    // Hardware panel → drop the banner, restore firmware + maintenance.
+    const hw = document.getElementById('panel-camapi-system');
+    if (hw) {
+      hw.classList.remove('camapi-offline-partial');
+      const fw = document.getElementById('hwFirmwareField');
+      if (fw) {
+        fw.classList.remove('is-unavailable');
+        const input = fw.querySelector('input');
+        if (input && fw.dataset.liveValue) input.value = fw.dataset.liveValue;
+        fw.querySelector('.camapi-unavailable-tag')?.remove();
+      }
+      document.getElementById('hwMaintenance')?.classList.remove('camapi-maint-disabled');
+    }
+
+    // Drop the URL param (no reload).
+    const url = new URL(location.href);
+    url.searchParams.delete('camapi');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
   }
 </script>
 <!-- Shared comment-layer runtime — loads after the FAB so its onclick resolves. -->
