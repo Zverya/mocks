@@ -417,6 +417,32 @@
     .saved-toast.open { display: inline-flex; }
     .saved-toast .lic { background-color: #027A48; }
 
+    /* ── In-app confirm dialog (e.g. Reset training "are you sure") ──────── */
+    .ie-confirm-backdrop {
+      position: fixed; inset: 0; z-index: 10000;
+      background: rgba(16, 24, 40, 0.45);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ie-confirm-modal {
+      width: 420px; max-width: calc(100vw - 48px);
+      background: var(--bg-primary);
+      border-radius: 10px;
+      box-shadow: 0 24px 48px rgba(16, 24, 40, 0.22);
+      padding: 22px 24px 18px;
+      animation: app-switcher-pop 0.14s ease;
+    }
+    .ie-confirm-icon {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #FEF3F2; color: #B42318; margin-bottom: 12px;
+    }
+    .ie-confirm-icon .lic { background-color: #B42318; }
+    .ie-confirm-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+    .ie-confirm-body { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .ie-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .btn-save.danger { background: #B42318; border-color: #912018; }
+    .btn-save.danger:hover { background: #912018; }
+
     /* Light grey toolbar with chip-style location/count summary. */
     .review-toolbar {
       display: flex; align-items: center; gap: 28px;
@@ -4056,15 +4082,52 @@
     btn.classList.add('flash');
     setTimeout(() => btn.classList.remove('flash'), 600);
   };
-  // Reset training — destructive + irreversible, so confirm against the
-  // current target count, then show a confirmation toast (mock; no real API).
+  // Styled "are you sure" confirm dialog. opts: { title, body, confirmLabel,
+  // danger, onConfirm }. Dismisses on Cancel / backdrop click / Escape.
+  function ieConfirm(opts) {
+    closeIeConfirm();
+    const back = document.createElement('div');
+    back.className = 'ie-confirm-backdrop';
+    back.id = 'ieConfirmBackdrop';
+    back.innerHTML = `
+      <div class="ie-confirm-modal" role="dialog" aria-modal="true">
+        ${opts.danger ? '<span class="ie-confirm-icon"><i class="lic lic-warning lic-16"></i></span>' : ''}
+        <div class="ie-confirm-title">${opts.title}</div>
+        <div class="ie-confirm-body">${opts.body}</div>
+        <div class="ie-confirm-actions">
+          <button type="button" class="btn-discard" id="ieConfirmCancel">Cancel</button>
+          <button type="button" class="btn-save${opts.danger ? ' danger' : ''}" id="ieConfirmOk">${opts.confirmLabel || 'Confirm'}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(back);
+    back.addEventListener('click', (e) => { if (e.target === back) closeIeConfirm(); });
+    document.getElementById('ieConfirmCancel').onclick = closeIeConfirm;
+    document.getElementById('ieConfirmOk').onclick = () => { closeIeConfirm(); opts.onConfirm && opts.onConfirm(); };
+    document.addEventListener('keydown', _ieConfirmEsc);
+    document.getElementById('ieConfirmOk').focus();
+  }
+  function _ieConfirmEsc(e) { if (e.key === 'Escape') closeIeConfirm(); }
+  function closeIeConfirm() {
+    document.getElementById('ieConfirmBackdrop')?.remove();
+    document.removeEventListener('keydown', _ieConfirmEsc);
+  }
+
+  // Reset training — destructive + irreversible, so an "are you sure" dialog
+  // gates it (scoped to the target count), then a confirmation toast.
   window.ieResetTraining = function (btn) {
     const n = editTargets.size || selected.size;
     const camLabel = n === 1 ? '1 camera' : `${n} cameras`;
-    if (!confirm(`Reset analytic training for ${camLabel}?\n\nThis clears every per-camera customization and cannot be undone.`)) return;
-    btn.classList.add('flash');
-    setTimeout(() => btn.classList.remove('flash'), 600);
-    showActionToast(`Training reset for ${camLabel}`);
+    ieConfirm({
+      title: 'Reset analytic training?',
+      body: `This clears every per-camera customization for <b>${camLabel}</b> and cannot be undone.`,
+      confirmLabel: 'Reset training',
+      danger: true,
+      onConfirm: () => {
+        btn.classList.add('flash');
+        setTimeout(() => btn.classList.remove('flash'), 600);
+        showActionToast(`Training reset for ${camLabel}`);
+      },
+    });
   };
   window.ieCopyValue = function (key) {
     const inp = document.getElementById(`ieField-${key}`);
