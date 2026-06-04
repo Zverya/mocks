@@ -254,7 +254,6 @@ function renderStep() {
   const s = STEPS[zStep];
   $("instrL1").textContent = s.l1;
   $("instrL2").textContent = s.l2;
-  $("drawHint").textContent = s.hint;
   $("zoneNext").textContent = s.next;
 
   // stepper visuals
@@ -268,7 +267,7 @@ function renderStep() {
   $("zoneBack").textContent = zStep === 0 ? "Cancel" : "Back";
   $("proxError").classList.add("hidden");
   // the "Full field of view" toggle only applies to defining the monitored zone
-  $("entireScreenToggle").style.display = zStep === 0 ? "inline-flex" : "none";
+  $("zoneTools").style.display = zStep === 0 ? "flex" : "none";
 
   redraw();
   validateStep();
@@ -298,10 +297,7 @@ canvas.addEventListener("click", (e) => {
     state.monitoredZone.push(p);
   } else {
     // the measurement tool only works inside the selected monitored zone
-    if (!pointInPolygon(p, state.monitoredZone)) {
-      flashOutsideHint();
-      return;
-    }
+    if (!pointInPolygon(p, state.monitoredZone)) return;
     if (state.proximity.length >= 2) state.proximity = [];
     state.proximity.push(p);
   }
@@ -448,14 +444,6 @@ function validateStep() {
   }
 }
 
-let hintTimer;
-function flashOutsideHint() {
-  const h = $("drawHint");
-  h.textContent = "Place the proximity distance inside the monitored zone.";
-  clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { h.textContent = STEPS[zStep].hint; }, 1800);
-}
-
 const proxErr = $("proxError");
 const proxErrText = $("proxErrorText");
 function showWarning(show, msg) {
@@ -487,6 +475,8 @@ $("zoneNext").addEventListener("click", () => {
   else {
     closeOverlay("zoneModal");
     refreshChips();
+    const cam = CAMERAS.find((c) => c.id === editingCam);
+    showToast(cam ? `Proximity zone saved for “${cam.name}”` : "Proximity zone saved");
   }
 });
 
@@ -495,9 +485,20 @@ $("zoneNext").addEventListener("click", () => {
    ============================================================ */
 createBtn.addEventListener("click", () => {
   if (createBtn.disabled) return;
+  showToast(`“${state.name.trim()}” alert created`);
   // return to the Alerts list once the alert is created
-  window.location.href = "alerts.html";
+  setTimeout(() => { window.location.href = "alerts.html"; }, 950);
 });
+
+/* ---------- success toast ---------- */
+let toastTimer;
+function showToast(msg) {
+  $("toastMsg").textContent = msg;
+  const t = $("toast");
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
 
 /* ---------- init ---------- */
 refreshChips();
