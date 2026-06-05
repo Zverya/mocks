@@ -1486,6 +1486,15 @@
     .review-hw-row + .review-hw-row { border-top: 1px solid var(--border-subtle); }
     .review-hw-label { color: var(--text-tertiary); flex-shrink: 0; }
     .review-hw-value { color: var(--text-primary); text-align: right; word-break: break-word; }
+    .review-hw-value.is-unavailable { color: #B54708; }
+    /* API-state note at the top of the Hardware info popover. */
+    .review-hw-note {
+      display: flex; align-items: flex-start; gap: 6px;
+      font-size: 12px; line-height: 1.45; color: #B54708;
+      background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 6px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .review-hw-note .lic { background-color: #B54708; flex-shrink: 0; margin-top: 1px; }
     .btn-discard {
       padding: 7px 16px; border: 1px solid var(--border-default); background: var(--bg-primary);
       border-radius: 4px; font-family: inherit; font-size: 13px; font-weight: 500;
@@ -4201,33 +4210,51 @@
   // clicked button and dismisses on outside click / Escape. Real app would
   // fetch this from the device API; here we derive it deterministically from
   // the device id so values stay stable across renders.
+  // Returns { state, specs }. When the camera's config API is unreachable or
+  // absent, the live-read fields (Firmware) can't be fetched and read
+  // "Unavailable" — identity/network/catalog fields stay (Lumana knows them
+  // from onboarding + the model catalog).
   function hardwareSpecsFor(cam) {
-    const seed = cam.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
+    const s = getEffective(cam.id);
+    const seed = cam.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
     const pick = arr => arr[seed % arr.length];
+    const noApi = s.hasApi === false;
+    const unreachable = s.hasApi !== false && s.apiReachable === false;
+    const offline = noApi || unreachable;
     return {
-      Model:       pick(['Hikvision DS-2CD2387G2', 'Axis P3245-LV', 'Hanwha XNV-6080', 'Bosch FLEXIDOME 3000i']),
-      Firmware:    `v${(seed % 5) + 5}.${(seed % 9)}.${(seed % 7)}-rel`,
-      Serial:      `LU-${(seed * 7919).toString(36).toUpperCase().slice(0, 8)}`,
-      MAC:         cam.mac || '—',
-      'IP address': cam.ip || '—',
-      Recorder:    cam.rec || '—',
-      'Sensor': pick(['1/2.8" CMOS', '1/1.8" CMOS', '1/2" CMOS']),
-      'Lens (mm)': pick(['2.8', '4.0', '2.8–12 motorized']),
-      'PoE class': pick(['Class 3 (12.95 W)', 'Class 4 (25.5 W)']),
+      state: noApi ? 'no-api' : unreachable ? 'unreachable' : 'ok',
+      specs: {
+        Model:       pick(['Hikvision DS-2CD2387G2', 'Axis P3245-LV', 'Hanwha XNV-6080', 'Bosch FLEXIDOME 3000i']),
+        // Firmware needs a live device read.
+        Firmware:    offline ? 'Unavailable' : `v${(seed % 5) + 5}.${(seed % 9)}.${(seed % 7)}-rel`,
+        Serial:      `LU-${(seed * 7919).toString(36).toUpperCase().slice(0, 8)}`,
+        MAC:         cam.mac || '—',
+        'IP address': cam.ip || '—',
+        Recorder:    cam.rec || '—',
+        'Sensor': pick(['1/2.8" CMOS', '1/1.8" CMOS', '1/2" CMOS']),
+        'Lens (mm)': pick(['2.8', '4.0', '2.8–12 motorized']),
+        'PoE class': pick(['Class 3 (12.95 W)', 'Class 4 (25.5 W)']),
+      },
     };
   }
   window.showHardwareInfo = function (camId, anchorEl) {
     closeHardwareInfo(); // close any existing popover first
     const cam = allDevices.find(d => d.id === camId);
     if (!cam) return;
-    const specs = hardwareSpecsFor(cam);
+    const { state, specs } = hardwareSpecsFor(cam);
+    const note = state === 'unreachable'
+      ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> API unreachable — live details need a connection.</div>`
+      : state === 'no-api'
+        ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> No configuration API — live details can't be read.</div>`
+        : '';
     const pop = document.createElement('div');
     pop.className = 'review-hw-popover';
     pop.id = 'reviewHwPopover';
     pop.innerHTML = `
       <div class="review-hw-title">${cam.name}</div>
+      ${note}
       ${Object.entries(specs).map(([k, v]) =>
-        `<div class="review-hw-row"><span class="review-hw-label">${k}</span><span class="review-hw-value">${v}</span></div>`
+        `<div class="review-hw-row"><span class="review-hw-label">${k}</span><span class="review-hw-value${v === 'Unavailable' ? ' is-unavailable' : ''}">${v}</span></div>`
       ).join('')}
     `;
     document.body.appendChild(pop);
