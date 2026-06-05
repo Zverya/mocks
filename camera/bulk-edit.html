@@ -4874,9 +4874,10 @@
     const isPasswords = grp?.label === 'Passwords';
 
     if (isPasswords && pwState === 'form') {
+      // Same button language as inline edit: Cancel (returns to the comparison
+      // table) + the primary action. The X still closes the whole modal.
       footer.innerHTML = `
-        <button class="btn-discard" style="margin-right:auto;" onclick="backToReviewTable()">← Back to cameras</button>
-        <button class="btn-discard" onclick="closeReviewModal()">Done</button>
+        <button class="btn-discard" onclick="backToReviewTable()">Cancel</button>
         <button class="btn-save" id="reviewSaveBtn" onclick="submitPasswords()">Change passwords</button>`;
       return;
     }
@@ -4888,15 +4889,14 @@
       return;
     }
     if (isPasswords && pwState === 'results') {
-      // Summary already lives in the progress panel header (pwProgressSub),
-      // so the footer is just the CTAs + a way back to the comparison table.
+      // Post-change results. Download + Done (returns to the comparison table,
+      // matching how an Apply returns you to the table). The X closes the modal.
       footer.innerHTML = `
-        <button class="btn-discard" style="margin-right:auto;" onclick="backToReviewTable()">← Back to cameras</button>
         <button class="btn-save secondary" onclick="downloadPasswords()">
           Download passwords
           <i class="lic lic-download lic-14" style="margin-left:6px;vertical-align:-2px"></i>
         </button>
-        <button class="btn-save" onclick="closeReviewModal()">Done</button>`;
+        <button class="btn-save" onclick="backToReviewTable()">Done</button>`;
       return;
     }
     // Inline edit mode — Apply / Cancel live here on the modal footer so the
@@ -5213,11 +5213,13 @@
       ${unreachableChip}
       <span class="review-spacer"></span>
       <span style="color:var(--text-tertiary);font-size:12px;">
-        ${inlineEdit && !activeGroup?.readonly
-          ? `Editing ${activeGroup?.label}. Cancel to return to the comparison view.`
-          : activeGroup?.readonly
-            ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check.'
-            : `Read-only view. Click "Edit ${activeGroup?.label}" to change values for selected cameras.`}
+        ${activeGroup?.layout === 'form'
+          ? 'Set a new password for the selected cameras. Cancel returns to the comparison view.'
+          : inlineEdit && !activeGroup?.readonly
+            ? `Editing ${activeGroup?.label}. Cancel to return to the comparison view.`
+            : activeGroup?.readonly
+              ? 'Live telemetry from each camera. Healthy bitrate and zero drop are marked with a check.'
+              : `Read-only view. Click "Edit ${activeGroup?.label}" to change values for selected cameras.`}
       </span>
       ${activeGroup && !activeGroup.readonly && !activeGroup.layout && !inlineEdit ? `
         <button type="button" class="review-edit-section-btn" onclick="enterInlineEdit()">
