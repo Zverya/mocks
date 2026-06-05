@@ -4243,9 +4243,9 @@
     if (!cam) return;
     const { state, specs } = hardwareSpecsFor(cam);
     const note = state === 'unreachable'
-      ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> API unreachable — live details need a connection.</div>`
+      ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> <span><b>Camera API unreachable.</b> Showing the device identity Lumana recorded at onboarding. Firmware version needs a live connection and is unavailable until the camera reconnects.</span></div>`
       : state === 'no-api'
-        ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> No configuration API — live details can't be read.</div>`
+        ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> <span><b>No configuration API.</b> Showing the device identity Lumana recorded at onboarding. Firmware version can't be read on this device.</span></div>`
         : '';
     const pop = document.createElement('div');
     pop.className = 'review-hw-popover';
