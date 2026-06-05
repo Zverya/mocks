@@ -4875,6 +4875,7 @@
 
     if (isPasswords && pwState === 'form') {
       footer.innerHTML = `
+        <button class="btn-discard" style="margin-right:auto;" onclick="backToReviewTable()">← Back to cameras</button>
         <button class="btn-discard" onclick="closeReviewModal()">Done</button>
         <button class="btn-save" id="reviewSaveBtn" onclick="submitPasswords()">Change passwords</button>`;
       return;
@@ -4888,8 +4889,9 @@
     }
     if (isPasswords && pwState === 'results') {
       // Summary already lives in the progress panel header (pwProgressSub),
-      // so the footer is just the two CTAs.
+      // so the footer is just the CTAs + a way back to the comparison table.
       footer.innerHTML = `
+        <button class="btn-discard" style="margin-right:auto;" onclick="backToReviewTable()">← Back to cameras</button>
         <button class="btn-save secondary" onclick="downloadPasswords()">
           Download passwords
           <i class="lic lic-download lic-14" style="margin-left:6px;vertical-align:-2px"></i>
@@ -4954,6 +4956,13 @@
     const pwForm = document.getElementById('reviewPwForm');
     if (pwForm) pwForm.style.display = '';
   }
+
+  // Leave the Passwords form and return to the comparison table (Stream
+  // health, the default landing tab) without closing the modal. selectReviewTab
+  // resets the Passwords sub-state, so any in-flight/result view is cleared.
+  window.backToReviewTable = function () {
+    selectReviewTab(0);
+  };
 
   // Build/refresh the left-pane camera list. Uses the exact same markup +
   // .review-table / .review-cam-cell / .review-core-row classes as the other
