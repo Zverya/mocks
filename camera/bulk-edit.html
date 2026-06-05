@@ -5368,7 +5368,7 @@
             const cell = camNoApi
               ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
               : camUnreachable
-                ? `<span class="review-readonly-cell" style="color:#B54708;">Unavailable</span>`
+                ? `<span class="review-readonly-cell" style="color:#B54708;">Unreachable</span>`
                 : inactive.has(c.key)
                   ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
                   : renderCellReadOnly(c, s[c.key]);
