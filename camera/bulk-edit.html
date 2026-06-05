@@ -3158,7 +3158,7 @@
       hlc:            (seed % 7) === 0,
       osdCameraName:  (seed % 3) !== 0,
       osdTimestampFormat: 'YYYY-MM-DD HH:mm:ss',
-      osdPosition:    pick(['Top left', 'Top right', 'Bottom left', 'Bottom right']),
+      osdPosition:    pick(['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']),
       // Storage — additional fields surfaced by the bulk Backup/Smart blocks.
       backupExternalDevice: pick(['Goldbond-3', 'Goldbond-1', 'Goldbond-2']),
       backupSQ:        true,
@@ -3257,7 +3257,7 @@
     // re-encodes from HQ, and HQ is the field reviewers typically tune in bulk.
     { label: 'Live view', subsections: [
       { label: 'HQ', cols: [
-        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
+        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: false,
           help: 'When off, the camera stream is relayed as-is.',
           risky: true,
           riskyHelp: 'Passthrough relies on every selected camera supporting the negotiated codec. Cameras that don\'t will fall back to a black or stuck Live view tile.' },
@@ -3319,7 +3319,7 @@
       // Storage panel rhythm (smart-storage event padding is a Lumana feature
       // tweak; backup is the heavier, less-commonly-toggled block).
       { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: false,
+        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: true,
           help: 'Save alert videos in better quality.' },
         { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
         { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
@@ -3493,10 +3493,10 @@
         { key: 'noiseReduction',   label: 'Noise reduction (3D-DNR)',      type: 'select', opts: ['Off', 'Low', 'Medium', 'High'], default: 'Medium' },
       ]},
       { label: 'OSD overlay', help: 'Text burned into the camera stream by the device firmware.', cols: [
-        { key: 'osdTimestamp',     label: 'Show timestamp',                type: 'bool', default: true },
         { key: 'osdCameraName',    label: 'Show camera name',              type: 'bool', default: true },
-        { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY hh:mm:ss A', 'DD/MM/YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss' },
-        { key: 'osdPosition',      label: 'Position',                      type: 'select', opts: ['Top left', 'Top right', 'Bottom left', 'Bottom right'], default: 'Top left' },
+        { key: 'osdTimestamp',     label: 'Show timestamp',                type: 'bool', default: true },
+        { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY HH:mm:ss', 'DD-MM-YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss' },
+        { key: 'osdPosition',      label: 'Position',                      type: 'select', opts: ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right'], default: 'Top-right' },
       ]},
     ]},
     { label: 'Tags', subsections: [
