@@ -1487,6 +1487,7 @@
     .review-hw-label { color: var(--text-tertiary); flex-shrink: 0; }
     .review-hw-value { color: var(--text-primary); text-align: right; word-break: break-word; }
     .review-hw-value.is-unavailable { color: #B54708; }
+    .review-hw-value.is-unknown { color: var(--text-muted); }
     /* API-state note at the top of the Hardware info popover. */
     .review-hw-note {
       display: flex; align-items: flex-start; gap: 6px;
@@ -4220,20 +4221,25 @@
     const pick = arr => arr[seed % arr.length];
     const noApi = s.hasApi === false;
     const unreachable = s.hasApi !== false && s.apiReachable === false;
-    const offline = noApi || unreachable;
+    // Device-reported fields (model, serial, optics) come from the config API.
+    // No-API cameras (added as a generic stream source) were never read at
+    // onboarding, so those are genuinely "Unknown" — not just stale. Network
+    // fields (MAC, IP, recorder) are always known to the Core.
+    const reported = (val) => noApi ? 'Unknown' : val;
     return {
       state: noApi ? 'no-api' : unreachable ? 'unreachable' : 'ok',
       specs: {
-        Model:       pick(['Hikvision DS-2CD2387G2', 'Axis P3245-LV', 'Hanwha XNV-6080', 'Bosch FLEXIDOME 3000i']),
-        // Firmware needs a live device read.
-        Firmware:    offline ? 'Unavailable' : `v${(seed % 5) + 5}.${(seed % 9)}.${(seed % 7)}-rel`,
-        Serial:      `LU-${(seed * 7919).toString(36).toUpperCase().slice(0, 8)}`,
+        Model:       reported(pick(['Hikvision DS-2CD2387G2', 'Axis P3245-LV', 'Hanwha XNV-6080', 'Bosch FLEXIDOME 3000i'])),
+        // Firmware: never read on a no-API device (Unknown); stale/unreadable
+        // while a real API is offline (Unavailable).
+        Firmware:    noApi ? 'Unknown' : unreachable ? 'Unavailable' : `v${(seed % 5) + 5}.${(seed % 9)}.${(seed % 7)}-rel`,
+        Serial:      reported(`LU-${(seed * 7919).toString(36).toUpperCase().slice(0, 8)}`),
         MAC:         cam.mac || '—',
         'IP address': cam.ip || '—',
         Recorder:    cam.rec || '—',
-        'Sensor': pick(['1/2.8" CMOS', '1/1.8" CMOS', '1/2" CMOS']),
-        'Lens (mm)': pick(['2.8', '4.0', '2.8–12 motorized']),
-        'PoE class': pick(['Class 3 (12.95 W)', 'Class 4 (25.5 W)']),
+        'Sensor': reported(pick(['1/2.8" CMOS', '1/1.8" CMOS', '1/2" CMOS'])),
+        'Lens (mm)': reported(pick(['2.8', '4.0', '2.8–12 motorized'])),
+        'PoE class': reported(pick(['Class 3 (12.95 W)', 'Class 4 (25.5 W)'])),
       },
     };
   }
@@ -4245,8 +4251,9 @@
     const note = state === 'unreachable'
       ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> <span><b>Camera API unreachable.</b> Showing the device identity Lumana recorded at onboarding. Firmware version needs a live connection and is unavailable until the camera reconnects.</span></div>`
       : state === 'no-api'
-        ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> <span><b>No configuration API.</b> Showing the device identity Lumana recorded at onboarding. Firmware version can't be read on this device.</span></div>`
+        ? `<div class="review-hw-note"><i class="lic lic-warning lic-13"></i> <span><b>No configuration API.</b> This camera was added as a stream source, so Lumana only has the network details the recorder discovered — model, firmware, and hardware specs were never read.</span></div>`
         : '';
+    const valCls = (v) => v === 'Unavailable' ? ' is-unavailable' : v === 'Unknown' ? ' is-unknown' : '';
     const pop = document.createElement('div');
     pop.className = 'review-hw-popover';
     pop.id = 'reviewHwPopover';
@@ -4254,7 +4261,7 @@
       <div class="review-hw-title">${cam.name}</div>
       ${note}
       ${Object.entries(specs).map(([k, v]) =>
-        `<div class="review-hw-row"><span class="review-hw-label">${k}</span><span class="review-hw-value${v === 'Unavailable' ? ' is-unavailable' : ''}">${v}</span></div>`
+        `<div class="review-hw-row"><span class="review-hw-label">${k}</span><span class="review-hw-value${valCls(v)}">${v}</span></div>`
       ).join('')}
     `;
     document.body.appendChild(pop);
