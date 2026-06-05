@@ -3577,14 +3577,19 @@
   // editTargets is the set of camera ids the inline edit form will write to.
   // Defaults to every selected camera; the checkboxes in the main popup's
   // first column let the user untick / re-tick rows.
-  // On the Camera API tab, cameras whose API is unreachable right now can't
-  // receive edits, so they're never targetable.
-  function camTargetable(camId) {
+  // On the Camera API tab, cameras that can't receive a config write — either
+  // they lack the API entirely (no-API) or it's unreachable right now — are
+  // never targetable: their checkboxes are disabled and they're excluded from
+  // edits. Returns the reason ('no-api' | 'unreachable') or null if targetable.
+  function camUntargetableReason(camId) {
     const grp = REVIEW_GROUPS[activeReviewTab];
-    if (grp?.label !== 'Camera API') return true;
+    if (grp?.label !== 'Camera API') return null;
     const s = getEffective(camId);
-    return !(s.hasApi !== false && s.apiReachable === false);
+    if (s.hasApi === false) return 'no-api';
+    if (s.apiReachable === false) return 'unreachable';
+    return null;
   }
+  function camTargetable(camId) { return !camUntargetableReason(camId); }
   window.toggleReviewTarget = function (camId) {
     if (!camTargetable(camId)) return;
     if (editTargets.has(camId)) editTargets.delete(camId);
@@ -3599,14 +3604,16 @@
     renderReviewTable();
   };
 
-  // Render one row in the inline-edit "Apply to" list. Unreachable cameras
-  // (Camera API tab) render disabled with an "Unreachable" tag.
+  // Render one row in the inline-edit "Apply to" list. Cameras that can't be
+  // written (no API / unreachable) render disabled with a reason tag.
   function ieTargetRowHtml(cam, locOfId) {
-    if (!camTargetable(cam.id)) {
-      return `<div class="ie-target-row is-disabled" data-cam-id="${cam.id}" title="Unreachable — excluded from edits">
+    const reason = camUntargetableReason(cam.id);
+    if (reason) {
+      const tag = reason === 'no-api' ? 'No config API' : 'Unreachable';
+      return `<div class="ie-target-row is-disabled" data-cam-id="${cam.id}" title="${tag} — excluded from edits">
         <span class="review-row-check" style="opacity:0.3;"></span>
         <span class="ie-target-name">${cam.name}</span>
-        <span class="ie-target-unreachable">Unreachable</span>
+        <span class="ie-target-unreachable">${tag}</span>
       </div>`;
     }
     return `<div class="ie-target-row" onclick="toggleReviewTarget('${cam.id}'); renderInlineEditTargets();" data-cam-id="${cam.id}">
@@ -3632,14 +3639,11 @@
   window.enterInlineEdit = function () {
     const grp = REVIEW_GROUPS[activeReviewTab];
     if (!grp || grp.readonly) return;
-    // Camera API tab: auto-exclude cameras whose API is unreachable right now
-    // — edits can't reach them, so drop them from the target set. They render
-    // as disabled rows in the "Apply to" list with a reason.
+    // Camera API tab: auto-exclude cameras that can't be written — no config
+    // API or unreachable right now. They render as disabled rows in the
+    // "Apply to" list with a reason.
     if (grp.label === 'Camera API') {
-      [...editTargets].forEach(id => {
-        const s = getEffective(id);
-        if (s.hasApi !== false && s.apiReachable === false) editTargets.delete(id);
-      });
+      [...editTargets].forEach(id => { if (!camTargetable(id)) editTargets.delete(id); });
     }
     inlineEdit = true;
     renderReviewTable();
@@ -3745,7 +3749,7 @@
     const targetRows = cams.map(cam => ieTargetRowHtml(cam, locOfId)).join('');
     const excludedCount = cams.filter(cam => !camTargetable(cam.id)).length;
     const excludedNote = excludedCount > 0
-      ? `<div class="ie-targets-note"><i class="lic lic-warning lic-13"></i> ${excludedCount} unreachable ${excludedCount === 1 ? 'camera is' : 'cameras are'} excluded</div>`
+      ? `<div class="ie-targets-note"><i class="lic lic-warning lic-13"></i> ${excludedCount} ${excludedCount === 1 ? 'camera is' : 'cameras are'} excluded (no API or unreachable)</div>`
       : '';
 
     const applyLabel = editTargets.size === 0
@@ -5342,10 +5346,14 @@
         // Per-row checkbox cell — picks whether this camera receives edits.
         // Hidden on readonly tabs (Stream health).
         const isChecked = editTargets.has(cam.id);
+        // No-API and unreachable cameras can't receive Camera API writes — their
+        // checkbox is disabled (not just dimmed).
+        const camLocked = camNoApi || camUnreachable;
+        const lockTitle = camNoApi ? 'No configuration API — excluded from edits' : 'Unreachable — excluded from edits';
         const checkCell = activeGroup?.readonly ? '' :
-          camUnreachable
+          camLocked
             ? `<td class="review-check-cell">
-                 <span class="review-row-check" style="opacity:0.35;cursor:not-allowed;" title="Unreachable — excluded from edits"></span>
+                 <span class="review-row-check" style="opacity:0.35;cursor:not-allowed;" title="${lockTitle}"></span>
                </td>`
             : `<td class="review-check-cell">
                  <span class="review-row-check ${isChecked ? 'checked' : ''}" onclick="toggleReviewTarget('${cam.id}')"></span>
