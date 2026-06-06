@@ -473,7 +473,12 @@
       color: var(--text-tertiary);
     }
     .review-table tbody tr.row-disabled:hover td { background: transparent; }
-    .review-table tbody tr.row-disabled:hover .review-cam-cell { background: var(--bg-secondary); }
+    /* Keep the sticky frozen columns opaque on hover — the rule above zeroes ALL
+       cell backgrounds, which would make the checkbox/Camera columns transparent
+       and let scrolling cells (e.g. "Unreachable") show through during horizontal
+       scroll. */
+    .review-table tbody tr.row-disabled:hover .review-cam-cell,
+    .review-table tbody tr.row-disabled:hover .review-check-cell { background: var(--bg-secondary); }
 
     /* Inline note sitting in the modal footer (left of Cancel) — used for
        per-tab context, e.g. the Camera tab's API gating. Hidden by default. */
