@@ -235,8 +235,10 @@
     .subsection.two-col .field > .textarea {
       width: 280px; flex: 0 0 280px;
     }
-    /* Smart-extra is nested inside two-col Storage; reset its own internal layout */
-    .subsection.two-col .smart-extra { margin-left: 0; padding-left: 0; border-left: none; }
+    /* Smart-extra keeps the nested indent from its base rule (margin-left/
+       padding-left + border-left) so it groups under its toggle exactly like
+       #additionalStorageExtra (Backup storage). Only the inner field-row stacks
+       vertically in the two-col Storage layout. */
     .subsection.two-col .smart-extra .field-row { flex-direction: column; gap: 16px; }
     /* "Always visible" subsections: hide chevron, no toggle */
     .subsection.static .subsection-chevron { display: none; }
@@ -363,6 +365,12 @@
     .schedule-field:hover .schedule-field-edit { color: var(--accent-primary); }
     .schedule-field-icon { color: var(--text-tertiary); flex-shrink: 0; display: inline-flex; }
     .schedule-field-label { white-space: nowrap; }
+    /* In a single-column subsection the .field is a vertical flex box whose
+       default align-items:stretch would blow the pill out to full width. The
+       schedule pill is content-width, so keep it hugging its contents. (The
+       two-col Storage subsection lays fields out in a row, so its pills already
+       stay narrow and must not be touched.) */
+    .subsection:not(.two-col) .schedule-field { align-self: flex-start; }
     .schedule-field-days {
       display: inline-flex; gap: 2px;
       padding: 0 4px; margin-right: 2px;
@@ -2445,7 +2453,6 @@
               <button class="toggle" id="smartStorageToggle" onclick="toggleSmartStorage(this)"></button>
               <div class="toggle-row-label">
                 <span class="lbl">Smart storage</span>
-                <span class="help">Save alert videos in better quality.</span>
               </div>
             </div>
             <div class="smart-extra show" id="smartExtra">
@@ -2768,12 +2775,22 @@
           <div class="subsection-body">
             <div class="field">
               <label class="field-label">Mode</label>
-              <select class="select">
+              <select class="select" id="dayNightModeSelect" onchange="syncDayNightSchedule()">
                 <option selected>Auto</option>
                 <option>Day</option>
                 <option>Night</option>
                 <option>Schedule</option>
               </select>
+            </div>
+            <!-- Schedule pill — shown only when Mode is "Schedule" (mirrors the
+                 Storage schedule field). -->
+            <div class="field" id="dayNightScheduleField" style="display:none;">
+              <label class="field-label">Schedule</label>
+              <button type="button" class="schedule-field" data-schedule-key="day-night-schedule" onclick="openSchedulePicker(this)">
+                <span class="schedule-field-icon"><i class="lic lic-calendar lic-14"></i></span>
+                <span class="schedule-field-label">All times</span>
+                <span class="schedule-field-edit"><i class="lic lic-edit lic-13"></i></span>
+              </button>
             </div>
             <div class="field">
               <label class="field-label">IR-cut transition sensitivity</label>
@@ -3579,6 +3596,16 @@
     block.style.display = visible ? 'flex' : 'none';
   }
   document.addEventListener('DOMContentLoaded', syncTrainingResetButton);
+
+  // ─── Day/Night "Schedule" mode reveals a schedule pill (mirrors the Storage
+  //     schedule field — pick the window when the camera switches day/night) ───
+  function syncDayNightSchedule() {
+    const mode = document.getElementById('dayNightModeSelect');
+    const field = document.getElementById('dayNightScheduleField');
+    if (!mode || !field) return;
+    field.style.display = mode.value === 'Schedule' ? '' : 'none';
+  }
+  document.addEventListener('DOMContentLoaded', syncDayNightSchedule);
 
   // ─── HQ Mode (radio buttons) ───
   function selectHQMode(btn) {

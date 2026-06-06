@@ -521,7 +521,10 @@
       position: sticky; left: 0; z-index: 2;
       background: var(--bg-primary);
     }
-    .review-table thead th.review-check-cell { z-index: 4; }
+    /* Higher specificity than `.review-table thead tr:first-child th { z-index:2 }`
+       so the sticky-left header cells stay ABOVE the scrolling content headers
+       during horizontal scroll (otherwise content headers bleed over them). */
+    .review-table thead tr:first-child th.review-check-cell { z-index: 5; }
     .review-row-check {
       display: inline-block;
       width: 16px; height: 16px;
@@ -663,6 +666,14 @@
     .es-field-label-inline {
       margin: 0;
       flex: 1;
+    }
+    /* A leading gate toggle that names its section (e.g. Smart storage, Backup
+       storage) styles its label like the .ie-subsection-title header (VIDEO
+       STORAGE) — uppercase, gray, 12px/600 — so the toggle itself reads as the
+       section header, with no separate (repeated) header above it. */
+    .review-inline-edit .es-field-label-title {
+      font-size: 12px; font-weight: 600; color: var(--text-tertiary);
+      letter-spacing: 0.4px; text-transform: uppercase;
     }
     /* Canonical .toggle (same values as in camera/edit.html). The edit-
        section modal uses these for its bool fields. */
@@ -1186,12 +1197,14 @@
     .review-th-btn.is-desc .review-th-arrow-up { opacity: 0.25; }
     /* Camera cell — sticky on the left, holds thumbnail + name + location. */
     .review-cam-cell {
-      position: sticky; left: 0; z-index: 1;
+      /* Pinned right AFTER the 44px checkbox column (not under it), so the
+         "Camera" header label and the name stay fully visible on horizontal
+         scroll. */
+      position: sticky; left: 44px; z-index: 1;
       background: var(--bg-primary);
-      border-right: 1px solid var(--border-default);
       min-width: 220px;
     }
-    .review-table thead .review-cam-cell { z-index: 3; background: var(--bg-primary); }
+    .review-table thead tr:first-child th.review-cam-cell { z-index: 4; background: var(--bg-primary); }
     .review-cam-content { display: flex; align-items: center; gap: 12px; }
     .review-cam-thumb {
       width: 44px; height: 30px; border-radius: 3px; background: #1a1e2a; flex-shrink: 0;
@@ -1199,6 +1212,14 @@
     .review-cam-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .review-cam-name { font-weight: 500; color: var(--text-primary); font-size: 13px; }
     .review-cam-loc { font-size: 12px; color: var(--text-tertiary); }
+    /* Camera type — grouped WITH the Camera column: its own sticky cell sitting
+       right after Camera with NO divider between them; the divider line falls
+       after Type instead, so Camera + Type read as one frozen identity group. */
+    .review-type-cell {
+      border-right: 1px solid var(--border-default);
+      white-space: nowrap;
+    }
+    .review-type-val { font-size: 13px; color: var(--text-secondary); }
 
     .review-table tbody td {
       padding: 12px 14px;
@@ -2425,7 +2446,6 @@
               <button class="mtoggle off" id="bulkSmartStorageToggle" role="switch" aria-checked="false" onclick="toggleSmartStorage(this)"></button>
               <div>
                 <div class="mtoggle-label">Smart storage</div>
-                <div class="mtoggle-help">Save alert videos in better quality.</div>
               </div>
             </div>
             <div class="msmart-extra" id="bulkSmartExtra">
@@ -2882,6 +2902,25 @@
   // Flatten to an id→device map for fast lookups during rendering.
   const allDevices = locations.flatMap(l => l.devices);
   const totalDevices = allDevices.length;
+
+  // Camera type — a read-only identity attribute (mirrors single-edit's Details
+  // "Camera type" field). Shown under each camera's name in the Review modal
+  // (comparison table + Apply-to list). Derived deterministically from the
+  // device id so the mock is stable across renders; names containing "PTZ"
+  // map to PTZ, otherwise mostly "Standard" with a deterministic sprinkle of
+  // specialty types so reviewers see the variety.
+  const CAMERA_SPECIALTY_TYPES = ['FishEye ceiling mounted', 'FishEye wall mounted', 'Thermal', 'Thermal - PTZ', 'Ceiling (Top down)', 'Mobile'];
+  function camType(cam) {
+    if (!cam) return '';
+    if (/\bptz\b/i.test(cam.name || '')) return 'PTZ';
+    const id = String(cam.id || '');
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return (h % 3 === 0) ? CAMERA_SPECIALTY_TYPES[h % CAMERA_SPECIALTY_TYPES.length] : 'Standard';
+  }
+  // (Camera type renders as its own sortable .review-type-cell column grouped
+  // with the Camera column in the Review comparison table — the divider falls
+  // after Type. See camType() and the review-type-cell rendering.)
   // Selection is keyed by stable device id (string), not array index.
   const selected = new Set();
   // Pre-seed with two devices to match the screenshot's "2 Cameras selected" state.
@@ -3133,11 +3172,13 @@
       // the bulk-set-safe knobs are included; per-scene fields (exposure,
       // white-balance gains) stay in the single-edit page.
       dayNightMode:   pick(['Auto', 'Day', 'Night', 'Schedule']),
+      dayNightSchedule: 'All times',
       irMode:         pick(['Auto', 'On', 'Off', 'Smart IR']),
       wdr:            (seed % 3) === 0,
       noiseReduction: pick(['Off', 'Low', 'Medium', 'High']),
       osdTimestamp:   (seed % 4) !== 0,
       exposureMode:   pick(['Auto', 'Manual', 'Shutter priority', 'Iris priority']),
+      camapiSubstream: sub,
       subResolution:  sub ? pick(['640x360', '720x480', '1280x720']) : '—',
       subFps:         sub ? pick([10, 15, 20]) : 0,
       subCodec:       sub ? pick(['H.264', 'H.265']) : '—',
@@ -3246,7 +3287,7 @@
           riskyHelp: 'Stream paths are device-specific — different makes use different URL formats. Applying one path across the selected cameras can break the connection on any camera that uses a different scheme.' },
       ]},
       { label: 'Sub stream', cols: [
-        { key: 'substream', label: 'Substream', type: 'bool', gate: true, default: true,
+        { key: 'substream', label: 'Sub stream', type: 'bool', gate: true, default: true,
           risky: true,
           riskyHelp: 'Disabling the substream across the selected cameras will break Live view and any per-camera analytics input set to Substream.' },
         { key: 'subPath',   label: 'Path',    type: 'text', default: '/Streaming/Channels/102',
@@ -3329,8 +3370,7 @@
       // Storage panel rhythm (smart-storage event padding is a Lumana feature
       // tweak; backup is the heavier, less-commonly-toggled block).
       { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: true,
-          help: 'Save alert videos in better quality.' },
+        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: true },
         { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
         { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
       ]},
@@ -3388,6 +3428,11 @@
           riskyHelp: 'Switching training mode in bulk can clobber per-camera training data. Set to Locked to preserve existing customization.' },
         { key: 'resetTraining', label: '', type: 'action', actionLabel: 'Reset training', danger: true,
           action: 'ieResetTraining',
+          // Reset training only makes sense for a customized model — show the
+          // button (and its help) only when training mode is "Customized",
+          // matching single-edit's syncTrainingResetButton(). (The whole Training
+          // subsection already hides on Disabled/Thumbnails via hideWhen above.)
+          showWhen: { key: 'trainingMode', value: 'Customized' },
           help: 'Clears all customization. Irreversible. Applies to every selected camera.' },
       ]},
       // Every advanced detection feature gets its own toggle column so
@@ -3443,6 +3488,12 @@
         { key: 'mainAudio',       label: 'Audio',          type: 'bool', default: true },
       ]},
       { label: 'Sub stream', cols: [
+        // A substream enable toggle gates the camera-side sub stream config,
+        // mirroring single-edit's #camapiSubstreamToggle. Off → the sub stream
+        // fields collapse (a disabled substream has nothing to configure).
+        { key: 'camapiSubstream', label: 'Sub stream', type: 'bool', gate: true, default: true,
+          risky: true,
+          riskyHelp: 'Disabling the substream across the selected cameras stops the camera\'s second encoded stream — Live view and any per-camera analytics input set to Substream will break.' },
         // Sub stream resolution opts match single-edit's main stream list
         // (same physical sensor, just a lower default).
         { key: 'subResolution',   label: 'Resolution',     type: 'select', opts: ['2688×1520', '1920×1080', '1280×720', '640×360'], default: '640×360',
@@ -3466,6 +3517,10 @@
         { key: 'dayNightMode',     label: 'Mode',                          type: 'select', opts: ['Auto', 'Day', 'Night', 'Schedule'], default: 'Auto',
           risky: true,
           riskyHelp: 'Forcing Day or Night across the selection overrides per-camera lighting conditions. Outdoor cameras locked to Day will go black at night; indoor cameras locked to Night stay monochrome at noon.' },
+        // When Mode is "Schedule", reveal a schedule pill (same control as the
+        // Storage schedule field) to pick the day/night switch window.
+        { key: 'dayNightSchedule', label: 'Schedule', type: 'schedule', default: 'All times',
+          showWhen: { key: 'dayNightMode', value: 'Schedule' } },
         { key: 'irCutSensitivity', label: 'IR-cut transition sensitivity', type: 'select', opts: ['Low', 'Medium', 'High'], default: 'Medium' },
       ]},
       { label: 'IR illuminator', help: "The camera's built-in infrared LED.", cols: [
@@ -3735,7 +3790,15 @@
       // line that sits under the subsection title in panels like Image and
       // Analytics. Unlabeled subsections still get a wrapper (so the divider
       // sits above them too) but skip the header row.
-      const titleHtml = sub.label
+      // Suppress the uppercase subsection header when the section's leading
+      // control is a gate toggle whose label already names the section (e.g.
+      // "Smart storage", "Backup storage"). The toggle itself serves as the
+      // title, so the header would just repeat it. Keep the header if the
+      // section also carries help text, so we never silently drop it.
+      const leadGate = sub.cols && sub.cols[0] && sub.cols[0].gate ? sub.cols[0] : null;
+      const titleDupesGate = !!(leadGate && leadGate.label && sub.label &&
+        leadGate.label.trim().toLowerCase() === sub.label.trim().toLowerCase());
+      const titleHtml = (sub.label && !(titleDupesGate && !sub.help))
         ? `<div class="ie-subsection-title">${sub.label}${sub.help ? `<span class="ie-subsection-desc">${sub.help}</span>` : ''}</div>`
         : '';
       const inner = `${titleHtml}${ieSubsectionFieldsHtml(sub)}`;
@@ -3832,6 +3895,13 @@
     const parts = [];
     let gateKey = null;
     let buffer = [];
+    // If the leading control is a gate toggle whose label matches the
+    // (suppressed) subsection title, render its label in the header style so
+    // the toggle itself reads as the section header — same detection used to
+    // suppress the duplicate .ie-subsection-title above.
+    const lead = sub.cols && sub.cols[0];
+    const leadIsTitle = !!(lead && lead.gate && lead.label && sub.label &&
+      lead.label.trim().toLowerCase() === sub.label.trim().toLowerCase());
     const flushBuffer = () => {
       if (gateKey && buffer.length) {
         // ie-deps starts hidden because gate toggles start off — the user
@@ -3844,7 +3914,7 @@
       if (c.gate) {
         flushBuffer();
         gateKey = c.key;
-        parts.push(ieFieldCell(c));
+        parts.push(ieFieldCell(c, { asTitle: leadIsTitle && c === lead }));
       } else if (gateKey) {
         buffer.push(ieFieldCell(c));
       } else {
@@ -3859,8 +3929,8 @@
   // declares `showWhen` — a field-level version of subsection hideWhen. The
   // wrapper is reconciled by ieRefreshHideWhen() on every change (e.g. the
   // Backup "External storage" picker shows only when Type = External).
-  function ieFieldCell(c) {
-    const html = ieFieldHtml(c);
+  function ieFieldCell(c, opts) {
+    const html = ieFieldHtml(c, opts);
     if (c.showWhen) {
       const vals = (Array.isArray(c.showWhen.value) ? c.showWhen.value : [c.showWhen.value]).join('|');
       return `<div class="ie-cond" data-show-when-key="${c.showWhen.key}" data-show-when-value="${vals}">${html}</div>`;
@@ -3902,7 +3972,8 @@
   // field to actually go into the per-camera updates map.
   const ieInitial = new Map();
 
-  function ieFieldHtml(col) {
+  function ieFieldHtml(col, opts) {
+    opts = opts || {};
     const id = `ieField-${col.key}`;
     const onInput = `ieMarkTouched(this, '${col.key}')`;
     const def = col.default;
@@ -3924,7 +3995,7 @@
       return `
         <div class="es-field es-field-row">
           <div class="es-field-text">
-            <span class="es-field-label es-field-label-inline">${col.label}</span>
+            <span class="es-field-label es-field-label-inline${opts.asTitle ? ' es-field-label-title' : ''}">${col.label}</span>
             ${help}
           </div>
           <button type="button" id="${id}" class="${cls}" data-key="${col.key}"
@@ -4754,12 +4825,13 @@
     activeReviewTab = i;
     // Switching tabs clears any pending column sort — sort state is per-tab,
     // so the new tab opens in its original Core-grouped order. Also reset
-    // the Passwords sub-state + the inline-edit form so the new tab opens
-    // in its read-only state with the full target list.
+    // the Passwords sub-state + the inline-edit form so the new tab opens in
+    // its read-only state. NOTE: editTargets (which cameras receive edits) is
+    // deliberately NOT reset here — unchecking a camera in one tab carries
+    // across every tab. It's seeded once from `selected` in openReviewModal.
     reviewSort = { key: null, dir: 'asc' };
     pwState = 'form';
     inlineEdit = false;
-    editTargets = new Set(selected);
     if (pwLoadingTimer) { clearTimeout(pwLoadingTimer); pwLoadingTimer = null; }
     if (pwRowTimers) { pwRowTimers.forEach(t => clearTimeout(t)); pwRowTimers = []; }
     resetPwForm();
@@ -4813,7 +4885,9 @@
     const dir = reviewSort.dir === 'desc' ? -1 : 1;
     const accessor = reviewSort.key === 'name'
       ? (cam) => ({ n: Infinity, s: (cam.name || '').toLowerCase() })
-      : (cam) => reviewCompareValue(getEffective(cam.id)[reviewSort.key]);
+      : reviewSort.key === 'camType'
+        ? (cam) => ({ n: Infinity, s: camType(cam).toLowerCase() })
+        : (cam) => reviewCompareValue(getEffective(cam.id)[reviewSort.key]);
     return [...cams].sort((a, b) => {
       const va = accessor(a), vb = accessor(b);
       if (va.n !== vb.n) return (va.n - vb.n) * dir;
@@ -5290,7 +5364,7 @@
          <span class="review-row-check ${headerCheckCls}" onclick="toggleAllReviewTargets()" title="Select all"></span>
        </th>`;
 
-    let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
+    let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th><th class="review-type-cell" rowspan="2">${reviewThBtnHtml('camType', 'Type')}</th>`;
     let row2 = '<tr>';
     tblSubs.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
@@ -5354,7 +5428,7 @@
 
     // checkbox column (non-readonly) + camera + content columns + readonly-only
     // Edit pencil + Camera-tab Hardware-info button.
-    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 + activeColsCount
+    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 /* Camera */ + 1 /* Type — grouped with Camera */ + activeColsCount
       + (isReadonlyHead ? 1 : 0) + (isCameraHead ? 1 : 0);
 
     for (const [coreKey, coreCamsRaw] of camsByCore) {
@@ -5411,7 +5485,8 @@
                 <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
               </div>
             </div>
-          </td>`;
+          </td>
+          <td class="review-type-cell"><span class="review-type-val">${camType(cam)}</span></td>`;
         // Per-camera gating — fields under a disabled gate (Storage off,
         // Analytic mode off, etc.) render a muted dash for this row.
         const inactive = inactiveColsForCam(activeGroup, s);
