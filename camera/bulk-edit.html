@@ -1199,12 +1199,20 @@
     .review-cam-cell {
       /* Pinned right AFTER the 44px checkbox column (not under it), so the
          "Camera" header label and the name stay fully visible on horizontal
-         scroll. */
+         scroll. width:1% keeps the column hugging its 220px min on tabs with
+         spare width (e.g. Tags) instead of stretching to fill. */
       position: sticky; left: 44px; z-index: 1;
       background: var(--bg-primary);
-      min-width: 220px;
+      min-width: 220px; width: 1%;
     }
     .review-table thead tr:first-child th.review-cam-cell { z-index: 4; background: var(--bg-primary); }
+    /* Read-only tabs have no checkbox column, so the frozen Camera column (and
+       the sticky Core name) pin at the table's left edge, not the 44px checkbox
+       offset — prevents a scrolling column peeking through the gap on the left. */
+    .review-table-readonly .review-cam-cell { left: 0; }
+    /* Pin the Core name at the camera content's 14px offset (not flush at 0) so
+       it keeps its left padding and aligns with the camera thumbnails below. */
+    .review-table-readonly .review-core-bar { left: 14px; }
     .review-cam-content { display: flex; align-items: center; gap: 12px; }
     .review-cam-thumb {
       width: 44px; height: 30px; border-radius: 3px; background: #1a1e2a; flex-shrink: 0;
@@ -1218,6 +1226,7 @@
     .review-type-cell {
       border-right: 1px solid var(--border-default);
       white-space: nowrap;
+      width: 1%; /* hug the type text; don't stretch to fill spare width (Tags tab) */
     }
     .review-type-val { font-size: 13px; color: var(--text-secondary); }
 
@@ -1360,6 +1369,10 @@
       display: inline-flex; align-items: center; gap: 22px;
       font-size: 13px; color: var(--text-secondary);
       white-space: nowrap;
+      /* The core-separator td spans all columns (colspan), so its own sticky
+         can't pin; instead pin the bar itself to the left so the Core name stays
+         visible during horizontal scroll, aligned with the Camera column. */
+      position: sticky; left: 44px;
     }
     .review-core-name {
       display: inline-flex; align-items: center; gap: 10px;
@@ -1568,15 +1581,24 @@
     /* Scoped tweaks for the embedded review-table inside the Passwords pane —
        it lives in a single-column pane (no sticky horizontal scroll), so the
        sticky offsets and big min-widths from the main modal don't apply. */
+    /* Checkbox + Camera + Type hug their content; the status column (the
+       password-change result) is the single greedy column that absorbs spare
+       pane width on the right — so the checkbox stays next to the camera
+       instead of the checkbox column inflating to fill. */
     .pw-table { width: 100%; }
+    .pw-table .review-check-cell { width: 1%; }
     .pw-table .review-cam-cell {
       position: static;
       min-width: 0;
     }
     .pw-table .pw-status-col {
-      width: 32px; text-align: right;
+      width: auto; text-align: right;
       padding-right: 14px;
     }
+    /* In the Passwords pane there's nothing meaningful after Type (just the
+       status column + the pane edge), so drop Type's divider — otherwise it
+       reads as a double separator next to the pane border. */
+    .pw-table .review-type-cell { border-right: none; }
 
     /* Form intro paragraph. */
     .pw-form { padding: 16px 24px 24px; max-width: 560px; }
@@ -5076,14 +5098,16 @@
         <td class="review-check-cell">
           <span class="review-row-check ${headerCheckCls}" onclick="togglePwAllTargets()" title="Select all"></span>
         </td>
-        <td class="review-cam-cell" style="color:var(--text-tertiary);font-size:11px;font-weight:500;letter-spacing:0.4px;text-transform:uppercase;">Apply to</td>
+        <td class="review-cam-cell">${reviewThBtnHtml('name', 'Camera')}</td>
+        <td class="review-type-cell">${reviewThBtnHtml('camType', 'Type')}</td>
         <td class="pw-status-col"></td>
       </tr>`;
 
-    for (const [coreKey, coreCams] of camsByCore) {
+    for (const [coreKey, coreCamsRaw] of camsByCore) {
+      const coreCams = reviewSortCams(coreCamsRaw);
       const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
       body += `
-        <tr class="review-core-row"><td class="review-cam-cell" colspan="3">
+        <tr class="review-core-row"><td class="review-cam-cell" colspan="4">
           <span class="review-core-bar">
             <span class="review-core-name">
               <span class="review-core-name-box"><i class="lic lic-nvr lic-14"></i></span>
@@ -5107,6 +5131,7 @@
                 </div>
               </div>
             </td>
+            <td class="review-type-cell"><span class="review-type-val">${camType(cam)}</span></td>
             <td class="pw-status-col">
               <div class="pw-result-status" data-status="idle"></div>
             </td>
@@ -5528,6 +5553,10 @@
       }
     }
 
+    // Read-only tabs (Stream health) have no checkbox column, so the frozen
+    // Camera column must pin at left:0 (not the 44px checkbox offset) — otherwise
+    // a scrolling column shows through the gap on its left.
+    tbl.classList.toggle('review-table-readonly', isReadonly);
     tbl.innerHTML = `<thead>${row1}${row2}</thead><tbody>${body}</tbody>`;
     wireReviewTableEvents();
   }
