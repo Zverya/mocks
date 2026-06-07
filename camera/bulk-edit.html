@@ -561,6 +561,15 @@
 
     /* Inline edit form — replaces the table while the user is editing. */
     .review-inline-edit { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(260px, 320px); gap: 0; min-height: 320px; }
+    /* Shared bulk-edit explanation at the top of the edit form. Replaces the
+       repeated per-field subtext on risky (blank/mixed) fields. */
+    .ie-bulk-note {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 10px 12px; margin-bottom: 16px;
+      background: var(--bg-secondary); border-radius: 6px;
+      font-size: 12px; line-height: 16px; color: var(--text-secondary);
+    }
+    .ie-bulk-note svg { color: var(--text-tertiary); flex-shrink: 0; margin-top: 1px; }
     .review-inline-edit .ie-fields {
       padding: 4px 8px 0 0;
       display: flex; flex-direction: column; gap: 16px;
@@ -732,6 +741,26 @@
     .es-field > .es-field-help {
       display: block;
       margin-top: 4px;
+    }
+    /* Map preview under Details ▸ Address — mirrors single-edit's Location
+       panel placeholder (.map-placeholder). Aligns to the 320px field column. */
+    .es-field-map { max-width: 320px; width: 100%; }
+    .ie-map {
+      width: 100%; height: 160px;
+      border-radius: 6px; overflow: hidden;
+      background:
+        repeating-linear-gradient(45deg, rgba(67,103,246,0.04) 0 12px, transparent 12px 24px),
+        linear-gradient(135deg, #E8EEFC 0%, #F2F4F7 100%);
+      border: 1px solid var(--border-default);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-tertiary); font-size: 13px; gap: 8px;
+      position: relative;
+    }
+    .ie-map-pin {
+      position: absolute;
+      top: 50%; left: 50%; transform: translate(-50%, -100%);
+      color: var(--accent-primary);
+      filter: drop-shadow(0 2px 4px rgba(67,103,246,0.4));
     }
     /* ── Radio-card group (Analytics input, Storage stream) ───────────────────
      * Ports the .bw-card / .bw-radio markup from edit.html into the inline
@@ -1153,6 +1182,11 @@
       color: var(--text-secondary);
       font-size: 12px; font-weight: 500;
       padding: 12px 14px 4px;
+      /* Guarantee this row is exactly as tall as row 2's sticky offset
+         (top: 30px). Tabs with no group labels (e.g. Details) would
+         otherwise collapse to ~16px, leaving a gap that the body/core
+         strip bleeds through when the table is scrolled. */
+      height: 30px;
       text-align: left; white-space: nowrap;
       border-bottom: 0;
     }
@@ -1226,15 +1260,6 @@
     .review-cam-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .review-cam-name { font-weight: 500; color: var(--text-primary); font-size: 13px; }
     .review-cam-loc { font-size: 12px; color: var(--text-tertiary); }
-    /* Camera type — grouped WITH the Camera column: its own sticky cell sitting
-       right after Camera with NO divider between them; the divider line falls
-       after Type instead, so Camera + Type read as one frozen identity group. */
-    .review-type-cell {
-      border-right: 1px solid var(--border-default);
-      white-space: nowrap;
-      width: 1%; /* hug the type text; don't stretch to fill spare width (Tags tab) */
-    }
-    .review-type-val { font-size: 13px; color: var(--text-secondary); }
 
     .review-table tbody td {
       padding: 12px 14px;
@@ -1602,10 +1627,6 @@
       width: auto; text-align: right;
       padding-right: 14px;
     }
-    /* In the Passwords pane there's nothing meaningful after Type (just the
-       status column + the pane edge), so drop Type's divider — otherwise it
-       reads as a double separator next to the pane border. */
-    .pw-table .review-type-cell { border-right: none; }
 
     /* Form intro paragraph. */
     .pw-form { padding: 16px 24px 24px; max-width: 560px; }
@@ -2947,9 +2968,8 @@
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
     return (h % 3 === 0) ? CAMERA_SPECIALTY_TYPES[h % CAMERA_SPECIALTY_TYPES.length] : 'Standard';
   }
-  // (Camera type renders as its own sortable .review-type-cell column grouped
-  // with the Camera column in the Review comparison table — the divider falls
-  // after Type. See camType() and the review-type-cell rendering.)
+  // (Used to seed each camera's editable `cameraType` in settingsFor — the
+  // Details tab shows + edits it, mirroring single-edit's Details panel.)
   // Selection is keyed by stable device id (string), not array index.
   const selected = new Set();
   // Pre-seed with two devices to match the screenshot's "2 Cameras selected" state.
@@ -3110,18 +3130,27 @@
     const seed = d.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
     const pick = arr => arr[seed % arr.length];
     const sub = (seed % 2) === 0;
+    // RTSP paths are vendor-specific — different makes use different URI
+    // schemes — so vary them per camera. A mixed-make selection then has
+    // genuinely non-universal paths, and the bulk Edit form blanks the Path
+    // field instead of implying one shared value.
+    const pathScheme = pick([
+      { main: '/Streaming/Channels/101',                 subp: '/Streaming/Channels/102' },                 // Hikvision
+      { main: '/cam/realmonitor?channel=1&subtype=0',    subp: '/cam/realmonitor?channel=1&subtype=1' },    // Dahua
+      { main: '/axis-media/media.amp?streamprofile=High', subp: '/axis-media/media.amp?streamprofile=Low' }, // Axis
+      { main: '/live/ch0',                               subp: '/live/ch1' },                               // generic ONVIF
+    ]);
     return {
-      // Streams — connection + per-stream config. Paths and ports are
-      // technically vendor-specific (different makes use different RTSP URI
-      // patterns), but admins routinely standardize them across a fleet of
-      // the same model, so bulk-editing is genuinely useful.
+      // Streams — connection + per-stream config. Paths vary by vendor (above);
+      // ports stay 554. Bulk-editing is still useful for same-make fleets, where
+      // the paths ARE universal and pre-fill.
       tcp:       (seed % 3) === 0,
       substream: sub,
       audio:     (seed % 4) !== 0,
       rtspPort:  554,
       username:  'admin',
-      mainPath:  '/Streaming/Channels/101',
-      subPath:   '/Streaming/Channels/102',
+      mainPath:  pathScheme.main,
+      subPath:   pathScheme.subp,
       // Live view — HQ / MQ / SQ profiles. Each profile mirrors the
       // single-edit Live view tabs so bulk-edit covers the same surface.
       hqEncoding:     (seed % 4) !== 0,
@@ -3169,7 +3198,13 @@
       smartStorage:    (seed % 2) === 0,
       preEventDuration:  pick([2, 5, 10]),
       postEventDuration: pick([5, 10, 20]),
-      // Tags
+      // Details — camera type (derived but editable), tags, physical address.
+      cameraType: camType(d),
+      address: pick([
+        '2150 Shattuck Ave, Berkeley, CA 94704',
+        '1100 La Avenida St, Mountain View, CA 94043',
+        '500 Terry A Francois Blvd, San Francisco, CA 94158',
+      ]),
       tags: pick([
         ['entrance', 'indoor'],
         ['outdoor', 'ptz'],
@@ -3180,7 +3215,7 @@
       // Camera (camapi-streams) — what the device itself is configured to emit.
       // These are also surfaced read-only by the Stream-health tab, so the
       // key names are shared. Camera tab makes them editable selects/numbers.
-      mainResolution: pick(['1280x720', '1920x1080', '2688x1520']),
+      mainResolution: pick(['1280x720', '1920x1080', '2880x1620']),
       mainFps:        pick([15, 20, 25, 30]),
       mainCodec:      pick(['H.264', 'H.265']),
       mainBitrate:    (0.3 + ((seed % 8) * 0.1)).toFixed(1),
@@ -3208,7 +3243,7 @@
       osdTimestamp:   (seed % 4) !== 0,
       exposureMode:   pick(['Auto', 'Manual', 'Shutter priority', 'Iris priority']),
       camapiSubstream: sub,
-      subResolution:  sub ? pick(['640x360', '720x480', '1280x720']) : '—',
+      subResolution:  sub ? pick(['640x360', '1280x720', '1920x1080']) : '—',
       subFps:         sub ? pick([10, 15, 20]) : 0,
       subCodec:       sub ? pick(['H.264', 'H.265']) : '—',
       subBitrate:     sub ? (0.1 + ((seed % 5) * 0.05)).toFixed(1) : '—',
@@ -3220,10 +3255,10 @@
       // ── Newly-surfaced fields (parity with single-edit) ──────────────────
       // Camera firmware streams — extra per-stream knobs from camapi-streams.
       ipAddress:      d.ip,
-      mainVideoQuality: pick(['20', '40', '60', '80', '100']),
+      mainVideoQuality: pick([4, 5, 6]),
       mainAudio:      (seed % 3) === 0,
       mainUrl:        '/Streaming/Channels/101',
-      subVideoQuality:  sub ? pick(['20', '40', '60', '80']) : '—',
+      subVideoQuality:  sub ? pick([3, 4, 5]) : '—',
       subAudio:         sub ? (seed % 4) === 0 : false,
       subUrl:           sub ? '/Streaming/Channels/102' : '—',
       // Image — full optics/enhancements set from camapi-image.
@@ -3263,8 +3298,8 @@
   const QUALITY_OPTS = ['Low', 'Medium', 'High', 'Custom'];
 
   const REVIEW_GROUPS = [
-    // Stream health — read-only diagnostic view, lives first so the modal
-    // opens on the most operationally-useful tab.
+    // Stream health — read-only diagnostic view. First tab; the modal opens here
+    // (see openReviewModal → visible[0]).
     { label: 'Stream health', readonly: true, subsections: [
       { label: 'Main stream', cols: [
         { key: 'mainResolution', label: 'Resolution',     type: 'readonly' },
@@ -3282,6 +3317,24 @@
       ]},
       { label: ' ', cols: [
         { key: 'cpuLoad',        label: 'Load',           type: 'readonly' },
+      ]},
+    ]},
+    // Details — identity-level settings (camera type, tags, address).
+    // Mirrors single-edit's Details panel.
+    { label: 'Details', subsections: [
+      { label: '', cols: [
+        // Camera type — common-value/blank (shared: true): shows the shared type
+        // if every selected camera matches, blank if they differ.
+        { key: 'cameraType', label: 'Camera type', type: 'select', shared: true,
+          opts: ['Standard', 'PTZ', 'FishEye ceiling mounted', 'FishEye wall mounted', 'Thermal', 'Thermal - PTZ', 'Ceiling (Top down)', 'Mobile'] },
+        { key: 'tags', label: 'Tags', type: 'chip-input', default: ['kitchen', 'indoor', 'zoom'],
+          help: 'Tags shown here are shared by all selected cameras. Add a tag to apply it to every selected camera; remove one to clear it from all of them.' },
+        // Address — common-value/blank like the other identity fields: shows the
+        // shared address if every selected camera matches, blank if they differ.
+        // The shared bulk note explains it (no per-field subtext). `map: true`
+        // appends a map preview, mirroring single-edit's Location panel.
+        { key: 'address', label: 'Address', type: 'text', map: true, shared: true,
+          placeholder: 'Enter a new address…' },
       ]},
     ]},
     // A few bool columns are marked `gate: true` — in the inline edit form
@@ -3317,6 +3370,10 @@
       ]},
       { label: 'Sub stream', cols: [
         { key: 'substream', label: 'Sub stream', type: 'bool', gate: true, default: true,
+          // Always seed On (not "mixed"): substream-enabled is the healthy state
+          // we want to nudge toward. Still `risky`, so turning it OFF in bulk
+          // still raises the warning.
+          keepDefault: true,
           risky: true,
           riskyHelp: 'Disabling the substream across the selected cameras will break Live view and any per-camera analytics input set to Substream.' },
         { key: 'subPath',   label: 'Path',    type: 'text', default: '/Streaming/Channels/102',
@@ -3335,9 +3392,11 @@
     // camera edit page has full HQ/MQ/SQ control; the Review modal stays
     // focused on HQ because MQ/SQ are downstream derivatives Lumana Core
     // re-encodes from HQ, and HQ is the field reviewers typically tune in bulk.
-    { label: 'Live view', subsections: [
+    // noBulkNote: Live view uses fixed product defaults (everything enabled),
+    // not the common-value/blank model, so the shared bulk note doesn't apply.
+    { label: 'Live view', noBulkNote: true, subsections: [
       { label: 'HQ', cols: [
-        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: false,
+        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
           help: 'When off, the camera stream is relayed as-is.',
           risky: true,
           riskyHelp: 'Passthrough relies on every selected camera supporting the negotiated codec. Cameras that don\'t will fall back to a black or stuck Live view tile.' },
@@ -3345,9 +3404,9 @@
         // Bitrate trio — grouped under one "Bitrate (kbps)" title in the form
         // (rowGroup), but kept as separate cols so the read-only table still
         // shows Max / Min / Start as their own columns.
-        { key: 'hqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 6000, rowGroup: 'hqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
-        { key: 'hqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 2000, rowGroup: 'hqBitrate', rowLabel: 'Min' },
-        { key: 'hqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 4000, rowGroup: 'hqBitrate', rowLabel: 'Start' },
+        { key: 'hqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 3000, rowGroup: 'hqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'hqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 800, rowGroup: 'hqBitrate', rowLabel: 'Min' },
+        { key: 'hqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 2100, rowGroup: 'hqBitrate', rowLabel: 'Start' },
       ]},
       // MQ mirrors HQ — an "Encoding" toggle that gates its own codec/bitrate
       // (off = pass-through). SQ is always encoded, so it has no toggle.
@@ -3357,18 +3416,19 @@
         { key: 'mqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
           help: 'When off, the camera stream is relayed as-is.' },
         { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'], default: 'H.264' },
-        { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 2000, rowGroup: 'mqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
-        { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 500,  rowGroup: 'mqBitrate', rowLabel: 'Min' },
-        { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 1200, rowGroup: 'mqBitrate', rowLabel: 'Start' },
+        { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 1000, rowGroup: 'mqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 350,  rowGroup: 'mqBitrate', rowLabel: 'Min' },
+        { key: 'mqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 700, rowGroup: 'mqBitrate', rowLabel: 'Start' },
       ]},
       { label: 'SQ', cols: [
         { key: 'sqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
-        { key: 'sqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 600, rowGroup: 'sqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
-        { key: 'sqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 200, rowGroup: 'sqBitrate', rowLabel: 'Min' },
-        { key: 'sqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 400, rowGroup: 'sqBitrate', rowLabel: 'Start' },
+        { key: 'sqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 200, rowGroup: 'sqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
+        { key: 'sqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 10, rowGroup: 'sqBitrate', rowLabel: 'Min' },
+        { key: 'sqStartBitrate', label: 'Start Bitrate (kbps)', type: 'number', default: 140, rowGroup: 'sqBitrate', rowLabel: 'Start' },
       ]},
     ]},
-    { label: 'Storage', subsections: [
+    // noBulkNote: shared bulk note suppressed here (per design).
+    { label: 'Storage', noBulkNote: true, subsections: [
       // Layout mirrors the single-edit Storage panel exactly:
       //
       //   Storage enabled (master toggle, no header above it)
@@ -3386,10 +3446,13 @@
       // the retention field.
       { label: '', cols: [
         { key: 'storageEnabled', label: 'Storage', type: 'select', opts: ['Enabled', 'Disabled'], default: 'Enabled',
+          // Always seed Enabled (not common-value/blank) so the storage config is
+          // presented as on; still risky if you switch it to Disabled.
+          keepDefault: true,
           gate: true, gateOffValue: 'Disabled',
           risky: true,
           riskyHelp: 'Turning Storage off across the selected cameras stops new recordings on all of them. Existing recordings stay until they age out.' },
-        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'], default: 'Main stream' },
+        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'], default: 'Substream' },
       ]},
       { label: 'Video storage', gatedBy: 'storageEnabled', cols: [
         { key: 'videoRetention',  label: 'Video retention period', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
@@ -3408,7 +3471,7 @@
       // Test connection, Retention period, then a "Video to backup" sub-header
       // with the Storage (SQ) / Alerts (HQ) toggles and their schedule fields.
       { label: 'Backup storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'backupStorage',         label: 'Backup storage',     type: 'bool', gate: true, default: true },
+        { key: 'backupStorage',         label: 'Backup storage',     type: 'bool', gate: true, default: false },
         { key: 'backupType',            label: 'Type',               type: 'segmented', opts: ['Cloud', 'External'], default: 'External' },
         // External device picker + Test connection only apply to External
         // backup — hidden on Cloud (matches single-edit's behavior).
@@ -3426,7 +3489,8 @@
         { key: 'backupHQSchedule',      label: 'When the upload should occur',  type: 'schedule', default: 'All times' },
       ]},
     ]},
-    { label: 'Analytics', subsections: [
+    // noBulkNote: shared bulk note suppressed here (per design).
+    { label: 'Analytics', noBulkNote: true, subsections: [
       // Analytic mode is the entry point — set it to Disabled and the whole
       // rest of the tab collapses (no analytics = no input, no training, no
       // detection features). Order matches the single-edit page.
@@ -3496,19 +3560,19 @@
       // Action row — Lumana optimized only. (Camera VPN is a per-device tunnel
       // that doesn't make sense as a bulk action, so it's omitted here.)
       { label: '', cols: [
-        { key: 'lumanaOptimized', label: '', type: 'action',      actionLabel: 'Lumana optimized',
+        { key: 'lumanaOptimized', label: '', type: 'action', action: 'ieLumanaOptimized', actionLabel: 'Lumana optimized',
           help: 'Resets stream parameters to recommended values (later edits stay).' },
       ]},
       { label: 'Main stream', cols: [
         // Resolution opts ordered descending to match single-edit's option list.
-        { key: 'mainResolution',  label: 'Resolution',     type: 'select', opts: ['2688×1520', '1920×1080', '1280×720', '640×360'], default: '2688×1520',
+        { key: 'mainResolution',  label: 'Resolution',     type: 'select', opts: ['2880x1620', '1920x1080', '1280x720', '640x360'], default: '2880x1620',
           risky: true,
           riskyHelp: 'Resolutions are vendor-specific — not every camera supports the same set. Cameras that reject this value will fall back to their previous resolution.' },
         { key: 'mainFps',         label: 'Framerate',      type: 'select', opts: [10, 15, 20, 25, 30], default: 15,
           risky: true,
           riskyHelp: 'High framerates may exceed a camera\'s sensor or encoder capacity. Cameras that can\'t hit the requested rate will silently cap to their max.' },
         { key: 'mainBitrateType', label: 'Bitrate type',   type: 'select', opts: ['CBR', 'VBR'], default: 'CBR' },
-        { key: 'mainVideoQuality', label: 'Video quality', type: 'select', opts: ['20', '40', '60', '80', '100'], default: '60' },
+        { key: 'mainVideoQuality', label: 'Video quality', type: 'number', default: 5 },
         { key: 'mainMaxKbps',     label: 'Max bitrate (Kbps)', type: 'number', default: 3584 },
         { key: 'mainIframe',      label: 'Iframe interval (frames)', type: 'number', default: 15 },
         { key: 'mainCodec',       label: 'Codec',          type: 'select', opts: ['H.264', 'H.265', 'MJPEG'], default: 'H.265',
@@ -3525,18 +3589,18 @@
           riskyHelp: 'Disabling the substream across the selected cameras stops the camera\'s second encoded stream — Live view and any per-camera analytics input set to Substream will break.' },
         // Sub stream resolution opts match single-edit's main stream list
         // (same physical sensor, just a lower default).
-        { key: 'subResolution',   label: 'Resolution',     type: 'select', opts: ['2688×1520', '1920×1080', '1280×720', '640×360'], default: '640×360',
+        { key: 'subResolution',   label: 'Resolution',     type: 'select', opts: ['2880x1620', '1920x1080', '1280x720', '640x360'], default: '1280x720',
           risky: true,
           riskyHelp: 'Resolutions are vendor-specific — not every camera supports the same set. Cameras that reject this value will fall back to their previous resolution.' },
-        { key: 'subFps',          label: 'Framerate',      type: 'select', opts: [10, 15, 20, 25, 30], default: 15 },
+        { key: 'subFps',          label: 'Framerate',      type: 'select', opts: [10, 15, 20, 25, 30], default: 25 },
         { key: 'subBitrateType',  label: 'Bitrate type',   type: 'select', opts: ['CBR', 'VBR'], default: 'CBR' },
-        { key: 'subVideoQuality', label: 'Video quality',  type: 'select', opts: ['20', '40', '60', '80', '100'], default: '40' },
-        { key: 'subMaxKbps',      label: 'Max bitrate (Kbps)', type: 'number', default: 1024 },
-        { key: 'subIframe',       label: 'Iframe interval (frames)', type: 'number', default: 15 },
+        { key: 'subVideoQuality', label: 'Video quality',  type: 'number', default: 5 },
+        { key: 'subMaxKbps',      label: 'Max bitrate (Kbps)', type: 'number', default: 700 },
+        { key: 'subIframe',       label: 'Iframe interval (frames)', type: 'number', default: 50 },
         { key: 'subCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265'], default: 'H.265',
           risky: true,
           riskyHelp: 'Older cameras may not support H.265. Applying an unsupported codec across the selection will break Live view on those cameras.' },
-        { key: 'subAudio',        label: 'Audio',          type: 'bool', default: false },
+        { key: 'subAudio',        label: 'Audio',          type: 'bool', default: true },
       ]},
       // Image — full parity with single-edit's camapi-image panel. Each
       // subsection mirrors edit.html's subsection titles. Mode-style fields
@@ -3591,12 +3655,6 @@
         { key: 'osdTimestamp',     label: 'Show timestamp',                type: 'bool', default: true },
         { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY HH:mm:ss', 'DD-MM-YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss' },
         { key: 'osdPosition',      label: 'Position',                      type: 'select', opts: ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right'], default: 'Top-right' },
-      ]},
-    ]},
-    { label: 'Tags', subsections: [
-      { label: 'Tags', cols: [
-        { key: 'tags', label: 'Tags', type: 'chip-input', default: ['kitchen', 'indoor', 'zoom'],
-          help: 'Tags shown here are shared by all selected cameras. Add a tag to apply it to every selected camera; remove one to clear it from all of them.' },
       ]},
     ]},
     // Passwords — split form layout. Left pane: Manual / Randomise picker
@@ -3770,8 +3828,9 @@
       // ends up with no diff and no write.
       const initial = ieInitial.has(c.key) ? ieInitial.get(c.key) : null;
       if (c.type === 'bool') {
-        const current = !el.classList.contains('off');
-        if (el.dataset.touched === '1' && current !== initial) updates[c.key] = current;
+        // A toggle is a definite choice, so its on/off state is ALWAYS applied
+        // to the selected cameras — unlike a blank text field, which is skipped.
+        updates[c.key] = !el.classList.contains('off');
       } else if (c.type === 'select') {
         if (el.value !== '' && el.value !== initial) updates[c.key] = el.value;
       } else if (c.type === 'radio-cards' || c.type === 'segmented' || c.type === 'schedule') {
@@ -3858,7 +3917,18 @@
       ? 'Apply'
       : editTargets.size === 1 ? 'Apply to 1 camera' : `Apply to ${editTargets.size} cameras`;
 
+    // One shared bulk-edit explanation, shown when the tab has toggles or any
+    // risky (blank/mixed) field. Replaces the per-field subtext, and spells out
+    // the key difference: toggles always apply their state, blank fields don't.
+    const showBulkNote = !grp.noBulkNote && grp.subsections.some(s => s.cols.some(c => c.type === 'bool' || ((c.risky || c.shared) && !c.keepDefault)));
+    const bulkNote = showBulkNote ? `
+      <div class="ie-bulk-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Toggles apply to all selected cameras; text fields apply only when filled in. Common values are presented.</span>
+      </div>` : '';
+
     wrap.innerHTML = `
+      ${bulkNote}
       <div class="review-inline-edit">
         <div class="ie-fields">
           ${fieldsHtml}
@@ -3876,12 +3946,16 @@
     // (default === true) and select gates (default !== gateOffValue).
     const allCols = grp.subsections.flatMap(s => s.cols);
     allCols.forEach(c => {
-      const gateOn = c.gate && (c.type === 'select'
-        ? c.default !== c.gateOffValue
-        : c.default === true);
-      if (gateOn) {
-        wrap.querySelectorAll(`.ie-deps[data-gate="${c.key}"]`).forEach(d => { d.style.display = ''; });
-      }
+      if (!c.gate) return;
+      // Use the gate's actual rendered state. A risky select gate can seed a
+      // blank/shared value from real per-camera state (differing from
+      // col.default); bool gates just reflect their default. Reveal the
+      // dependents whenever the gate reads as on.
+      const el = wrap.querySelector(`#ieField-${c.key}`);
+      const gateOn = c.type === 'select'
+        ? (el ? el.value !== (c.gateOffValue || '') : c.default !== c.gateOffValue)
+        : (el ? !el.classList.contains('off') : c.default === true);
+      wrap.querySelectorAll(`.ie-deps[data-gate="${c.key}"]`).forEach(d => { d.style.display = gateOn ? '' : 'none'; });
     });
     // Re-evaluate the risky-warning banner against the seeded values.
     ieRefreshRiskyWarning();
@@ -3971,6 +4045,11 @@
   // hides/shows every dependent .ie-deps wrapper bound to this gate. One
   // gate can control multiple wrappers (e.g. `storageEnabled` hides Video
   // storage's deps AND the Backup + Smart storage subsections).
+  // Plain (non-gate) bool toggle click — flip on/off and mark touched.
+  window.ieBoolClick = function (btn) {
+    btn.classList.toggle('off');
+    btn.dataset.touched = '1';
+  };
   window.ieGateToggle = function (btn, gateKey) {
     btn.classList.toggle('off');
     btn.dataset.touched = '1';
@@ -4001,11 +4080,41 @@
   // field to actually go into the per-camera updates map.
   const ieInitial = new Map();
 
+  // Does every camera this edit applies to already SHARE a value for `key`?
+  // Drives risky-field seeding: all-same → pre-fill the shared value; differ →
+  // "mixed" (blank input / indeterminate toggle) so we never imply a false
+  // uniform state. Computed over editTargets (the apply set), falling back to
+  // the full selection.
+  function ieSharedState(key) {
+    const ids = [...(editTargets && editTargets.size ? editTargets : selected)];
+    if (!ids.length) return { mixed: false, value: undefined };
+    const vals = ids.map(id => getEffective(id)[key]);
+    const first = vals[0];
+    const allSame = vals.every(v => v === first);
+    return { mixed: !allSame, value: allSame ? first : undefined };
+  }
+
   function ieFieldHtml(col, opts) {
     opts = opts || {};
     const id = `ieField-${col.key}`;
     const onInput = `ieMarkTouched(this, '${col.key}')`;
-    const def = col.default;
+    // Risky TEXT fields reflect CURRENT per-camera reality instead of a canned
+    // default: if every camera this applies to already shares the value we
+    // pre-fill it; if they differ we leave it blank, so we never imply a false
+    // uniform state (per-device identity like IP is almost always blank). The
+    // shared note at the top of the form (renderInlineEditForm → ie-bulk-note)
+    // explains this once — we don't repeat it per field. Toggles don't do this:
+    // they show their default and always apply. `keepDefault` also opts out.
+    // A non-risky field can opt in with `shared: true` (e.g. Details ▸ Camera
+    // type / Address — identity fields that aren't "risky" but should still
+    // present the common value or blank).
+    let riskyShared = null;
+    if ((col.risky || col.shared) && !col.keepDefault && col.type !== 'bool') {
+      riskyShared = ieSharedState(col.key);
+    }
+    const def = riskyShared
+      ? (riskyShared.mixed ? undefined : riskyShared.value)
+      : col.default;
     // Mini-header row — used inside a subsection to introduce a nested group
     // (e.g. "Video to backup" inside Backup storage). Doesn't carry a value
     // and never goes into the updates map; applyInlineEdit/ieRefreshRiskyWarning
@@ -4019,7 +4128,7 @@
       const cls = 'toggle' + (isOn ? '' : ' off');
       const handler = col.gate
         ? `ieGateToggle(this, '${col.key}'); ieRefreshRiskyWarning();`
-        : `this.classList.toggle('off'); this.dataset.touched='1'; ieRefreshRiskyWarning(); ieRefreshHideWhen();`;
+        : `ieBoolClick(this); ieRefreshRiskyWarning(); ieRefreshHideWhen();`;
       const help = col.help ? `<span class="es-field-help">${col.help}</span>` : '';
       return `
         <div class="es-field es-field-row">
@@ -4181,15 +4290,28 @@
     const valAttr = def != null ? ` value="${String(def).replace(/"/g, '&quot;')}"` : '';
     ieInitial.set(col.key, def != null ? String(def) : '');
     const affixHtml = col.affix ? `<span class="es-field-affix">${col.affix}</span>` : '';
+    // A text field can opt into a map preview rendered below it (col.map) —
+    // used by Details ▸ Address to mirror single-edit's Location panel. It's
+    // purely visual (no value, never written on Apply).
+    const mapHtml = col.map ? `
+      <div class="es-field es-field-map">
+        <label class="es-field-label">Map</label>
+        <div class="ie-map">
+          <span>Map preview</span>
+          <svg class="ie-map-pin" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2c-4.4 0-8 3.6-8 8 0 5.4 7 12 7.4 12.4.2.2.4.2.6 0C12.4 22 19 15.4 19 10c0-4.4-3.6-8-7-8zm0 11a3 3 0 110-6 3 3 0 010 6z"/>
+          </svg>
+        </div>
+      </div>` : '';
     return `
       <div class="es-field">
         <label class="es-field-label" for="${id}">${col.label}</label>
         <div class="es-input-with-affix">
-          <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.label}" data-key="${col.key}"${valAttr} oninput="${onInput}">
+          <input id="${id}" class="es-field-input" type="${col.type === 'number' ? 'number' : 'text'}" placeholder="${col.placeholder || col.label}" data-key="${col.key}"${valAttr} oninput="${onInput}">
           ${affixHtml}
         </div>
         ${helpBelow}
-      </div>`;
+      </div>${mapHtml}`;
   }
 
   // ── Handlers for the new control types ────────────────────────────────────
@@ -4251,6 +4373,36 @@
     // Prototype-only feedback — flash the button briefly.
     btn.classList.add('flash');
     setTimeout(() => btn.classList.remove('flash'), 600);
+  };
+  // "Lumana optimized" — reset the Main stream + Sub stream config fields to
+  // their recommended defaults (col.default) and mark them touched so they
+  // apply on save. Image sections (Day/Night, IR, etc.) are left untouched.
+  window.ieLumanaOptimized = function (btn) {
+    const grp = REVIEW_GROUPS[activeReviewTab];
+    if (!grp) return;
+    const streamCols = grp.subsections
+      .filter(s => s.label === 'Main stream' || s.label === 'Sub stream')
+      .flatMap(s => s.cols);
+    streamCols.forEach(c => {
+      const el = document.getElementById(`ieField-${c.key}`);
+      if (!el || c.default == null) return;
+      if (c.type === 'bool') {
+        el.classList.toggle('off', c.default !== true);
+        el.dataset.touched = '1';
+        if (c.gate) {
+          const isOff = el.classList.contains('off');
+          document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${c.key}"]`)
+            .forEach(d => { d.style.display = isOff ? 'none' : ''; });
+        }
+      } else if (c.type === 'select' || c.type === 'number' || c.type === 'text') {
+        el.value = String(c.default);
+        el.dataset.touched = '1';
+      }
+    });
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 600);
+    ieRefreshHideWhen();
+    showActionToast('Stream parameters set to recommended values');
   };
   // Styled "are you sure" confirm dialog. opts: { title, body, confirmLabel,
   // danger, onConfirm }. Dismisses on Cancel / backdrop click / Escape.
@@ -4914,9 +5066,7 @@
     const dir = reviewSort.dir === 'desc' ? -1 : 1;
     const accessor = reviewSort.key === 'name'
       ? (cam) => ({ n: Infinity, s: (cam.name || '').toLowerCase() })
-      : reviewSort.key === 'camType'
-        ? (cam) => ({ n: Infinity, s: camType(cam).toLowerCase() })
-        : (cam) => reviewCompareValue(getEffective(cam.id)[reviewSort.key]);
+      : (cam) => reviewCompareValue(getEffective(cam.id)[reviewSort.key]);
     return [...cams].sort((a, b) => {
       const va = accessor(a), vb = accessor(b);
       if (va.n !== vb.n) return (va.n - vb.n) * dir;
@@ -5106,7 +5256,6 @@
           <span class="review-row-check ${headerCheckCls}" onclick="togglePwAllTargets()" title="Select all"></span>
         </td>
         <td class="review-cam-cell">${reviewThBtnHtml('name', 'Camera')}</td>
-        <td class="review-type-cell">${reviewThBtnHtml('camType', 'Type')}</td>
         <td class="pw-status-col"></td>
       </tr>`;
 
@@ -5114,7 +5263,7 @@
       const coreCams = reviewSortCams(coreCamsRaw);
       const meta = CORES[coreKey] || { display: coreKey, eth1: '—', eth2: null, load: '—' };
       body += `
-        <tr class="review-core-row"><td class="review-cam-cell" colspan="4">
+        <tr class="review-core-row"><td class="review-cam-cell" colspan="3">
           <span class="review-core-bar">
             <span class="review-core-name">
               <span class="review-core-name-box"><i class="lic lic-nvr lic-14"></i></span>
@@ -5138,7 +5287,6 @@
                 </div>
               </div>
             </td>
-            <td class="review-type-cell"><span class="review-type-val">${camType(cam)}</span></td>
             <td class="pw-status-col">
               <div class="pw-result-status" data-status="idle"></div>
             </td>
@@ -5396,7 +5544,7 @@
          <span class="review-row-check ${headerCheckCls}" onclick="toggleAllReviewTargets()" title="Select all"></span>
        </th>`;
 
-    let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th><th class="review-type-cell" rowspan="2">${reviewThBtnHtml('camType', 'Type')}</th>`;
+    let row1 = `<tr>${checkHeader}<th class="review-cam-cell" rowspan="2">${reviewThBtnHtml('name', 'Camera')}</th>`;
     let row2 = '<tr>';
     tblSubs.forEach((sub, si) => {
       const divider = si > 0 ? ' class="sub-divider"' : '';
@@ -5460,7 +5608,7 @@
 
     // checkbox column (non-readonly) + camera + content columns + readonly-only
     // Edit pencil + Camera-tab Hardware-info button.
-    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 /* Camera */ + 1 /* Type — grouped with Camera */ + activeColsCount
+    const totalSpan = (activeGroup?.readonly ? 0 : 1) + 1 /* Camera */ + activeColsCount
       + (isReadonlyHead ? 1 : 0) + (isCameraHead ? 1 : 0);
 
     for (const [coreKey, coreCamsRaw] of camsByCore) {
@@ -5517,8 +5665,7 @@
                 <span class="review-cam-loc">${locOfId[cam.id] || ''}</span>
               </div>
             </div>
-          </td>
-          <td class="review-type-cell"><span class="review-type-val">${camType(cam)}</span></td>`;
+          </td>`;
         // Per-camera gating — fields under a disabled gate (Storage off,
         // Analytic mode off, etc.) render a muted dash for this row.
         const inactive = inactiveColsForCam(activeGroup, s);
