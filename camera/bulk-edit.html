@@ -606,6 +606,14 @@
       font-size: 12px; color: #B54708; margin-bottom: 10px;
     }
     .review-inline-edit .ie-targets-note .lic { background-color: #B54708; }
+    /* Field-level "will be skipped" note inside a subsection (e.g. White balance
+       not available on some targeted cameras). Sits under the subsection title. */
+    .ie-skip-note {
+      display: flex; align-items: flex-start; gap: 6px;
+      font-size: 12px; line-height: 16px; color: #B54708;
+      margin: 0 0 10px; max-width: 320px;
+    }
+    .ie-skip-note .lic { background-color: #B54708; flex-shrink: 0; margin-top: 1px; }
     .review-inline-edit .ie-actions {
       grid-column: 1 / -1;
       display: flex; gap: 8px; justify-content: flex-end;
@@ -1004,7 +1012,17 @@
 
     /* ── Action button row (Test connection, Lumana optimized, Reset training,
      * Camera VPN). Used for click-to-do buttons embedded in the form. */
-    .es-action-row { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+    .es-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 480px; }
+    /* NTP "Test" result shown next to the button (see ieNtpTest). */
+    .ie-test-result { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1; }
+    .ie-test-result.testing { color: var(--text-tertiary); }
+    .ie-test-result.ok  { color: var(--status-ok); }
+    .ie-test-result.ok .lic  { background-color: var(--status-ok); }
+    .ie-test-result.err { color: var(--status-err); }
+    .ie-test-result.err .lic { background-color: var(--status-err); }
+    .ie-test-result.warn { color: #B54708; }
+    .ie-test-result.warn .lic { background-color: #B54708; }
+    .ie-test-spinner { width: 13px; height: 13px; flex-shrink: 0; border: 2px solid var(--border-default); border-top-color: var(--accent-primary); border-radius: 999px; animation: pw-spin 0.85s linear infinite; }
     .es-action-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 14px;
@@ -1063,6 +1081,12 @@
       font-size: 14px; font-weight: 500;
       color: var(--text-secondary); margin: 8px 0 0;
     }
+    /* Standalone guidance line (e.g. NTP help under the toggle). Sits a touch
+       tighter under the control it explains than the default field gap. */
+    .es-field-note {
+      font-size: 12px; line-height: 16px; color: var(--text-tertiary);
+      max-width: 320px; margin-top: -8px;
+    }
     /* Risky-edit warning. Surfaces beneath the form fields whenever the user
        touches a field flagged risky: true. Stays visible until the user
        reverts or Applies. Matches the amber Lumana warning palette. */
@@ -1095,6 +1119,11 @@
       font: inherit; font-size: 13px; color: var(--text-primary);
       outline: none;
     }
+    /* Input + trailing unit (e.g. Interval "minute(s)"). Keep the affix inline
+       to the right of the 100%-wide input instead of letting it wrap below. */
+    .es-input-with-affix { display: flex; align-items: center; gap: 8px; }
+    .es-input-with-affix .es-field-input { flex: 1 1 auto; min-width: 0; }
+    .es-field-affix { font-size: 13px; color: var(--text-tertiary); white-space: nowrap; flex-shrink: 0; }
     /* Custom chevron + suppressed native arrow so selects line up with the
        text inputs (native select padding/arrow renders inconsistently). */
     .es-field-select {
@@ -2972,8 +3001,10 @@
   // Details tab shows + edits it, mirroring single-edit's Details panel.)
   // Selection is keyed by stable device id (string), not array index.
   const selected = new Set();
-  // Pre-seed with two devices to match the screenshot's "2 Cameras selected" state.
-  selected.add('a2'); selected.add('a3');
+  // Pre-seed with every camera in the first two Cores (recorders) so the bulk
+  // review opens on a realistic multi-core selection rather than just two cameras.
+  const defaultCores = [...new Set(allDevices.map(d => d.rec))].slice(0, 2);
+  allDevices.forEach(d => { if (defaultCores.includes(d.rec)) selected.add(d.id); });
 
   // Status icon SVGs reused per row + per location header.
   const STATUS_ICONS = {
@@ -3269,11 +3300,20 @@
       exposureCompensation: pick([-1, 0, 0, 1]),
       wbMode:         pick(['Auto', 'Indoor', 'Outdoor']),
       wbRedGain:      50, wbBlueGain: 50,
+      // Simulated: one selected camera's firmware doesn't expose the white-
+      // balance API (e.g. a fixed-WB / thermal unit). Its WB cells read
+      // "Not available" and WB is skipped for it when bulk-applied.
+      wbApi:          d.id !== 'a6',
       blc:            (seed % 5) === 0,
       hlc:            (seed % 7) === 0,
       osdCameraName:  (seed % 3) !== 0,
       osdTimestampFormat: 'YYYY-MM-DD HH:mm:ss',
       osdPosition:    pick(['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']),
+      // Time — NTP server vs. sync-from-Core, plus the NTP config.
+      timeSource:     (seed % 4) !== 0 ? 'NTP' : 'Core',
+      ntpServer:      pick(['time.windows.com', 'pool.ntp.org', 'time.google.com']),
+      ntpPort:        123,
+      ntpInterval:    pick([720, 1440, 2880]),
       // Storage — additional fields surfaced by the bulk Backup/Smart blocks.
       backupExternalDevice: pick(['Goldbond-3', 'Goldbond-1', 'Goldbond-2']),
       backupSQ:        true,
@@ -3653,8 +3693,28 @@
       { label: 'OSD overlay', help: 'Text burned into the camera stream by the device firmware.', cols: [
         { key: 'osdCameraName',    label: 'Show camera name',              type: 'bool', default: true },
         { key: 'osdTimestamp',     label: 'Show timestamp',                type: 'bool', default: true },
-        { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY HH:mm:ss', 'DD-MM-YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss' },
+        { key: 'osdTimestampFormat', label: 'Timestamp format',            type: 'select', opts: ['YYYY-MM-DD HH:mm:ss', 'MM/DD/YYYY HH:mm:ss', 'DD-MM-YYYY HH:mm:ss'], default: 'YYYY-MM-DD HH:mm:ss',
+          showWhen: { key: 'osdTimestamp', value: 'on' } },
         { key: 'osdPosition',      label: 'Position',                      type: 'select', opts: ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right'], default: 'Top-right' },
+      ]},
+      // Time — sync from Lumana Core (default) or a custom NTP server. The NTP
+      // fields show only when "NTP" is chosen, and are intentionally blank (the
+      // admin enters their own server); the help advises where to get the info.
+      { label: 'Time', help: 'How the camera keeps its clock in sync.', cols: [
+        { key: 'timeSource',  label: 'Sync time from', type: 'segmented', default: 'Core',
+          opts: ['Core', 'NTP'] },
+        // Guidance sits directly under the toggle, shown only when NTP is chosen.
+        { key: 'ntpNote', type: 'note',
+          text: 'Your network administrator can provide the server address, or use a public time server like pool.ntp.org.',
+          showWhen: { key: 'timeSource', value: 'NTP' } },
+        { key: 'ntpServer',   label: 'Server address', type: 'text',
+          showWhen: { key: 'timeSource', value: 'NTP' } },
+        { key: 'ntpPort',     label: 'NTP port',       type: 'number', default: 123,
+          showWhen: { key: 'timeSource', value: 'NTP' } },
+        { key: 'ntpInterval', label: 'Interval (minutes)', type: 'number', default: 1440,
+          showWhen: { key: 'timeSource', value: 'NTP' } },
+        { key: 'ntpTest',     label: '', type: 'action', action: 'ieNtpTest', actionLabel: 'Test',
+          showWhen: { key: 'timeSource', value: 'NTP' } },
       ]},
     ]},
     // Passwords — split form layout. Left pane: Manual / Randomise picker
@@ -3849,7 +3909,12 @@
       }
     });
     for (const camId of editTargets) {
-      Object.assign(getEffective(camId), updates);
+      const camUpdates = { ...updates };
+      // Skip white-balance fields on cameras whose API doesn't expose them.
+      if (getEffective(camId).wbApi === false) {
+        delete camUpdates.wbMode; delete camUpdates.wbRedGain; delete camUpdates.wbBlueGain;
+      }
+      Object.assign(getEffective(camId), camUpdates);
     }
     dirtyTabs.add(activeReviewTab);
     inlineEdit = false;
@@ -3889,7 +3954,21 @@
       const titleHtml = (sub.label && !(titleDupesGate && !sub.help))
         ? `<div class="ie-subsection-title">${sub.label}${sub.help ? `<span class="ie-subsection-desc">${sub.help}</span>` : ''}</div>`
         : '';
-      const inner = `${titleHtml}${ieSubsectionFieldsHtml(sub)}`;
+      // Field-level API gap: flag targeted cameras that don't support White
+      // balance (skipped for those fields on Save). Note sits under the title.
+      let skipNote = '';
+      if (sub.label === 'White balance') {
+        const skip = [...editTargets].filter(id => getEffective(id).wbApi === false)
+          .map(id => allDevices.find(d => d.id === id)?.name).filter(Boolean);
+        if (skip.length) {
+          const names = skip.length === 1 ? skip[0]
+            : skip.length === 2 ? `${skip[0]} and ${skip[1]}`
+            : `${skip[0]}, ${skip[1]}, and ${skip.length - 2} more`;
+          const verb = skip.length === 1 ? "doesn't" : "don't", pron = skip.length === 1 ? "it'll" : "they'll";
+          skipNote = `<div class="ie-skip-note"><i class="lic lic-warning lic-13"></i> <span><b>${names}</b> ${verb} support white balance — ${pron} be skipped for these fields.</span></div>`;
+        }
+      }
+      const inner = `${titleHtml}${skipNote}${ieSubsectionFieldsHtml(sub)}`;
       const gateAttr = sub.gatedBy ? ` data-gate="${sub.gatedBy}"` : '';
       const gateStyle = sub.gatedBy ? ' style="display:none;"' : '';
       const gateCls = sub.gatedBy ? ' ie-deps' : '';
@@ -4121,6 +4200,10 @@
     // both early-out on missing DOM ids for these.
     if (col.type === 'mini-header') {
       return `<div class="ie-mini-header">${col.text || col.label || ''}</div>`;
+    }
+    // Standalone guidance line (no value) — e.g. the NTP help under the toggle.
+    if (col.type === 'note') {
+      return `<div class="es-field-note">${col.text || ''}</div>`;
     }
     if (col.type === 'bool') {
       const isOn = def === true;
@@ -4373,6 +4456,35 @@
     // Prototype-only feedback — flash the button briefly.
     btn.classList.add('flash');
     setTimeout(() => btn.classList.remove('flash'), 600);
+  };
+  // "Test" (NTP) — simulate reaching the time server: a brief "Testing…" state,
+  // then a reachable/failed result next to the button. Reachable when the
+  // address looks like a hostname or IP; blank prompts for one first.
+  window.ieNtpTest = function (btn) {
+    const server = (document.getElementById('ieField-ntpServer')?.value || '').trim();
+    const row = btn.closest('.es-action-row') || btn.parentElement;
+    let result = row.querySelector('.ie-test-result');
+    if (!result) { result = document.createElement('span'); result.className = 'ie-test-result'; row.appendChild(result); }
+    if (!server) {
+      result.className = 'ie-test-result warn';
+      result.innerHTML = '<i class="lic lic-warning lic-13"></i> Enter a server address first';
+      return;
+    }
+    const label = btn.querySelector('span');
+    const orig = label ? label.textContent : 'Test';
+    btn.disabled = true;
+    if (label) label.textContent = 'Testing…';
+    result.className = 'ie-test-result testing';
+    result.innerHTML = '<span class="ie-test-spinner"></span> Testing connection…';
+    setTimeout(function () {
+      btn.disabled = false;
+      if (label) label.textContent = orig;
+      const reachable = /\.[a-z]{2,}$|^\d{1,3}(\.\d{1,3}){3}$/i.test(server);
+      result.className = 'ie-test-result ' + (reachable ? 'ok' : 'err');
+      result.innerHTML = reachable
+        ? '<i class="lic lic-check-circle lic-13"></i> Server reachable (' + (12 + server.length % 40) + ' ms)'
+        : '<i class="lic lic-x-circle lic-13"></i> Could not reach that server — check the address';
+    }, 900);
   };
   // "Lumana optimized" — reset the Main stream + Sub stream config fields to
   // their recommended defaults (col.default) and mark them touched so they
@@ -5672,13 +5784,18 @@
         tblSubs.forEach((sub, si) => {
           sub.cols.forEach((c, ci) => {
             const cls = (ci === 0 && si > 0) ? ' class="sub-divider"' : '';
+            // Field-level API gap: this camera has the config API but not the
+            // white-balance endpoint, so just its WB cells read "Not available".
+            const wbUnavailable = s.wbApi === false && ['wbMode', 'wbRedGain', 'wbBlueGain'].includes(c.key);
             const cell = camNoApi
               ? `<span class="review-readonly-cell" style="opacity:0.5;">Not supported</span>`
               : camUnreachable
                 ? `<span class="review-readonly-cell" style="color:#B54708;">Unreachable</span>`
-                : inactive.has(c.key)
-                  ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
-                  : renderCellReadOnly(c, s[c.key]);
+                : wbUnavailable
+                  ? `<span class="review-readonly-cell" style="opacity:0.5;" title="White balance isn't available via this camera's API">Not available</span>`
+                  : inactive.has(c.key)
+                    ? `<span class="review-readonly-cell" style="color:var(--text-muted);">—</span>`
+                    : renderCellReadOnly(c, s[c.key]);
             body += `<td${cls}>${cell}</td>`;
           });
         });
