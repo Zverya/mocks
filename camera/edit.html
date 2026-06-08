@@ -673,6 +673,8 @@
     .hq-mode-content { display: flex; flex-direction: column; gap: 2px; }
     .hq-mode-name { font-size: 14px; font-weight: 500; color: var(--text-primary); }
     .hq-mode-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    /* A disabled radio option (e.g. Substream when the camera's substream is off). */
+    .hq-mode-radio.is-disabled { opacity: 0.5; pointer-events: none; }
     .bw-card-disabled-hint {
       display: none;
       font-size: 11px; font-weight: 500; color: var(--text-tertiary);
@@ -2234,12 +2236,19 @@
              syncAnalyticsVisibility() to collapse the rest. -->
         <div class="subsection static">
           <div class="subsection-body">
-            <div class="field">
-              <label class="field-label">Analytic mode</label>
+            <!-- Analytics master toggle (on = enabled). When on, the Mode
+                 dropdown (Full / Thumbnails) appears underneath. Off = Disabled,
+                 which collapses everything below. Functionally: Full = the old
+                 "Enabled" mode, Thumbnails = the old "Thumbnails" mode. -->
+            <div class="toggle-row">
+              <button class="toggle" id="analyticsEnabledToggle" onclick="toggleAnalyticsEnabled(this)"></button>
+              <div class="toggle-row-label"><span class="lbl">Analytics</span></div>
+            </div>
+            <div class="field" id="analyticModeField">
+              <label class="field-label">Mode</label>
               <select class="select" id="analyticModeSelect" onchange="syncAnalyticsVisibility(); syncAnalyticTrainingMode();">
-                <option selected>Enabled</option>
-                <option>Disabled</option>
-                <option>Thumbnails</option>
+                <option value="Enabled" selected>Full</option>
+                <option value="Thumbnails">Thumbnails</option>
               </select>
             </div>
           </div>
@@ -2298,10 +2307,16 @@
           <div class="subsection-body">
             <div class="field">
               <label class="field-label">Stream</label>
-              <select class="select" id="analyticsInputSelect">
-                <option value="Main stream" selected>Main stream</option>
-                <option value="Substream">Substream</option>
-              </select>
+              <div class="hq-mode-options" id="analyticsInputRadios">
+                <button type="button" class="hq-mode-radio active" data-value="Main stream" onclick="selectHQMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="hq-mode-content"><span class="hq-mode-name">Main stream</span><span class="hq-mode-desc">A full resolution video feed for highest detection accuracy.</span></span>
+                </button>
+                <button type="button" class="hq-mode-radio" data-value="Substream" onclick="selectHQMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="hq-mode-content"><span class="hq-mode-name">Substream</span><span class="hq-mode-desc">A lower resolution feed to save bandwidth and processing.</span></span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2399,27 +2414,34 @@
             <!-- Data retention moved to the Analytics panel (under Mode) —
                  both fields are analytics-side metadata, not video storage. -->
 
-            <!-- Master Storage-enabled control. A dropdown (Enabled / Disabled)
-                 instead of a toggle — selecting Disabled unmounts the entire
-                 gate below (Storage stream + Video storage subsection). -->
-            <div class="field">
-              <label class="field-label">Storage</label>
-              <select class="select" id="storageEnabledSelect" onchange="syncStorageEnabled()">
-                <option selected>Enabled</option>
-                <option>Disabled</option>
-              </select>
+            <!-- Master Storage-enabled control. A toggle (on = enabled) —
+                 turning it off unmounts the entire gate below (Storage stream +
+                 Video storage subsection). -->
+            <div class="toggle-row">
+              <button class="toggle" id="storageEnabledToggle" onclick="toggleStorageEnabled(this)"></button>
+              <div class="toggle-row-label">
+                <span class="lbl">Storage</span>
+              </div>
             </div>
             <div id="storageEnabledFields" class="storage-gated">
-            <!-- Storage stream — a plain dropdown (Main stream / Substream).
+            <!-- Storage stream — radio buttons (same UI as Analytics input).
                  Gated by Storage enabled, but rendered OUTSIDE the Video
                  storage subsection header so it reads as a top-level
-                 "which stream is recorded" choice. -->
-            <div class="field">
-              <label class="field-label">Storage stream</label>
-              <select class="select" id="storageStreamSelect">
-                <option value="Main stream" selected>Main stream</option>
-                <option value="Substream">Substream</option>
-              </select>
+                 "which stream is recorded" choice. Laid out label-on-top /
+                 full-width (overriding the two-col row) so each option's
+                 description fits on one line. -->
+            <div class="field" style="flex-direction:column; align-items:stretch; gap:8px;">
+              <label class="field-label" style="width:auto; font-size:14px; font-weight:500;">Storage stream</label>
+              <div class="hq-mode-options" id="storageStreamRadios">
+                <button type="button" class="hq-mode-radio active" data-value="Main stream" onclick="selectHQMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="hq-mode-content"><span class="hq-mode-name">Main stream</span><span class="hq-mode-desc">Records the full-resolution feed — highest quality, more disk.</span></span>
+                </button>
+                <button type="button" class="hq-mode-radio" data-value="Substream" onclick="selectHQMode(this)">
+                  <span class="bw-radio"></span>
+                  <span class="hq-mode-content"><span class="hq-mode-name">Substream</span><span class="hq-mode-desc">Records the lower-resolution feed — less disk, longer retention.</span></span>
+                </button>
+              </div>
             </div>
             <!-- Divider between Storage stream and the Video storage subsection.
                  Matches the divider above the Storage-enabled toggle. -->
@@ -3305,17 +3327,15 @@
     if (wrap) wrap.style.display = isOff ? 'none' : '';
   }
 
-  // ─── Storage-enabled master dropdown ───
-  // A select (Enabled / Disabled) instead of a toggle. Selecting "Disabled"
-  // collapses every field beneath in the Video-storage block. Values stay in
-  // the DOM so re-enabling restores them rather than wiping.
-  function syncStorageEnabled() {
-    const sel = document.getElementById('storageEnabledSelect');
+  // ─── Storage-enabled master toggle ───
+  // On = enabled (default). Turning it off collapses every field beneath in the
+  // Video-storage block. Values stay in the DOM so re-enabling restores them
+  // rather than wiping.
+  function toggleStorageEnabled(btn) {
+    btn.classList.toggle('off');
     const fields = document.getElementById('storageEnabledFields');
-    if (!sel || !fields) return;
-    fields.classList.toggle('is-disabled', sel.value === 'Disabled');
+    if (fields) fields.classList.toggle('is-disabled', btn.classList.contains('off'));
   }
-  document.addEventListener('DOMContentLoaded', syncStorageEnabled);
 
   // ─── Segmented control (network profile) ───
   function selectSegmented(btn) {
@@ -3332,23 +3352,24 @@
     if (externalDevice) externalDevice.style.display = btn.dataset.type === 'external' ? '' : 'none';
   }
 
-  // ─── Stream-source dropdowns (Analytics input + Storage stream) ───
-  // Both are plain selects now (Main stream / Substream). When the camera's
-  // substream is turned off (Streams panel toggle), the "Substream" option in
-  // each dropdown is disabled and any selection on it falls back to Main
-  // stream — mirrors the old bw-card disabled-hint behavior.
+  // ─── Stream-source controls (Analytics input + Storage stream radios) ───
+  // When the camera's substream is turned off, the "Substream" choice is
+  // disabled on both and any selection on it falls back to Main stream.
   function syncBandwidthModeWithSubstream(substreamOff) {
-    ['analyticsInputSelect', 'storageStreamSelect'].forEach(id => {
-      const sel = document.getElementById(id);
-      if (!sel) return;
-      // Match on the explicit value attribute (stable) — the visible text is
-      // swapped to a hint when disabled, so we can't match on text.
-      const subOpt = [...sel.options].find(o => o.value === 'Substream');
-      if (subOpt) {
-        subOpt.disabled = substreamOff;
-        subOpt.text = substreamOff ? 'Substream (requires substream enabled)' : 'Substream';
+    // Both groups are radio buttons; disable the "Substream" radio on each
+    // and fall back to Main stream if it was the active choice.
+    ['#storageStreamRadios', '#analyticsInputRadios'].forEach(groupSel => {
+      const group = document.querySelector(groupSel);
+      if (!group) return;
+      const subRadio = group.querySelector('.hq-mode-radio[data-value="Substream"]');
+      if (!subRadio) return;
+      subRadio.classList.toggle('is-disabled', substreamOff);
+      const nm = subRadio.querySelector('.hq-mode-name');
+      if (nm) nm.textContent = substreamOff ? 'Substream (requires substream enabled)' : 'Substream';
+      if (substreamOff && subRadio.classList.contains('active')) {
+        subRadio.classList.remove('active');
+        group.querySelector('.hq-mode-radio[data-value="Main stream"]')?.classList.add('active');
       }
-      if (substreamOff && sel.value === 'Substream') sel.value = 'Main stream';
     });
   }
   // Kept as no-ops / shims for any lingering callers — the dedicated
@@ -3558,28 +3579,46 @@
   }
   document.addEventListener('DOMContentLoaded', updatePTZAvailability);
 
-  // ─── Analytic training mode is gated by Analytic mode (disabled when "Disabled") ───
+  // ─── Analytics master toggle + Mode (Full / Thumbnails) ───
+  // The "Analytics" toggle is on/off; when on, the Mode dropdown picks Full or
+  // Thumbnails. Effective mode maps to the original three states:
+  //   toggle off → "Disabled"; on + Full → "Enabled"; on + Thumbnails → "Thumbnails".
+  function analyticMode() {
+    const tog = document.getElementById('analyticsEnabledToggle');
+    if (tog && tog.classList.contains('off')) return 'Disabled';
+    const sel = document.getElementById('analyticModeSelect');
+    return sel ? sel.value : 'Enabled';
+  }
+  function toggleAnalyticsEnabled(btn) {
+    btn.classList.toggle('off');
+    syncAnalyticsVisibility();
+    syncAnalyticTrainingMode();
+  }
+
+  // Training mode is disabled whenever analytics is off ("Disabled").
   function syncAnalyticTrainingMode() {
-    const mode = document.getElementById('analyticModeSelect');
     const training = document.getElementById('analyticTrainingMode');
-    if (!mode || !training) return;
-    const isDisabled = mode.value === 'Disabled';
-    training.disabled = isDisabled;
+    if (!training) return;
+    training.disabled = analyticMode() === 'Disabled';
     syncTrainingResetButton();
   }
   document.addEventListener('DOMContentLoaded', syncAnalyticTrainingMode);
 
   // ─── Analytics panel collapse — two levels:
-  //   • Analytic mode = Disabled → hide EVERYTHING below Mode (#analyticsGated).
-  //   • Analytic mode = Thumbnails → keep Data retention + Analytics input,
-  //     but hide Training + Advanced features (.analytics-thumbs-hidden), since
-  //     thumbnail capture has no live detection pipeline to train/configure.
+  //   • Off ("Disabled") → hide EVERYTHING below Mode (#analyticsGated) and the
+  //     Mode dropdown itself.
+  //   • Thumbnails → keep Data retention + Analytics input, but hide Training +
+  //     Advanced features (.analytics-thumbs-hidden) — thumbnail capture has no
+  //     live detection pipeline to train/configure.
   function syncAnalyticsVisibility() {
-    const mode = document.getElementById('analyticModeSelect');
     const gated = document.getElementById('analyticsGated');
-    if (!mode || !gated) return;
-    gated.style.display = mode.value === 'Disabled' ? 'none' : '';
-    const hideThumbs = mode.value === 'Thumbnails';
+    if (!gated) return;
+    const mode = analyticMode();
+    const enabled = mode !== 'Disabled';
+    const modeField = document.getElementById('analyticModeField');
+    if (modeField) modeField.style.display = enabled ? '' : 'none';
+    gated.style.display = enabled ? '' : 'none';
+    const hideThumbs = mode === 'Thumbnails';
     document.querySelectorAll('#panel-analytics .analytics-thumbs-hidden').forEach(el => {
       el.style.display = hideThumbs ? 'none' : '';
     });
