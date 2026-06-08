@@ -718,6 +718,7 @@
     }
     .toggle.off { background: #D0D5DD; }
     .toggle.off::after { left: 2px; }
+    .toggle.is-disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
     /* Inline edit form — every field row shares the same column width so
        inputs, selects, and toggles all align vertically. */
     .es-field { max-width: 320px; width: 100%; }
@@ -4041,6 +4042,8 @@
     // a subsection's hideWhen target defaulted to its trigger value, it
     // should start collapsed.
     ieRefreshHideWhen();
+    // Reconcile Smart storage against the seeded Storage stream value.
+    ieSyncSmartStorageStream();
     // Apply / Cancel live in the modal footer; refresh it so the right
     // buttons show + the Apply label tracks the target count.
     updateReviewFooter();
@@ -4136,6 +4139,22 @@
       d.style.display = isOff ? 'none' : '';
     });
     ieRefreshHideWhen();
+  };
+  // Smart storage (full-resolution alert clips) is redundant when the recorded
+  // Storage stream is already Main stream / full resolution. Selecting Main
+  // stream forces the Smart storage gate off (collapsing its duration fields)
+  // and disables the toggle; Substream re-enables it. Mirrors the single-edit
+  // panel. A bool gate is always applied, so forcing it off here means the
+  // edit writes smartStorage=false to the selected cameras.
+  window.ieSyncSmartStorageStream = function () {
+    const t = document.getElementById('ieField-smartStorage');
+    if (!t) return;
+    if (ieFieldValue('storageStream') === 'Main stream') {
+      t.classList.add('off', 'is-disabled');
+      document.querySelectorAll('#reviewInlineEdit .ie-deps[data-gate="smartStorage"]').forEach(d => { d.style.display = 'none'; });
+    } else {
+      t.classList.remove('is-disabled');
+    }
   };
   // Select-driven gate (e.g. Storage = Enabled / Disabled). When the value
   // equals gateOffValue, the dependent .ie-deps wrappers collapse — same as
@@ -4237,9 +4256,12 @@
       // its value equals gateOffValue, every dependent .ie-deps wrapper bound
       // to this key collapses — same mechanism as a bool gate, but driven by
       // the chosen option instead of an on/off toggle.
-      const changeHandler = col.gate
+      let changeHandler = col.gate
         ? `ieGateSelect(this, '${col.key}', '${col.gateOffValue || ''}'); ${onInput}`
         : onInput;
+      // Storage stream drives Smart storage availability — selecting Main
+      // stream (already full resolution) forces the Smart storage gate off.
+      if (col.key === 'storageStream') changeHandler += '; ieSyncSmartStorageStream()';
       return `
         <div class="es-field">
           <label class="es-field-label" for="${id}">${col.label}</label>

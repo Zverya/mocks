@@ -463,6 +463,7 @@
     }
     .toggle.off { background: #D0D5DD; }
     .toggle.off::after { left: 2px; }
+    .toggle.is-disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
 
     .toggle-row {
       display: flex; align-items: center; gap: 12px;
@@ -2410,7 +2411,10 @@
         <p class="panel-subtitle">Recording, retention, and backup.</p>
 
         <div class="subsection static two-col">
-          <div class="subsection-body">
+          <!-- This subsection has no title row, so the body's default 24px
+               top margin would double with the panel subtitle's margin-bottom.
+               Zero it here — the subtitle gap already separates them. -->
+          <div class="subsection-body" style="margin-top:0;">
             <!-- Data retention moved to the Analytics panel (under Mode) —
                  both fields are analytics-side metadata, not video storage. -->
 
@@ -2433,13 +2437,13 @@
             <div class="field" style="flex-direction:column; align-items:stretch; gap:8px;">
               <label class="field-label" style="width:auto; font-size:14px; font-weight:500;">Storage stream</label>
               <div class="hq-mode-options" id="storageStreamRadios">
-                <button type="button" class="hq-mode-radio active" data-value="Main stream" onclick="selectHQMode(this)">
+                <button type="button" class="hq-mode-radio active" data-value="Main stream" onclick="selectStorageStream(this)">
                   <span class="bw-radio"></span>
                   <span class="hq-mode-content"><span class="hq-mode-name">Main stream</span><span class="hq-mode-desc">Records the full-resolution feed — highest quality, more disk.</span></span>
                 </button>
-                <button type="button" class="hq-mode-radio" data-value="Substream" onclick="selectHQMode(this)">
+                <button type="button" class="hq-mode-radio" data-value="Substream" onclick="selectStorageStream(this)">
                   <span class="bw-radio"></span>
-                  <span class="hq-mode-content"><span class="hq-mode-name">Substream</span><span class="hq-mode-desc">Records the lower-resolution feed — less disk, longer retention.</span></span>
+                  <span class="hq-mode-content"><span class="hq-mode-name">Substream</span><span class="hq-mode-desc">Records the lower-resolution feed — less disk.</span></span>
                 </button>
               </div>
             </div>
@@ -2449,7 +2453,7 @@
             <!-- Video storage subsection (header + its fields). Margins match
                  the Data retention header above so both subsections breathe
                  the same way under the parent .subsection-body gap. -->
-            <div style="font-size:14px;font-weight:600;color:var(--text-primary);margin:0 0 4px;">Video storage</div>
+            <div style="font-size:14px;font-weight:500;color:var(--text-secondary);margin:0 0 4px;">Video storage</div>
             <div class="field">
               <label class="field-label">Video retention period</label>
               <select class="select">
@@ -2475,6 +2479,7 @@
               <button class="toggle" id="smartStorageToggle" onclick="toggleSmartStorage(this)"></button>
               <div class="toggle-row-label">
                 <span class="lbl">Smart storage</span>
+                <span class="help">Save alert videos in full resolution quality.</span>
               </div>
             </div>
             <div class="smart-extra show" id="smartExtra">
@@ -3371,6 +3376,8 @@
         group.querySelector('.hq-mode-radio[data-value="Main stream"]')?.classList.add('active');
       }
     });
+    // Storage may have just fallen back to Main stream — re-evaluate Smart storage.
+    applySmartStorageAvailability();
   }
   // Kept as no-ops / shims for any lingering callers — the dedicated
   // #analyticsStreamSource mirror field was removed when Analytics input
@@ -3730,10 +3737,33 @@
 
   // ─── Smart storage conditional fields ───
   function toggleSmartStorage(btn) {
+    if (btn.classList.contains('is-disabled')) return;
     btn.classList.toggle('off');
     const on = !btn.classList.contains('off');
     document.getElementById('smartExtra').classList.toggle('show', on);
   }
+  // Smart storage (full-resolution alert clips) only makes sense when the
+  // recorded Storage stream is the Substream (lower resolution). When the
+  // Storage stream is already Main stream / full resolution it's redundant,
+  // so it's switched off, collapsed, and disabled. Re-enabled on Substream.
+  function applySmartStorageAvailability() {
+    const active = document.querySelector('#storageStreamRadios .hq-mode-radio.active');
+    const mainSelected = active && active.dataset.value === 'Main stream';
+    const toggle = document.getElementById('smartStorageToggle');
+    if (!toggle) return;
+    if (mainSelected) {
+      toggle.classList.add('off', 'is-disabled');
+      document.getElementById('smartExtra')?.classList.remove('show');
+    } else {
+      toggle.classList.remove('is-disabled');
+    }
+  }
+  // Storage stream radios: switch selection, then re-evaluate Smart storage.
+  function selectStorageStream(btn) {
+    selectHQMode(btn);
+    applySmartStorageAvailability();
+  }
+  document.addEventListener('DOMContentLoaded', applySmartStorageAvailability);
 
   // ─── Shortcuts (camera-link markers on the live view) ───
   function toggleAddShortcut() {
