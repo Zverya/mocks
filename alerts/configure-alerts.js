@@ -15,6 +15,7 @@ const NAV = {
   safety: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke-linecap="round"/></svg>',
   integrations: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 7l6 10M7 9a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4zM17 9a2 2 0 100-4 2 2 0 000 4z"/></svg>',
   'object-states': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 9a8 8 0 0114-5M20 15a8 8 0 01-14 5"/><path d="M18 2v4h-4M6 22v-4h4"/></svg>',
+  monitoring: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 14 3-7h5"/></svg>',
   custom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l5 5-5 5M11 5l5 5-5 5M16 19h4"/></svg>',
 };
 
@@ -76,6 +77,9 @@ const SECTIONS = [
     { name: 'Custom state change', icon: 'object-state-change', desc: 'When an <b>object’s state</b> changes on <b>camera</b> at <b>all times</b>' },
     { name: 'Custom state transition', icon: 'object-state-transition', desc: 'When an <b>object</b> transitions between <b>states</b> on <b>camera</b> at <b>all times</b>' },
     { name: 'Custom state duration', icon: 'object-state-duration', desc: 'When an <b>object</b> stays in a <b>state</b> for more than <b>X seconds</b> on <b>camera</b> at <b>all times</b>' },
+  ]},
+  { id: 'monitoring', label: 'Monitoring', icon: NAV.monitoring, cards: [
+    { name: 'Account armed/disarmed', icon: 'armed', desc: 'When an account is <b>armed</b> or <b>disarmed</b> at <b>all times</b>' },
   ]},
 ];
 
