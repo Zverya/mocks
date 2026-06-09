@@ -95,11 +95,17 @@ document.addEventListener("click", () => closeAllPopovers());
    Choose-cameras modal
    ============================================================ */
 const CAMERAS = [
-  { id: "c1", name: "North Lot — Entrance" },
-  { id: "c2", name: "North Lot — Aisle 2" },
-  { id: "c3", name: "South Dock — Bay 4" },
-  { id: "c4", name: "Loading Ramp" },
+  { id: "c1", name: "North 3", status: "ok" },
+  { id: "c2", name: "Street", status: "ok" },
+  { id: "c3", name: "North Gate", status: "warn" },
+  { id: "c4", name: "North 2", status: "ok" },
+  { id: "c5", name: "North 1", status: "ok" },
+  { id: "c6", name: "Rear South", status: "ok" },
+  { id: "c7", name: "South Gate", status: "ok" },
+  { id: "c8", name: "Rear North", status: "warn" },
 ];
+const CAM_OK = '<span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12l2.2 2.2L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const CAM_WARN = '<span class="warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l10 18H2L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4M12 17.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>';
 
 let camSelection = new Set();
 let editingCam = null;   // camera id whose region is being drawn
@@ -114,8 +120,8 @@ function buildCameraRows() {
     row.innerHTML = `
       <div class="cbox"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <img class="cam-thumb" src="assets/parking-lot.png" alt="">
-      <span class="cam-name"><span class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12l2.2 2.2L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${cam.name}</span>
-      <span class="cam-edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16.5 4.5l3 3L8 19l-3.5.5L5 16 16.5 4.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>`;
+      <span class="cam-name">${cam.status === "warn" ? CAM_WARN : CAM_OK}${cam.name}</span>
+      <span class="cam-edit" title="Select zones"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16.5 4.5l3 3L8 19l-3.5.5L5 16 16.5 4.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>`;
     wrap.appendChild(row);
   });
 }

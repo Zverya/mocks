@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="/assets/icons.css" />
 <link rel="stylesheet" href="/assets/components.css?v=3" />
-<link rel="stylesheet" href="proximity-alert.css?v=3" />
+<link rel="stylesheet" href="proximity-alert.css?v=5" />
 </head>
 <body>
 
@@ -21,15 +21,14 @@
     <nav class="pa-breadcrumb">
       <a class="pa-crumb" href="alerts.html">Alerts</a>
       <span class="pa-sep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <a class="pa-crumb" href="configure-alerts.html">Add alert</a>
+      <a class="pa-crumb" href="configure-alerts.html">Configure alerts</a>
       <span class="pa-sep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span class="pa-crumb current">Create proximity zone alert</span>
+      <span class="pa-crumb current">Create proximity zones</span>
     </nav>
     <button class="btn-primary" id="createAlertBtn" disabled>Create alert</button>
   </header>
 
   <div class="pa-content">
-    <div class="pa-field-label">Alert name</div>
     <input class="pa-input" id="alertName" type="text" placeholder="Untitled alert" />
 
     <div class="sentence">
@@ -49,7 +48,7 @@
 
     <span class="down-arrow">↓</span>
 
-    <button class="then-btn" id="thenDoThis">＋&nbsp; Then do this</button>
+    <button class="then-btn" id="thenDoThis">Then</button>
   </div>
 </main>
 
@@ -87,7 +86,7 @@
         </div>
         <div class="cam-row head" id="locHead">
           <div class="cbox"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-          <span class="label">Location</span>
+          <span class="label">San Jose, California (Warehouse) (585 N. Fourth Street)</span>
           <span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" id="locChev"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </div>
         <div class="cam-children" id="camChildren"></div>
@@ -159,6 +158,6 @@
 <div class="toast" id="toast"><span class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12l4 4 10-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="toastMsg">Alert created</span></div>
 
 <script src="/assets/components.js?v=2"></script>
-<script src="proximity-alert.js?v=3"></script>
+<script src="proximity-alert.js?v=5"></script>
 </body>
 </html>
