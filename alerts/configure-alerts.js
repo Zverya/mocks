@@ -85,6 +85,7 @@ const SECTIONS = [
 
 const $ = (s) => document.querySelector(s);
 const ICON_BASE = 'assets/alert-icons/';
+const ICON_VER = '?v=3'; // bump to cache-bust updated SVGs (e.g. object-proximity-zone)
 
 /* ---- render sub-nav ---- */
 const subnav = $('#caSubnav');
@@ -99,7 +100,7 @@ subnav.innerHTML =
 function cardHTML(c) {
   const linked = c.href ? ' linked' : '';
   const beta = c.beta ? '<span class="ca-beta">Beta</span>' : '';
-  const mask = `-webkit-mask-image:url('${ICON_BASE}${c.icon}.svg');mask-image:url('${ICON_BASE}${c.icon}.svg')`;
+  const mask = `-webkit-mask-image:url('${ICON_BASE}${c.icon}.svg${ICON_VER}');mask-image:url('${ICON_BASE}${c.icon}.svg${ICON_VER}')`;
   return `
     <div class="ca-card${linked}" data-name="${c.name.toLowerCase()}">
       <div class="ca-card-head">
