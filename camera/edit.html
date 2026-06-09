@@ -2236,7 +2236,9 @@
              pipeline = nothing else applies). The change handler runs
              syncAnalyticsVisibility() to collapse the rest. -->
         <div class="subsection static">
-          <div class="subsection-body">
+          <!-- Title-less subsection: zero the body's default 24px top margin so
+               the panel subtitle's gap alone separates it (matches Storage). -->
+          <div class="subsection-body" style="margin-top:0;">
             <!-- Analytics master toggle (on = enabled). When on, the Mode
                  dropdown (Full / Thumbnails) appears underneath. Off = Disabled,
                  which collapses everything below. Functionally: Full = the old
@@ -2427,7 +2429,7 @@
                 <span class="lbl">Storage</span>
               </div>
             </div>
-            <div id="storageEnabledFields" class="storage-gated">
+            <div id="storageEnabledFields" class="storage-gated" style="margin-top:12px;">
             <!-- Storage stream — radio buttons (same UI as Analytics input).
                  Gated by Storage enabled, but rendered OUTSIDE the Video
                  storage subsection header so it reads as a top-level
