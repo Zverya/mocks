@@ -822,6 +822,16 @@
       background: var(--accent-primary); color: #fff;
       border-color: var(--accent-primary-border);
     }
+    /* Encoding/Passthrough segmented (Live view) — content-width inside the
+       column .es-field, matching the single-edit control. The field stacks as a
+       flex column so label / segmented / helper get even vertical breathing room. */
+    .es-enc-seg { align-self: flex-start; }
+    .es-field-enc { display: flex; flex-direction: column; }
+    .es-field-enc > .es-field-label { margin: 0; }
+    .es-field-enc > .es-enc-seg { margin-top: 10px; }   /* roomy label → segmented */
+    .es-field-enc > .es-field-help { margin-top: 4px; }  /* original segmented → helper */
+    /* Analytics mode composite — Mode dropdown sits below the on/off toggle. */
+    .es-amt-mode { margin-top: 10px; }
 
     /* ── Schedule field (storage schedule, upload windows) ──────────────────
      * Pill trigger styled the same as edit.html's .schedule-field. Click is
@@ -2714,12 +2724,13 @@
 
         <!-- HQ panel -->
         <div class="enc-tabpanel active" data-rlvpanel="hq">
-          <div class="mtoggle-row">
-            <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleReviewLvEncoding(this)"></button>
-            <div>
-              <div class="mtoggle-label">Encoding</div>
-              <div class="mtoggle-help">When off, the camera stream is relayed as-is.</div>
+          <div class="mfield">
+            <label class="mfield-label">Stream handling</label>
+            <div class="msegmented">
+              <button type="button" class="msegmented-btn" data-mode="encoding" onclick="selectReviewLvEncoding(this)">Encoding</button>
+              <button type="button" class="msegmented-btn active" data-mode="passthrough" onclick="selectReviewLvEncoding(this)">Passthrough</button>
             </div>
+            <span class="mfield-hint enc-mode-hint" data-passthrough="Relays the camera's high-quality stream as-is." data-encoding="Lets you set the high-quality stream's codec and bitrate.">Relays the camera's high-quality stream as-is.</span>
           </div>
           <div class="enc-fields-wrap" style="display:none; margin-top:14px;">
             <div class="mfield" style="max-width:280px;">
@@ -2750,33 +2761,36 @@
 
         <!-- MQ panel -->
         <div class="enc-tabpanel" data-rlvpanel="mq">
-          <div class="mtoggle-row" style="padding-bottom:12px;border-bottom:1px solid var(--border-default);">
-            <button class="mtoggle off" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
-            <div>
-              <div class="mtoggle-label">Enabled</div>
-              <div class="mtoggle-help">Generate this profile alongside the others.</div>
+          <div class="mfield">
+            <label class="mfield-label">Stream handling</label>
+            <div class="msegmented">
+              <button type="button" class="msegmented-btn active" data-mode="encoding" onclick="selectReviewLvEncoding(this)">Encoding</button>
+              <button type="button" class="msegmented-btn" data-mode="passthrough" onclick="selectReviewLvEncoding(this)">Passthrough</button>
             </div>
+            <span class="mfield-hint enc-mode-hint" data-passthrough="Relays the camera's medium-quality stream as-is." data-encoding="Lets you set the medium-quality stream's codec and bitrate.">Lets you set the medium-quality stream's codec and bitrate.</span>
           </div>
-          <div class="mfield" style="max-width:280px;margin-top:14px;">
-            <label class="mfield-label">Codec</label>
-            <select class="mselect">
-              <option selected>---</option>
-              <option>H.264</option>
-              <option>H.265 / HEVC</option>
-            </select>
-          </div>
-          <div class="enc-bitrates" style="margin-top:14px;max-width:540px;">
-            <div class="mfield">
-              <label class="mfield-label">Max Bitrate</label>
-              <div class="maffix-wrap"><input class="minput" type="number" placeholder="2000"><span class="maffix">kbps</span></div>
+          <div class="enc-fields-wrap" style="margin-top:14px;">
+            <div class="mfield" style="max-width:280px;">
+              <label class="mfield-label">Codec</label>
+              <select class="mselect">
+                <option selected>---</option>
+                <option>H.264</option>
+                <option>H.265 / HEVC</option>
+              </select>
             </div>
-            <div class="mfield">
-              <label class="mfield-label">Min Bitrate</label>
-              <div class="maffix-wrap"><input class="minput" type="number" placeholder="500"><span class="maffix">kbps</span></div>
-            </div>
-            <div class="mfield">
-              <label class="mfield-label">Start Bitrate</label>
-              <div class="maffix-wrap"><input class="minput" type="number" placeholder="1200"><span class="maffix">kbps</span></div>
+            <div class="enc-bitrates" style="margin-top:14px;max-width:540px;">
+              <div class="mfield">
+                <label class="mfield-label">Max Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="2000"><span class="maffix">kbps</span></div>
+              </div>
+              <div class="mfield">
+                <label class="mfield-label">Min Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="500"><span class="maffix">kbps</span></div>
+              </div>
+              <div class="mfield">
+                <label class="mfield-label">Start Bitrate</label>
+                <div class="maffix-wrap"><input class="minput" type="number" placeholder="1200"><span class="maffix">kbps</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -3220,7 +3234,7 @@
       storageStream:   sub ? 'Substream' : 'Main stream',
       metaRetention:   pick(['7 days', '14 days', '30 days', '60 days']),
       snapshotRetention: pick(['3 days', '7 days', '14 days']),
-      storageEnabled:  (seed % 6) !== 0 ? 'Enabled' : 'Disabled',
+      storageEnabled:  (seed % 6) !== 0,
       videoRetention:  pick(['7 days', '14 days', '30 days', '60 days', '90 days']),
       storageSchedule: (seed % 5) === 0 ? 'Business hours' : 'All times',
       backupStorage:   (seed % 3) === 0,
@@ -3436,8 +3450,10 @@
     // not the common-value/blank model, so the shared bulk note doesn't apply.
     { label: 'Live view', noBulkNote: true, subsections: [
       { label: 'HQ', cols: [
-        { key: 'hqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
-          help: 'When off, the camera stream is relayed as-is.',
+        { key: 'hqEncoding',     label: 'Stream handling', type: 'bool', gate: true, default: true,
+          boolStyle: 'segmented', onLabel: 'Encoding', offLabel: 'Passthrough',
+          onHelp:  'Lets you set the high-quality stream\'s codec and bitrate.',
+          offHelp: 'Relays the camera\'s high-quality stream as-is.',
           risky: true,
           riskyHelp: 'Passthrough relies on every selected camera supporting the negotiated codec. Cameras that don\'t will fall back to a black or stuck Live view tile.' },
         { key: 'hqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC', 'MJPEG'], default: 'H.264' },
@@ -3453,8 +3469,10 @@
       // Turning HQ encoding off no longer hides MQ/SQ — each profile is
       // configured independently (matches the single-edit page).
       { label: 'MQ', cols: [
-        { key: 'mqEncoding',     label: 'Encoding',       type: 'bool', gate: true, default: true,
-          help: 'When off, the camera stream is relayed as-is.' },
+        { key: 'mqEncoding',     label: 'Stream handling', type: 'bool', gate: true, default: true,
+          boolStyle: 'segmented', onLabel: 'Encoding', offLabel: 'Passthrough',
+          onHelp:  'Lets you set the medium-quality stream\'s codec and bitrate.',
+          offHelp: 'Relays the camera\'s medium-quality stream as-is.' },
         { key: 'mqCodec',        label: 'Codec',          type: 'select', opts: ['H.264', 'H.265 / HEVC'], default: 'H.264' },
         { key: 'mqMaxBitrate',   label: 'Max Bitrate (kbps)',   type: 'number', default: 1000, rowGroup: 'mqBitrate', rowTitle: 'Bitrate (kbps)', rowLabel: 'Max' },
         { key: 'mqMinBitrate',   label: 'Min Bitrate (kbps)',   type: 'number', default: 350,  rowGroup: 'mqBitrate', rowLabel: 'Min' },
@@ -3485,14 +3503,17 @@
       // "Video storage" is its own (gatedBy) subsection that carries just
       // the retention field.
       { label: '', cols: [
-        { key: 'storageEnabled', label: 'Storage', type: 'select', opts: ['Enabled', 'Disabled'], default: 'Enabled',
-          // Always seed Enabled (not common-value/blank) so the storage config is
-          // presented as on; still risky if you switch it to Disabled.
+        { key: 'storageEnabled', label: 'Storage', type: 'bool', gate: true, default: true,
+          // Always seed on (not common-value/blank) so the storage config is
+          // presented as enabled; still risky if you switch it off.
           keepDefault: true,
-          gate: true, gateOffValue: 'Disabled',
           risky: true,
           riskyHelp: 'Turning Storage off across the selected cameras stops new recordings on all of them. Existing recordings stay until they age out.' },
-        { key: 'storageStream',  label: 'Storage stream',  type: 'select', opts: ['Main stream', 'Substream'], default: 'Substream' },
+        { key: 'storageStream',  label: 'Storage stream',  type: 'radio-cards', default: 'Main stream',
+          opts: [
+            { value: 'Main stream', label: 'Main stream', desc: 'Records the full-resolution feed — highest quality, more disk.' },
+            { value: 'Substream',   label: 'Substream',   desc: 'Records the lower-resolution feed — less disk.' },
+          ] },
       ]},
       { label: 'Video storage', gatedBy: 'storageEnabled', cols: [
         { key: 'videoRetention',  label: 'Video retention period', type: 'select', opts: ['7 days', '14 days', '30 days', '60 days', '90 days'], default: '30 days' },
@@ -3502,7 +3523,8 @@
       // Storage panel rhythm (smart-storage event padding is a Lumana feature
       // tweak; backup is the heavier, less-commonly-toggled block).
       { label: 'Smart storage', gatedBy: 'storageEnabled', cols: [
-        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: true },
+        { key: 'smartStorage',      label: 'Smart storage',            type: 'bool', gate: true, default: true,
+          help: 'Save alert videos in full resolution quality.' },
         { key: 'preEventDuration',  label: 'Pre-Event Duration (sec)',  type: 'number', default: 20 },
         { key: 'postEventDuration', label: 'Post-Event Duration (sec)', type: 'number', default: 20 },
       ]},
@@ -3534,8 +3556,8 @@
       // Analytic mode is the entry point — set it to Disabled and the whole
       // rest of the tab collapses (no analytics = no input, no training, no
       // detection features). Order matches the single-edit page.
-      { label: 'Mode', cols: [
-        { key: 'analyticMode', label: 'Analytic mode', type: 'select', opts: ['Enabled', 'Disabled', 'Thumbnails'], default: 'Enabled' },
+      { label: '', cols: [
+        { key: 'analyticMode', label: 'Analytics', type: 'mode-toggle', default: 'Enabled' },
       ]},
       // Data retention sits directly under Mode — it controls how long the
       // analytics metadata (events + snapshots) lives, which reads naturally
@@ -3550,7 +3572,11 @@
       // re-evaluates these whenever any field changes.
       { label: 'Analytics input', help: 'Which stream feeds the AI pipeline.',
         hideWhen: { key: 'analyticMode', value: 'Disabled' }, cols: [
-        { key: 'analyticsInput', label: 'Stream', type: 'select', opts: ['Main stream', 'Substream'], default: 'Main stream' },
+        { key: 'analyticsInput', label: 'Stream', type: 'radio-cards', default: 'Main stream',
+          opts: [
+            { value: 'Main stream', label: 'Main stream', desc: 'A full resolution video feed for highest detection accuracy.' },
+            { value: 'Substream',   label: 'Substream',   desc: 'A lower resolution feed to save bandwidth and processing.' },
+          ] },
       ]},
       // Training + Advanced features hide on Disabled AND Thumbnails — in
       // Thumbnails mode the camera only saves periodic frames, so there's no
@@ -3893,7 +3919,7 @@
         updates[c.key] = !el.classList.contains('off');
       } else if (c.type === 'select') {
         if (el.value !== '' && el.value !== initial) updates[c.key] = el.value;
-      } else if (c.type === 'radio-cards' || c.type === 'segmented' || c.type === 'schedule') {
+      } else if (c.type === 'radio-cards' || c.type === 'segmented' || c.type === 'schedule' || c.type === 'mode-toggle') {
         const current = el.dataset.value || '';
         if (current !== '' && current !== initial) updates[c.key] = current;
       } else if (c.type === 'chip-input') {
@@ -4140,6 +4166,47 @@
     });
     ieRefreshHideWhen();
   };
+  // Segmented bool gate (Live view Encoding / Passthrough). Sets the container's
+  // `off` class to mirror the boolean, gates dependents like ieGateToggle, and
+  // swaps the helper line to describe only the selected mode.
+  window.ieGateSegmented = function (btn, gateKey) {
+    const isOn = btn.dataset.on === '1';
+    const seg = document.getElementById('ieField-' + gateKey);
+    if (!seg) return;
+    seg.querySelectorAll('.es-segmented-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    seg.classList.toggle('off', !isOn);
+    seg.dataset.touched = '1';
+    document.querySelectorAll(`#reviewInlineEdit .ie-deps[data-gate="${gateKey}"]`).forEach(d => {
+      d.style.display = isOn ? '' : 'none';
+    });
+    const help = seg.parentElement.querySelector('.es-enc-help');
+    if (help) help.textContent = isOn ? help.dataset.on : help.dataset.off;
+    ieRefreshRiskyWarning();
+    ieRefreshHideWhen();
+  };
+  // Analytics mode composite (single-edit parity): on/off toggle + Full/Thumbnails
+  // dropdown, writing the effective Disabled/Enabled/Thumbnails to the container's
+  // data-value so hideWhen + applyInlineEdit read it like any other field.
+  window.ieModeToggle = function (btn, key) {
+    btn.classList.toggle('off');
+    const on = !btn.classList.contains('off');
+    const field = document.getElementById('ieField-' + key);
+    const modeWrap = field.querySelector('.es-amt-mode');
+    const modeSel = modeWrap ? modeWrap.querySelector('select') : null;
+    if (modeWrap) modeWrap.style.display = on ? '' : 'none';
+    field.dataset.value = on ? (modeSel && modeSel.value === 'Thumbnails' ? 'Thumbnails' : 'Enabled') : 'Disabled';
+    field.dataset.touched = '1';
+    ieRefreshHideWhen();
+    ieRefreshRiskyWarning();
+  };
+  window.ieModeSelect = function (sel, key) {
+    const field = document.getElementById('ieField-' + key);
+    field.dataset.value = sel.value === 'Thumbnails' ? 'Thumbnails' : 'Enabled';
+    field.dataset.touched = '1';
+    ieRefreshHideWhen();
+    ieRefreshRiskyWarning();
+  };
   // Smart storage (full-resolution alert clips) is redundant when the recorded
   // Storage stream is already Main stream / full resolution. Selecting Main
   // stream forces the Smart storage gate off (collapsing its duration fields)
@@ -4223,9 +4290,50 @@
     if (col.type === 'note') {
       return `<div class="es-field-note">${col.text || ''}</div>`;
     }
+    // Analytics mode composite (single-edit parity): an on/off toggle + a
+    // Full/Thumbnails dropdown shown when on. The effective value
+    // (Disabled / Enabled / Thumbnails) lives on the container's data-value, so
+    // ieFieldValue / applyInlineEdit read it like a radio-cards field and the
+    // tab's hideWhen gating keeps working unchanged.
+    if (col.type === 'mode-toggle') {
+      const v = def != null ? String(def) : 'Disabled';
+      ieInitial.set(col.key, v);
+      const isOn = v !== 'Disabled';
+      const modeVal = v === 'Thumbnails' ? 'Thumbnails' : 'Full';
+      return `
+        <div class="es-field es-amt" id="${id}" data-key="${col.key}" data-value="${v}">
+          <div class="es-field es-field-row">
+            <div class="es-field-text"><span class="es-field-label es-field-label-inline">${col.label}</span></div>
+            <button type="button" class="toggle${isOn ? '' : ' off'}" onclick="ieModeToggle(this, '${col.key}')"></button>
+          </div>
+          <div class="es-field es-amt-mode"${isOn ? '' : ' style="display:none;"'}>
+            <label class="es-field-label">Mode</label>
+            <select class="es-field-select" onchange="ieModeSelect(this, '${col.key}')">
+              <option value="Full"${modeVal === 'Full' ? ' selected' : ''}>Full</option>
+              <option value="Thumbnails"${modeVal === 'Thumbnails' ? ' selected' : ''}>Thumbnails</option>
+            </select>
+          </div>
+        </div>`;
+    }
     if (col.type === 'bool') {
       const isOn = def === true;
       ieInitial.set(col.key, !!isOn);
+      // Segmented variant of a bool gate (e.g. Live view Encoding / Passthrough).
+      // Keeps the boolean value model: the .es-segmented container carries the
+      // `off` class, so applyInlineEdit / gate-reveal / risky-warning all read it
+      // via #ieField-<key> exactly like a normal toggle would.
+      if (col.boolStyle === 'segmented') {
+        const curHelp = isOn ? (col.onHelp || '') : (col.offHelp || '');
+        return `
+        <div class="es-field es-field-enc">
+          <span class="es-field-label">${col.segLabel || col.label}</span>
+          <div class="es-segmented es-enc-seg${isOn ? '' : ' off'}" id="${id}" data-key="${col.key}">
+            <button type="button" class="es-segmented-btn${isOn ? ' active' : ''}" data-on="1" onclick="ieGateSegmented(this, '${col.key}')">${col.onLabel || 'On'}</button>
+            <button type="button" class="es-segmented-btn${isOn ? '' : ' active'}" data-on="0" onclick="ieGateSegmented(this, '${col.key}')">${col.offLabel || 'Off'}</button>
+          </div>
+          <span class="es-field-help es-enc-help" data-on="${col.onHelp || ''}" data-off="${col.offHelp || ''}">${curHelp}</span>
+        </div>`;
+      }
       const cls = 'toggle' + (isOn ? '' : ' off');
       const handler = col.gate
         ? `ieGateToggle(this, '${col.key}'); ieRefreshRiskyWarning();`
@@ -4256,12 +4364,9 @@
       // its value equals gateOffValue, every dependent .ie-deps wrapper bound
       // to this key collapses — same mechanism as a bool gate, but driven by
       // the chosen option instead of an on/off toggle.
-      let changeHandler = col.gate
+      const changeHandler = col.gate
         ? `ieGateSelect(this, '${col.key}', '${col.gateOffValue || ''}'); ${onInput}`
         : onInput;
-      // Storage stream drives Smart storage availability — selecting Main
-      // stream (already full resolution) forces the Smart storage gate off.
-      if (col.key === 'storageStream') changeHandler += '; ieSyncSmartStorageStream()';
       return `
         <div class="es-field">
           <label class="es-field-label" for="${id}">${col.label}</label>
@@ -4429,6 +4534,9 @@
     wrap.dataset.touched = '1';
     ieRefreshRiskyWarning();
     ieRefreshHideWhen();
+    // Storage stream drives Smart storage availability (Main stream = full res,
+    // so Smart storage is redundant → forced off + disabled).
+    if (key === 'storageStream' && window.ieSyncSmartStorageStream) ieSyncSmartStorageStream();
   };
   window.ieSegmentedSelect = function (btn, key) {
     const wrap = btn.parentElement;
@@ -5007,7 +5115,7 @@
         return `<button type="button" class="review-cell-bool" ${dataAttrs}>Set all</button>`;
       }
       const v = value ? 'on' : 'off';
-      return `<button type="button" class="review-cell-bool is-${v}" ${dataAttrs}>${value ? 'On' : 'Off'}</button>`;
+      return `<button type="button" class="review-cell-bool is-${v}" ${dataAttrs}>${value ? (col.onLabel || 'On') : (col.offLabel || 'Off')}</button>`;
     }
 
     if (col.type === 'select') {
@@ -5091,7 +5199,13 @@
     }
     if (col.type === 'bool') {
       const v = value ? 'on' : 'off';
-      return `<span class="review-readonly-cell is-${v}">${value ? 'On' : 'Off'}</span>`;
+      return `<span class="review-readonly-cell is-${v}">${value ? (col.onLabel || 'On') : (col.offLabel || 'Off')}</span>`;
+    }
+    // Analytics mode: show the single-edit vocabulary — Off / Full / Thumbnails.
+    if (col.type === 'mode-toggle') {
+      const disp = value === 'Disabled' ? 'Off' : (value === 'Thumbnails' ? 'Thumbnails' : 'Full');
+      const v = value === 'Disabled' ? 'off' : 'on';
+      return `<span class="review-readonly-cell is-${v}">${disp}</span>`;
     }
     if (col.type === 'password') {
       // Passwords are write-only — never displayed.
@@ -6090,13 +6204,19 @@
     form.querySelector('[data-rlvpanel="' + which + '"]').classList.add('active');
   }
 
-  // Review modal — HQ panel Encoding toggle. Gates the codec + bitrate
-  // fields inside the same HQ tab panel, matching the single-edit behavior.
-  function toggleReviewLvEncoding(btn) {
-    btn.classList.toggle('off');
-    syncAriaChecked(btn);
-    const wrap = btn.closest('[data-rlvpanel]')?.querySelector('.enc-fields-wrap');
-    if (wrap) wrap.style.display = btn.classList.contains('off') ? 'none' : '';
+  // Review modal — HQ/MQ Encoding mode segmented (Encoding / Passthrough).
+  // "Encoding" reveals that profile's codec + bitrate fields; "Passthrough"
+  // relays the stream as-is and hides them. The helper line swaps to describe
+  // only the selected mode. Matches the single-edit Live view panel.
+  function selectReviewLvEncoding(btn) {
+    btn.parentElement.querySelectorAll('.msegmented-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = btn.closest('[data-rlvpanel]');
+    const isPassthrough = btn.dataset.mode === 'passthrough';
+    const wrap = panel?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = isPassthrough ? 'none' : '';
+    const hint = panel?.querySelector('.enc-mode-hint');
+    if (hint) hint.textContent = isPassthrough ? hint.dataset.passthrough : hint.dataset.encoding;
   }
 
   function toggleSubstreamFields(btn) {

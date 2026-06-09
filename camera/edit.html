@@ -590,6 +590,12 @@
       padding: 8px 20px;
       font-size: 13px;
     }
+
+    /* Live view encoding mode (Encoding / Passthrough) — same segmented control
+       + sizing as the Backup Type control. align-self keeps the pill at content
+       width inside the column .field (rather than stretching full width). */
+    .enc-seg { align-self: flex-start; }
+    .enc-seg .segmented-btn { padding: 8px 20px; font-size: 13px; }
     /* Backup storage's conditional block — visually nested under the toggle it
        belongs to (matches the Smart-storage extra pattern). The 48px left margin
        aligns the nested content with the toggle's label, and the 2px accent-
@@ -1887,12 +1893,13 @@
                  When off (passthrough), the camera stream is relayed as-is so the
                  codec/bitrate settings don't apply and are hidden. -->
             <div class="tabpanel active" data-encpanel="hq">
-              <div class="toggle-row">
-                <button class="toggle off" onclick="toggleEncoding(this)"></button>
-                <div class="toggle-row-label">
-                  <span class="lbl">Encoding</span>
-                  <span class="help">When off, the camera stream is relayed as-is.</span>
+              <div class="field">
+                <label class="field-label">Stream handling</label>
+                <div class="segmented enc-seg">
+                  <button type="button" class="segmented-btn" data-mode="encoding" onclick="selectEncodingMode(this)">Encoding</button>
+                  <button type="button" class="segmented-btn active" data-mode="passthrough" onclick="selectEncodingMode(this)">Passthrough</button>
                 </div>
+                <span class="field-help" data-passthrough="Relays the camera's high-quality stream as-is." data-encoding="Lets you set the high-quality stream's codec and bitrate.">Relays the camera's high-quality stream as-is.</span>
               </div>
               <div class="enc-fields-wrap" style="display:none;">
                 <div class="field">
@@ -1923,12 +1930,13 @@
             <!-- MQ panel — Encoding toggle (matches HQ). When off the stream
                  is relayed as-is and the codec/bitrate fields hide. -->
             <div class="tabpanel" data-encpanel="mq">
-              <div class="toggle-row">
-                <button class="toggle" onclick="toggleEncoding(this)"></button>
-                <div class="toggle-row-label">
-                  <span class="lbl">Encoding</span>
-                  <span class="help">When off, the camera stream is relayed as-is.</span>
+              <div class="field">
+                <label class="field-label">Stream handling</label>
+                <div class="segmented enc-seg">
+                  <button type="button" class="segmented-btn active" data-mode="encoding" onclick="selectEncodingMode(this)">Encoding</button>
+                  <button type="button" class="segmented-btn" data-mode="passthrough" onclick="selectEncodingMode(this)">Passthrough</button>
                 </div>
+                <span class="field-help" data-passthrough="Relays the camera's medium-quality stream as-is." data-encoding="Lets you set the medium-quality stream's codec and bitrate.">Lets you set the medium-quality stream's codec and bitrate.</span>
               </div>
               <div class="enc-fields-wrap">
                 <div class="field">
@@ -3322,16 +3330,20 @@
     btn.classList.toggle('off');
   }
 
-  // ─── Encoding toggle (per Live view profile: HQ + MQ) ───
-  // When off, that profile's stream is passed through as-is, so its codec +
-  // bitrate fields don't apply and are hidden. Scoped to the toggle's own
-  // tabpanel so HQ and MQ gate independently. Turning HQ encoding off does
-  // NOT hide MQ/SQ — each profile is configured on its own.
-  function toggleEncoding(btn) {
-    btn.classList.toggle('off');
-    const isOff = btn.classList.contains('off');
-    const wrap = btn.closest('.tabpanel')?.querySelector('.enc-fields-wrap');
-    if (wrap) wrap.style.display = isOff ? 'none' : '';
+  // ─── Encoding mode (per Live view profile: HQ + MQ) ───
+  // Segmented control: "Encoding" shows that profile's codec + bitrate fields;
+  // "Passthrough" relays the stream as-is and hides them. Scoped to the button's
+  // own tabpanel so HQ and MQ are configured independently (SQ is always encoded).
+  function selectEncodingMode(btn) {
+    btn.parentElement.querySelectorAll('.segmented-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = btn.closest('.tabpanel');
+    const isPassthrough = btn.dataset.mode === 'passthrough';
+    const wrap = panel?.querySelector('.enc-fields-wrap');
+    if (wrap) wrap.style.display = isPassthrough ? 'none' : '';
+    // Swap the helper line so it describes only the selected mode.
+    const help = panel?.querySelector('.field-help');
+    if (help) help.textContent = isPassthrough ? help.dataset.passthrough : help.dataset.encoding;
   }
 
   // ─── Storage-enabled master toggle ───
