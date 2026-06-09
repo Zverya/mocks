@@ -41,12 +41,12 @@
 .ca-nav-sep { height: 1px; background: var(--border-subtle); margin: 12px 12px; }
 
 /* ---- content ---- */
-.ca-content { flex: 1; min-width: 0; padding: 32px 40px 80px; }
+.ca-content { flex: 1; min-width: 0; padding: 32px 40px 80px; max-width: 1140px; }
 
 .ca-label { font-size: 14px; font-weight: 500; color: var(--text-default); margin-bottom: 8px; }
 .ca-search {
   display: flex; align-items: center; gap: 10px;
-  max-width: 440px; height: 44px; padding: 0 14px; margin-bottom: 40px;
+  max-width: 320px; height: 44px; padding: 0 14px; margin-bottom: 40px;
   background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 8px;
 }
 .ca-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(67,103,246,.15); }
@@ -60,10 +60,9 @@
 .ca-empty { color: var(--text-subtlest); font-size: 14px; padding: 4px 0 16px; }
 
 .ca-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px; margin-bottom: 8px;
+  display: grid; grid-template-columns: repeat(auto-fill, 336px);
+  gap: 24px; margin-bottom: 8px; justify-content: start;
 }
-@media (max-width: 1180px) { .ca-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- card ---- */
 .ca-card {

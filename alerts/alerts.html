@@ -3,180 +3,232 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Lumana — Alerts (sparkline-hero mock)</title>
+<title>Lumana — Alerts Monitoring</title>
 <link rel="stylesheet" href="/assets/tokens.css" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="/assets/icons.css" />
 <link rel="stylesheet" href="/assets/components.css?v=3" />
+<style>
+/* ===== Alerts Monitoring — matches app.lumana.ai/alert/monitoring ===== */
+.am-main { flex: 1; min-width: 0; padding: 0 24px 40px; display: flex; flex-direction: column; }
+/* lumix uses 4px radius on controls (shared styles.css defaults to 6px) */
+.am-main .btn-primary, .am-main .btn-secondary, .am-main .icon-btn { border-radius: 4px; }
+
+.am-topbar {
+  height: 50px; flex-shrink: 0; margin: 0 -24px; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle); background: var(--bg-card);
+}
+.am-bc { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.am-bc .crumb { color: var(--text-subtle); text-decoration: none; }
+.am-bc .crumb.current { color: var(--text-bold); font-weight: 500; }
+.am-bc .sep { color: var(--text-subtlest); display: grid; place-items: center; }
+.am-actions { display: flex; align-items: center; gap: 8px; }
+
+/* filter bar */
+.am-filters {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 16px 0 12px; flex-wrap: wrap;
+}
+.am-filters-left, .am-filters-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.am-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+  border: 1px solid var(--border-default); border-radius: 4px; background: var(--bg-card);
+  font-size: 13px; color: var(--text-default); cursor: pointer; white-space: nowrap;
+}
+.am-pill .ph { color: var(--text-subtlest); }
+.am-pill svg { color: var(--icon-default); }
+.am-pill.search { width: 230px; }
+.am-pill.search .ph { flex: 1; }
+.am-icon-pill {
+  width: 34px; height: 34px; border: 1px solid var(--border-default); border-radius: 4px;
+  background: var(--bg-card); display: grid; place-items: center; color: var(--icon-default); cursor: pointer; flex-shrink: 0;
+}
+
+/* segmented toggle */
+.am-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--bg-neutral-subtle); }
+.am-seg button {
+  height: 28px; padding: 0 12px; border: none; border-radius: 3px; background: transparent;
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text-subtle); cursor: pointer;
+}
+.am-seg button.on { background: var(--bg-card); color: var(--border-selected); box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+
+.am-subrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 16px; }
+.am-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.am-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px;
+  background: var(--bg-selected-active); color: var(--text-default); border-radius: 4px;
+  font-size: 12px; font-weight: 400;
+}
+.am-chip .x { cursor: pointer; opacity: .7; }
+.am-pill.solid-toggle { padding: 0; border: none; }
+.am-heading { font-size: 13px; color: var(--text-subtle); margin-bottom: 14px; }
+
+/* card grid */
+.am-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.am-card {
+  border: 1px solid var(--border-subtle); border-radius: 4px; overflow: hidden;
+  background: var(--bg-card); transition: box-shadow .15s, border-color .15s; cursor: pointer;
+}
+.am-card:hover { border-color: var(--border-default); box-shadow: var(--shadow-md); }
+.am-thumb { position: relative; width: 100%; aspect-ratio: 43 / 20; background: var(--thumb-2); overflow: hidden; }
+.am-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.am-det { position: absolute; border: 2px solid #6366f1; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.am-source {
+  position: absolute; left: 8px; bottom: 8px;
+  display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px);
+  padding: 4px 9px 4px 6px; border-radius: 14px;
+  background: rgba(16,24,40,.62); color: #fff; font-size: 12px; backdrop-filter: blur(3px);
+}
+.am-source .ok { color: #34d399; display: grid; place-items: center; }
+.am-source span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-timebar { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: 28px; height: 3px; border-radius: 2px; background: var(--timeline-event); }
+.am-body { padding: 8px 16px 14px; }
+.am-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.am-title { font-size: 14px; font-weight: 500; color: var(--text-default); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* hover-revealed actions (acknowledge / play / live / camera / share) */
+.am-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; opacity: 0; transition: opacity .12s; }
+.am-card:hover .am-acts { opacity: 1; }
+.am-acts button { border: none; background: none; padding: 3px; cursor: pointer; color: var(--icon-default); display: grid; place-items: center; border-radius: 4px; }
+.am-acts button:hover { background: var(--bg-neutral-subtle); color: var(--icon-bold); }
+.am-acts .live { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--text-subtle); padding: 3px 5px; }
+/* hover-revealed clip timestamp on the thumbnail */
+.am-thumb-time { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 14px;
+  background: rgba(16,24,40,.62); color: #fff; font-size: 12px; backdrop-filter: blur(3px);
+  opacity: 0; transition: opacity .12s; }
+.am-card:hover .am-thumb-time { opacity: 1; }
+.am-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-subtle); margin-top: 7px; min-width: 0; }
+.am-row > svg { flex-shrink: 0; color: var(--icon-default); }
+.am-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-loc { justify-content: space-between; }
+.am-loc .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.am-type {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 13px; color: var(--text-default); white-space: nowrap;
+}
+.am-type .aicon { display: inline-block; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: center/contain no-repeat; mask: center/contain no-repeat; color: var(--icon-bold); }
+</style>
 </head>
 <body>
 
-<!-- Shared lumix-cloud left menu (same as Camera edit) -->
+<!-- Shared lumix-cloud left menu (UNCHANGED) -->
 <div data-mount="sidebar" data-active="alerts"></div>
 
-<main class="main">
-  <header class="topbar">
-    <div class="topbar-title">Alerts</div>
-    <div class="topbar-actions">
-      <button class="icon-btn" aria-label="folder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <button class="icon-btn" aria-label="save"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M19 21V8l-5-5H6a2 2 0 00-2 2v16a2 2 0 002 2h11a2 2 0 002-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <button class="btn-secondary">Alerts configuration</button>
-      <a class="btn-primary" href="configure-alerts.html" style="display:inline-flex;align-items:center;text-decoration:none;">Create alert</a>
+<main class="am-main">
+  <!-- topbar: breadcrumb + actions -->
+  <header class="am-topbar">
+    <nav class="am-bc">
+      <span class="crumb">Alerts</span>
+      <span class="sep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="crumb current">Monitoring</span>
+    </nav>
+    <div class="am-actions">
+      <button class="icon-btn" aria-label="Folder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button class="icon-btn" aria-label="Saved"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M19 21V8l-5-5H6a2 2 0 00-2 2v16a2 2 0 002 2h11a2 2 0 002-2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button class="btn-secondary">Alert groups</button>
+      <button class="btn-secondary">Configurations</button>
+      <a class="btn-primary" href="configure-alerts.html" style="display:inline-flex;align-items:center;text-decoration:none;">Add alert</a>
     </div>
   </header>
 
-  <nav class="tabs-strip">
-    <a class="tab tab-on" href="alerts.html">Events</a>
-    <a class="tab" href="monitoring.html">System health<span class="tab-count">4</span></a>
-    <a class="tab" href="#">Saved alerts</a>
-  </nav>
-
-  <section class="filters">
-    <div class="filter-left">
-      <div class="filter filter-search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#9CA3AF" stroke-width="1.6"/><path d="M20 20l-3-3" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round"/></svg>
+  <!-- filter bar -->
+  <section class="am-filters">
+    <div class="am-filters-left">
+      <div class="am-pill search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="ph">Search for alert name</span>
       </div>
-      <div class="filter">Cameras <svg width="10" height="10" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div class="filter">Object <svg width="10" height="10" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div class="filter">Alert type <svg width="10" height="10" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div class="filter">Tags <svg width="10" height="10" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div class="filter">Unacknowledged <svg width="10" height="10" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="#9CA3AF" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="am-pill">Cameras <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="am-pill">Object <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="am-pill">Alert type <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="am-pill">Tags <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div class="am-pill">Unacknowledged <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
     </div>
-    <div class="filter-right">
-      <div class="filter">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#9CA3AF" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round"/></svg>
-        Last 12 Hours
-      </div>
-      <div class="seg">
-        <button class="seg-on">Clips</button>
-        <button>Objects</button>
+    <div class="am-filters-right">
+      <div class="am-icon-pill" title="Sort"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 4v16M7 20l-3-3M7 4l3 3M17 20V4M17 4l3 3M17 20l-3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="am-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Last 5 Minutes</div>
+      <div class="am-seg">
+        <button class="on">Cards</button>
+        <button>List</button>
+        <button>Kanban</button>
       </div>
     </div>
   </section>
 
-  <div class="active-chips">
-    <span class="active-chip">Unacknowledged ✕</span>
-    <span class="active-chip">Last 12 Hours</span>
+  <div class="am-subrow">
+    <div class="am-chips">
+      <span class="am-chip">Unacknowledged <span class="x">✕</span></span>
+      <span class="am-chip">Last 5 Minutes</span>
+    </div>
+    <div class="am-seg">
+      <button class="on">Clips</button>
+      <button>Objects</button>
+    </div>
   </div>
 
-  <div class="grid-heading">Latest 100 alerts</div>
-
-  <div class="grid" id="grid"></div>
+  <div class="am-heading" id="amHeading">Latest 6 alerts</div>
+  <div class="am-grid" id="amGrid"></div>
 </main>
 
-<!-- System health side panel: ambient infrastructure context next to the events grid -->
-<aside class="health-panel" id="hp">
-  <div class="hp-head">
-    <div class="hp-title">
-      <span class="hp-title-icon">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l3-7 4 14 3-7h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
-      </span>
-      <span class="hp-title-text">System health</span>
-      <span class="hp-status-pill">4 firing</span>
-    </div>
-    <button class="hp-collapse-btn" id="hp-collapse" title="Collapse">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
-  </div>
-
-  <div class="hp-collapsed-rail">
-    <div class="hp-pill-stack">4</div>
-  </div>
-
-  <div class="hp-body">
-    <div class="hp-summary">
-      <div class="hp-stat">
-        <div class="hp-stat-label">Online</div>
-        <div class="hp-stat-value">28<span style="font-size:13px;color:var(--text-subtle);font-weight:500;">/30</span></div>
-        <div class="hp-stat-sub">1 offline</div>
-      </div>
-      <div class="hp-stat crit">
-        <div class="hp-stat-label">Firing</div>
-        <div class="hp-stat-value">4</div>
-        <div class="hp-stat-sub" style="color:var(--chart-error-stroke);">▲ 2 / hr</div>
-      </div>
-      <div class="hp-stat">
-        <div class="hp-stat-label">Acked</div>
-        <div class="hp-stat-value">2</div>
-        <div class="hp-stat-sub">monitoring</div>
-      </div>
-    </div>
-
-    <div class="hp-section">
-      <div class="hp-section-head">
-        <div class="hp-section-title">Active alerts<span class="hp-section-count">4</span></div>
-        <a class="hp-action" href="monitoring.html">View all</a>
-      </div>
-      <div id="hp-alerts"></div>
-    </div>
-
-    <div class="hp-section">
-      <div class="hp-section-head">
-        <div class="hp-section-title">Devices<span class="hp-section-count">10</span></div>
-        <a class="hp-action" href="monitoring.html">All</a>
-      </div>
-      <div id="hp-devices"></div>
-    </div>
-  </div>
-
-  <div class="hp-footer">
-    <a href="monitoring.html">Open System health page →</a>
-  </div>
-</aside>
-
 <script src="/assets/components.js?v=2"></script>
-<script src="app.js"></script>
 <script>
-/* ---------- Side-panel data + render ---------- */
-const hpAlerts = [
-  { sev: 'error', metric: 'temp',    chart: 'breach-spike',  title: 'Camera temp critical', source: 'CAM-7 · Lumana Demo', value: 72, suffix: '°C' },
-  { sev: 'alert', metric: 'cpu',     chart: 'breach-rising', title: 'CPU high',             source: 'NVR-04 · Lumana Retail', value: 91, suffix: '%' },
-  { sev: 'alert', metric: 'ram',     chart: 'breach-step',   title: 'RAM high',             source: 'NVR-04 · Lumana Retail', value: 87, suffix: '%' },
-  { sev: 'alert', metric: 'storage', chart: 'gradual-rise',  title: 'Storage filling',      source: 'NVR-02 · Lumana Demo',   value: 88, suffix: '%' },
+/* ---------- alert-event card data ---------- */
+const ALERTS = [
+  { title: 'Untitled alert',        source: 'Bag and more Demo', desc: 'Person is loitering for more than 5 second in a restricted area', time: '06/09/26 2:55 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Zone protection', icon: 'object-zone-protection', boxes: [[40,52,22,34],[60,40,16,28]] },
+  { title: 'Person in Furnace Red Zone', source: 'PPE Demo', desc: 'Person is loitering for more than 3 second in a restricted area', time: '06/09/26 2:55 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Zone protection', icon: 'object-zone-protection', boxes: [[30,55,14,24]] },
+  { title: 'Person in Furnace Red Zone', source: 'PPE Demo', desc: 'Person is loitering for more than 3 second in a restricted area', time: '06/09/26 2:54 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Zone protection', icon: 'object-zone-protection', boxes: [[64,48,15,26]] },
+  { title: 'Untitled alert',        source: 'Bag and more Demo', desc: 'Person is loitering for more than 5 second in a restricted area', time: '06/09/26 2:53 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Zone protection', icon: 'object-zone-protection', boxes: [[58,38,18,30]] },
+  { title: 'Proximity breach — Aisle 2', source: 'North Lot Demo', desc: 'Objects are closer than the allowed proximity distance', time: '06/09/26 2:51 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Proximity zones', icon: 'object-proximity-zone', boxes: [[36,46,16,26],[55,50,16,26]] },
+  { title: 'Tailgating at Loading Ramp', source: 'Loading Ramp', desc: 'Tailgating of objects detected entering the door', time: '06/09/26 2:48 PM IDT', loc: 'Lumana Demo (20 S Santa Cruz ave,…', type: 'Tailgating', icon: 'object-tailgating', boxes: [[44,44,14,26],[58,44,14,26]] },
 ];
 
-const HP_ICO_ALERT = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 3l10 18H2L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v5M12 17.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
-const HP_ICO_ERROR = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const CHECK = '<span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12l2.2 2.2L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const I_MSG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="1.6"/></svg>';
+const I_CLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const I_PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg>';
+const A_ACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 12l2.5 2.5L15.5 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const A_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg>';
+const A_CAM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="13" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M15 10l5-3v10l-5-3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const A_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 12v6a2 2 0 002 2h12a2 2 0 002-2v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 16V4M8 8l4-4 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-document.getElementById('hp-alerts').innerHTML = hpAlerts.map(a => `
-  <div class="hp-alert-row">
-    <div class="hp-alert-icon ${a.sev}">${a.sev === 'error' ? HP_ICO_ERROR : HP_ICO_ALERT}</div>
-    <div class="hp-alert-text">
-      <div class="hp-alert-title">${a.title}</div>
-      <div class="hp-alert-source">${a.source}</div>
+function card(a) {
+  const boxes = (a.boxes || []).map(b => `<span class="am-det" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></span>`).join('');
+  return `
+  <div class="am-card">
+    <div class="am-thumb">
+      <img src="assets/parking-lot.png" alt="">
+      ${boxes}
+      <span class="am-thumb-time">${a.time.replace(/^\S+\s/, '')}</span>
+      <span class="am-source">${CHECK}<span>${a.source}</span></span>
+      <span class="am-timebar"></span>
     </div>
-    <div class="hp-alert-right">
-      <div class="hp-mini-spark ${a.sev}">${renderChart(a.sev, a.chart, { W: 56, H: 22, PAD_X: 2, PAD_TOP: 2, PAD_BOTTOM: 2, strokeWidth: 1.2, breachR: 1.5, lastR: 1.6, showThreshold: false })}</div>
-      <div class="hp-alert-value ${a.sev}">${a.value}<span style="font-size:10px;color:var(--text-subtle);font-weight:500;">${a.suffix}</span></div>
+    <div class="am-body">
+      <div class="am-title-row">
+        <div class="am-title">${a.title}</div>
+        <div class="am-acts">
+          <button title="Acknowledge">${A_ACK}</button>
+          <button title="Play">${A_PLAY}</button>
+          <button class="live" title="Go to live">LIVE</button>
+          <button title="Camera">${A_CAM}</button>
+          <button title="Share">${A_SHARE}</button>
+        </div>
+      </div>
+      <div class="am-row">${I_MSG}<span class="t">${a.desc}</span></div>
+      <div class="am-row">${I_CLOCK}<span class="t">${a.time}</span></div>
+      <div class="am-row am-loc">
+        <span class="left">${I_PIN}<span class="t">${a.loc}</span></span>
+        <span class="am-type"><i class="aicon" style="-webkit-mask-image:url('assets/alert-icons/${a.icon}.svg');mask-image:url('assets/alert-icons/${a.icon}.svg')"></i>${a.type}</span>
+      </div>
     </div>
-  </div>
-`).join('');
+  </div>`;
+}
 
-const hpDevices = [
-  { name: 'NVR-01', loc: 'Lumana Retail', status: 'ok',      mini: '42% CPU' },
-  { name: 'NVR-02', loc: 'Lumana Demo',   status: 'warn',    mini: '88% disk' },
-  { name: 'NVR-03', loc: 'Lumana Demo',   status: 'acked',   mini: '82% disk' },
-  { name: 'NVR-04', loc: 'Lumana Retail', status: 'crit',    mini: '91% / 87%' },
-  { name: 'NVR-05', loc: 'Lumana Demo',   status: 'ok',      mini: '35% CPU' },
-  { name: 'CAM-7',  loc: 'Lumana Demo',   status: 'crit',    mini: '72°C' },
-  { name: 'CAM-12', loc: 'Lumana Retail', status: 'offline', mini: 'offline 4h' },
-  { name: 'NVR-06', loc: 'Lumana Retail', status: 'ok',      mini: '41% CPU' },
-  { name: 'NVR-07', loc: 'Lumana Demo',   status: 'ok',      mini: '39% CPU' },
-  { name: 'NVR-08', loc: 'Lumana Demo',   status: 'warn',    mini: '79% CPU' },
-];
-
-document.getElementById('hp-devices').innerHTML = hpDevices.map(d => `
-  <div class="hp-dev-row">
-    <span class="dev-dot ${d.status}"></span>
-    <div class="hp-dev-name">${d.name}<span class="dev-loc-tiny">· ${d.loc}</span></div>
-    <span class="hp-dev-status-mini ${d.status}">${d.mini}</span>
-  </div>
-`).join('');
-
-document.getElementById('hp-collapse').onclick = () => {
-  document.getElementById('hp').classList.toggle('collapsed');
-};
+document.getElementById('amGrid').innerHTML = ALERTS.map(card).join('');
+document.getElementById('amHeading').textContent = `Latest ${ALERTS.length} alerts`;
 </script>
 </body>
 </html>
